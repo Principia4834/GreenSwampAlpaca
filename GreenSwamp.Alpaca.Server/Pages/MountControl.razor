@@ -142,7 +142,7 @@ else
 
                     <MudPaper Elevation="1" Class="pa-3">
                         <MudText Typo="Typo.overline" Class="gs-panel-heading mb-2">@Loc["MCtl_HandController"]</MudText>
-                        <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" />
+                        <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
                     </MudPaper>
 
                     <MudPaper Elevation="1" Class="pa-3">

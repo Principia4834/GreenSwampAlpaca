@@ -11,6 +11,7 @@ namespace GreenSwamp.Alpaca.Server.Components
     {
         [Parameter] public int DeviceNumber { get; set; }
         [Parameter] public bool IsEnabled { get; set; }
+        [Parameter] public bool IsActive { get; set; } = true;
 
         private ElementReference _gridElement;
         private IJSObjectReference? _jsModule;
@@ -271,6 +272,7 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         public async ValueTask DisposeAsync()
         {
+            await DisposeGamepadAsync();
             if (_jsModule != null)
             {
                 try

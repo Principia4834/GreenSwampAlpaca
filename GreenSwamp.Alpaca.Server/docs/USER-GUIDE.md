@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-11-25 17:49**
+**2026-11-28 18:25**
 
 ---
 
@@ -490,6 +490,10 @@ This panels are only enabled when the UI is connected. The GoTo & Slew panel all
 - **GOTO Slews:** select RA/Dec or Alt/Az, enter the target and use **Go To**. **Copy** fills the target from the current position; **Sync** is available for supported RA/Dec operations. Check the target and mount clearance before moving.
 
 - **Mount actions:** the icon buttons provide park/unpark, home, tracking, GEM pier-side flip, re-sync, AutoHome, limits and settings where available. Availability depends on connection, state and mount capability. The settings panel includes park-position and tracking-limit controls.
+
+#### Gamepad
+
+Connect a standard-mapped gamepad to the computer running the browser, select the mount, and use the gamepad icon in the hand controller to enable it (the icon turns green while enabled). Press a gamepad button if the browser does not yet see it. Hover over the information icon for the button mapping. The D-pad works exactly like the on-screen direction keys, including the One Click Start setting. Shoulder buttons change speed for the next movement; the bottom face button toggles tracking, the left goes home, the top parks or unparks, and the right stops. Home and park start without confirmation. If the gamepad is disconnected or disabled while a direction is active, the mount is stopped. This is not a hardware emergency stop.
 
 #### Control Buttons
 

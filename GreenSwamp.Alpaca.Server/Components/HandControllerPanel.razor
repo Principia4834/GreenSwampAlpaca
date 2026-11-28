@@ -107,6 +107,33 @@
                     <MudToggleItem Value="@HcMode.Pulse" Text="@Loc["HandCtl_Pulse"]" Class="mud-width-full rounded-0" />
             </MudTooltip>
             </MudToggleGroup>
+            <MudTooltip Text="@Loc[_gamepadEnabled ? "Gamepad_Disable" : "Gamepad_Enable"]">
+                <MudIconButton Icon="@Icons.Material.Filled.SportsEsports"
+                               Color="@(_gamepadEnabled ? Color.Success : Color.Default)"
+                               Variant="Variant.Outlined" Size="Size.Large"
+                               aria-label="@Loc[_gamepadEnabled ? "Gamepad_Disable" : "Gamepad_Enable"]"
+                               Disabled="@(!IsEnabled || !IsActive)" OnClick="ToggleGamepadAsync" />
+            </MudTooltip>
+            <MudTooltip Placement="Placement.Right" Arrow="true">
+                <ChildContent>
+                    <MudIconButton Icon="@Icons.Material.Filled.Info" Color="Color.Primary" Size="Size.Small"
+                                   Disabled="@(!IsEnabled || !IsActive)"
+                                   aria-label="@Loc["Gamepad_Mapping"]" />
+                </ChildContent>
+                <TooltipContent>
+                    <MudSimpleTable Dense="true" Elevation="0">
+                        <thead><tr><th>@Loc["Gamepad_Button"]</th><th>@Loc["Gamepad_Function"]</th></tr></thead>
+                        <tbody>
+                            <tr><td>@Loc["Gamepad_Dpad"]</td><td>@Loc["Gamepad_Move"]</td></tr>
+                            <tr><td>@Loc["Gamepad_Shoulders"]</td><td>@Loc["Gamepad_Speed"]</td></tr>
+                            <tr><td>@Loc["Gamepad_Bottom"]</td><td>@Loc["Gamepad_Tracking"]</td></tr>
+                            <tr><td>@Loc["Gamepad_Left"]</td><td>@Loc["MountButtons_GoToHome"]</td></tr>
+                            <tr><td>@Loc["Gamepad_Top"]</td><td>@Loc["MountButtons_Park"] / @Loc["MountButtons_Unpark"]</td></tr>
+                            <tr><td>@Loc["Gamepad_Right"]</td><td>@Loc["Common_Stop"]</td></tr>
+                        </tbody>
+                    </MudSimpleTable>
+                </TooltipContent>
+            </MudTooltip>
         </MudStack>
     </MudStack>
 </div>

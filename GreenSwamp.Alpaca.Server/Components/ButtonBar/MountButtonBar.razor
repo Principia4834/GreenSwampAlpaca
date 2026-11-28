@@ -71,7 +71,7 @@
                            Variant="Variant.Outlined"
                            Size="Size.Large"
                            Class="ma-2 gs-icon-button-rounded"
-                           Disabled="@(!IsConnected || State.Slewing)"
+                           Disabled="@(!IsConnected || (State.Slewing && State.SlewState != SlewType.SlewHandpad))"
                            OnClick="OnReSyncClickAsync" />
         </MudTooltip>
 
@@ -83,7 +83,7 @@
                            Variant="Variant.Outlined"
                            Size="Size.Large"
                            Class="ma-2 gs-icon-button-rounded"
-                           Disabled="@(!IsConnected || State.AtPark || !State.CanHomeSensor)"
+                           Disabled="@(!IsConnected || Mount == null || Mount.AtPark || !Mount.CanHomeSensor)"
                            OnClick="OnAutoHomeClickAsync" />
         </MudTooltip>
 
