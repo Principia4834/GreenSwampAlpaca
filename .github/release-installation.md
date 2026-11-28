@@ -1,17 +1,55 @@
 ﻿<!-- greenswamp-installation:start -->
 ## Installation
 
-Updated: 2026-11-20 19:03
+Updated: 2026-11-28 20:35
 
-Download the installer for your operating system from **Assets** below. These installers include the .NET runtime; a separate .NET installation is not required.
+### Choose and download the package
+
+Download the package for your computer from **Assets** below. The packages are self-contained, so you do not need to install .NET. Choose the one that matches your platform and processor:
+
+| Your computer | Package | How to tell which one you need |
+| --- | --- | --- |
+| Windows | MSI installer: x64 or x86 | Open **Settings → System → About** and read **System type**. Most modern PCs are x64. |
+| Linux, including Raspberry Pi | DEB package: x64, arm64 or arm | Run `dpkg --print-architecture` in a terminal. It prints `amd64` (use x64), `arm64` or `armhf` (use arm). |
+| macOS (macOS 15 or later) | DMG disk image: Intel (x64) or Apple silicon (arm64) | Choose **Apple menu → About This Mac**. Look for **Chip** (Apple silicon) or **Processor** (Intel). |
+
+Your computer may warn you about a downloaded installer. Windows SmartScreen may ask for confirmation; if you downloaded the file from the project's Releases page, choose **More info** and then **Run anyway**. The macOS application is signed and notarized by the project.
+
+### Choose how the server will run
+
+On every platform the server can run in either of two ways. Most people should pick one and ignore the other.
+
+- **Run it yourself (user-launched application).** You start the server from the Start menu, Applications or the application menu, and it runs while you are logged in. This suits a laptop or a computer you also use for other things.
+- **Run it as a background service.** The server starts by itself when the computer starts, with no one logged in, and keeps running. This suits a computer dedicated to the observatory.
+
+| | Background service | User-launched application |
+| --- | --- | --- |
+| Started by | Windows service manager, Linux systemd, or the macOS per-user launch agent (started with the `--service` option) | You, from a Start menu entry, Applications or a terminal |
+| Runs | Without a logged-in user; Windows and Linux services start at boot | Only while you are logged in and the application is running |
+| Opens the browser at start-up | No | Yes, if **Auto-start Browser** is enabled in **Settings Explorer** → **Server Configuration** → **User Interface** |
+| Settings and logs | The service locations in the tables below | The interactive locations in the tables below |
+
+> **Run only one at a time.** The two ways of running keep separate settings and both use port 31416. If the service is already running and you start the application yourself, the application detects this and just opens your browser on the running service, so you will be looking at the service's settings, not your own. If you start a service while the application is running, the second one cannot use the port. Stop or disable one before you use the other.
 
 ### Windows
 
-1. Download `GreenSwamp.Alpaca.Server_x64.msi` for 64-bit Windows, or `GreenSwamp.Alpaca.Server_x86.msi` for 32-bit Windows.
-2. Open the MSI, follow the installation wizard, and approve the administrator prompt. Keep automatic service startup selected to start the server during installation and on future boots.
-3. Open **Start > GreenSwamp Alpaca Server > GreenSwamp Alpaca Server - Management UI**, or browse to http://localhost:31416.
+1. Run the MSI (`GreenSwamp.Alpaca.Server_x64.msi` or `GreenSwamp.Alpaca.Server_x86.msi`) and follow the setup wizard. You can change the installation folder.
+2. On the **Service Configuration** page choose how the Windows service starts: **Automatic** (the default; starts at boot and is started as soon as the installation finishes) or **Manual** (you start and stop it from the Services console). Choose **Manual** if you plan to launch the server yourself from the Start menu. Choose **Automatic** for a dedicated observatory computer.
+3. The installer registers the **GreenSwampAlpacaServer** service (running as Local System), adds a Windows Firewall exception for TCP port 31416, and creates two Start menu entries in a **GreenSwamp Alpaca Server** folder: one launches the server as a user application, and the other (**Management UI**) opens `http://localhost:31416` in your browser.
 
-If you select manual service startup, start **GreenSwamp Alpaca Server** in Windows Services before opening the management UI.
+**Check that it worked.** If you chose Automatic, the service is already running, so open `http://localhost:31416` in a browser, or use the **Management UI** Start menu entry. The browser does not open by itself for a service. If you chose Manual, start the server from the Start menu and the browser opens automatically.
+
+| Item | Default location |
+| --- | --- |
+| Program files | `C:\Program Files\GreenSwamp\Alpaca Server\` (`Program Files (x86)` for the x86 package on 64-bit Windows) |
+| Settings, service mode | `C:\Users\Public\Documents\GreenSwampServer\{version}\` |
+| Logs, service mode | `C:\Users\Public\Documents\GreenSwampServer\Logs\` |
+| Settings, interactive run | `%AppData%\GreenSwampAlpaca\{version}\` |
+| Logs, interactive run | `Documents\GreenSwamp\AlpacaServer\` |
+
+Because the service runs as Local System, it uses the Public Documents location rather than your personal folders. To use the Start menu entry instead of the service, first stop the service in the Services console, and set its start type to Manual or Disabled if it should not start at boot.
+
+**Uninstall.** Remove **Green Swamp Alpaca Server** from **Settings → Apps → Installed apps**. If you want a completely clean start afterwards, you can also delete the settings folders listed above.
 
 ### Linux and Raspberry Pi
 
@@ -23,24 +61,55 @@ Use a Debian-based distribution with systemd, such as Raspberry Pi OS, Debian or
 | 64-bit Raspberry Pi OS / ARM Linux | `_arm64.deb` |
 | 32-bit Raspberry Pi OS / ARM Linux | `_armhf.deb` |
 
-1. Download the matching DEB from **Assets**.
-2. Open it with your software/package installer, select **Install**, and approve the administrator prompt. Alternatively, in a **Linux terminal** opened in the download folder, run `sudo apt install ./PACKAGE.deb`, replacing `PACKAGE.deb` with the exact downloaded filename.
-3. Reboot. The installer enables the server for startup at boot but does not start it immediately. To start without rebooting, run `sudo systemctl start greenswamp-alpaca.service` in the Linux terminal.
-4. On Raspberry Pi, open **main menu > Astronomy > GreenSwamp Alpaca Server**. You can also browse to http://localhost:31416. Other desktops may also list the launcher under Science.
+Install the matching DEB from **Assets** with `sudo apt install ./<package>.deb` (or `sudo dpkg -i <package>.deb`), or open it with your software/package installer. The installer:
 
-The menu entry opens the management UI; it does not start the service. On a headless installation, use a browser on another computer as described below.
+- places the program in `/opt/greenswamp/alpaca-server/`;
+- creates a system account named **greenswamp**, added to the `dialout` group for serial port access;
+- installs and enables the `greenswamp-alpaca` systemd service, but does not start it. It starts on the next boot, or immediately with `sudo systemctl start greenswamp-alpaca.service`;
+- adds two application menu entries under Science → Astronomy: **GreenSwamp Alpaca Server**, which launches the server as a user application, and **GreenSwamp Alpaca Server - Management UI**, which only opens `http://localhost:31416` in your browser.
+
+> **Choose one way of running.** Because the service is enabled, it starts at the next boot. If you intend to launch the server yourself from the menu, disable the service first (see below). Otherwise the menu entry will only open your browser on the running service.
+
+**Check that it worked.** Start the service (`sudo systemctl start greenswamp-alpaca.service`), then run `systemctl status greenswamp-alpaca.service`, which should report `active (running)`. Open `http://localhost:31416` in a browser. On a computer without a screen, such as a Raspberry Pi in an observatory, open `http://<server address>:31416` from another computer on your network, using the server's host name or IP address (find it with `hostname -I`). The package does not change your firewall. If you use `ufw`, allow the ports with `sudo ufw allow 31416/tcp` and `sudo ufw allow 32227/udp`.
+
+| Item | Default location |
+| --- | --- |
+| Program files | `/opt/greenswamp/alpaca-server/` |
+| Service unit | `/lib/systemd/system/greenswamp-alpaca.service` |
+| Settings, service mode | `/var/lib/greenswamp-alpaca/{version}/` |
+| Logs, service mode | `/var/lib/greenswamp-alpaca/Logs/` and the systemd journal (`journalctl -u greenswamp-alpaca`) |
+| Settings, interactive run | `~/.config/GreenSwampAlpaca/{version}/` |
+| Logs, interactive run | `~/GreenSwamp/AlpacaServer/` |
+
+**To run the server as a user-launched application instead of the service,** stop and disable the service (`sudo systemctl disable --now greenswamp-alpaca.service`), then start **GreenSwamp Alpaca Server** from the application menu, or run `/opt/greenswamp/alpaca-server/GreenSwamp.Alpaca.Server` from a terminal, as your own account and without the `--service` option. Your account needs access to the serial port (usually membership of the `dialout` group). The server runs until you close it, and the browser opens automatically when Auto-start Browser is enabled and a desktop session is available.
+
+If a USB-serial adapter is not accessible, confirm that the account running the server belongs to the `dialout` group.
+
+**Uninstall.** Run `sudo apt remove greenswamp-alpaca-server`. This stops and disables the service and removes the program files. Use `sudo apt purge greenswamp-alpaca-server` to also remove the `greenswamp` account and the `/var/log/greenswamp` folder. Settings in `/var/lib/greenswamp-alpaca/` and in your home folder are not removed by either command.
 
 ### macOS
 
-Requires macOS 12 or later.
+Requires macOS 15 or later.
 
-1. Download the DMG ending in `osx-arm64.dmg` for an Apple silicon Mac, or `osx-x64.dmg` for an Intel Mac. Check **Apple menu > About This Mac** if unsure.
-2. Open the DMG and drag the entire **GreenSwamp Alpaca Server** folder to **Applications**. Keep the application and its command helper together.
-3. Open that folder in Applications and launch **GreenSwamp Alpaca Server**, then browse to http://localhost:31416.
+1. Open the DMG and copy the **entire folder** (the application together with *Configure Background Startup.command*) into **Applications**, or into your personal Applications folder. Do not run it from the disk image.
+2. Start **GreenSwamp Alpaca Server** from Applications. This runs it as a user-launched application. The application is signed and notarized, so macOS may ask you to confirm that you want to open an application downloaded from the internet.
+3. Optional: to run the server in the background whenever you log in, run **Configure Background Startup.command** from the installed folder in Terminal and choose *Enable*. This creates a per-user launch agent; it is not a boot-time service and stops at logout. Use the same helper to disable it or show its status. If macOS blocks the helper, open **System Settings → Privacy & Security** and allow it, or run it from Terminal with `bash`.
 
-For optional startup at login, close any manually running server, then double-click **Configure Background Startup.command** in the installed folder. Choose **Enable**, read the warnings, and type **ENABLE** to accept. This creates a LaunchAgent for your account without administrator access; it runs while you are logged in, not at boot before login. Service settings use `~/GreenSwampServer` and are not automatically copied from interactive settings. Use the same helper to check status or disable startup; disabling requires typing **DISABLE** and stops the background server without deleting settings. Do not move or rename the installed folder while enabled.
+**Check that it worked.** The browser opens automatically when you start the application (if Auto-start Browser is enabled). Otherwise open `http://localhost:31416`.
 
-Without this opt-in setup, launch the application manually after restarting your Mac. During upgrades, disable background startup before replacing the installed folder, then enable it again using the new helper. If macOS blocks the downloaded helper, review the warning and use **System Settings > Privacy & Security > Open Anyway** only if you trust this release; do not disable Gatekeeper globally.
+| Item | Default location |
+| --- | --- |
+| Application | `/Applications/GreenSwamp Alpaca Server.app` |
+| Settings, interactive run | `~/.config/GreenSwampAlpaca/{version}/` |
+| Logs, interactive run | `~/GreenSwamp/AlpacaServer/` |
+| Settings, background startup | `~/GreenSwampServer/{version}/` |
+| Logs, background startup | `~/GreenSwampServer/Logs/` and `~/Library/Logs/GreenSwampAlpaca/` (launchd output) |
+
+**Uninstall.** If you enabled background startup, run **Configure Background Startup.command** and choose *Disable* first. Then delete the application folder from Applications. Settings and logs in the folders above are not removed.
+
+### Updates, backups and overrides
+
+After installing an update, the server creates a new version folder for its settings and migrates your settings into it. During an upgrade on macOS, disable background startup before replacing the installed folder, then enable it again using the new helper. For a backup, stop the server and copy the active versioned folder. **Check Settings** shows the folder in use. The settings location can be overridden; see the User Guide for the full list of files, run modes and overrides.
 
 ### Access from another computer
 
