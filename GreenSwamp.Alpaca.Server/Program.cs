@@ -224,7 +224,7 @@ namespace GreenSwamp.Alpaca.Server
             }
 
             // Reset all stored settings if requested
-            if (args?.Any(str => str.Contains("--reset")) ?? false)
+            if (args?.Any(str => string.Equals(str, "--reset", StringComparison.OrdinalIgnoreCase)) ?? false)
             {
                 Logger.LogInformation("Resetting Settings");
                 // Deleting appsettings.server.user.json resets server config; VersionedSettingsService
