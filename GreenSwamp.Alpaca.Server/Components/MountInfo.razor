@@ -45,7 +45,6 @@
             <MudButton Color="Color.Primary"
                        Variant="Variant.Outlined"
                        Class="flex-grow-1"
-                       Disabled="@(!IsConnected)"
                        OnClick="@(() => OpenChartWindowAsync("radec"))">
                 @Loc["MountInfo_AxesChart"]
             </MudButton>
@@ -54,7 +53,6 @@
            <MudButton Color="Color.Primary"
                    Variant="Variant.Outlined"
                    Class="flex-grow-1"
-                   Disabled="@(!IsConnected)"
                    OnClick="@(() => OpenChartWindowAsync("pulse"))">
             @Loc["MountInfo_PulseChart"]
             </MudButton>
@@ -63,7 +61,6 @@
             <MudButton Color="Color.Primary"
                    Variant="Variant.Outlined"
                    Class="flex-grow-1"
-                   Disabled="@(!IsConnected)"
                    OnClick="OpenTelescopeViewAsync">
             @Loc["MountInfo_View3D"]
             </MudButton>

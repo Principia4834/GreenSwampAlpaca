@@ -50,6 +50,7 @@
 
     <MudDrawer @bind-Open="_drawerOpen" Elevation="0" Variant="DrawerVariant.Mini" OpenMiniOnHover="false"
                ClipMode="DrawerClipMode.Always"
+               Breakpoint="Breakpoint.Xs"
                Width="12.5rem"
                Style="background-color:var(--gs-bg-sidebar); border-right:1px solid var(--gs-divider);">
         <div class="d-flex @(_drawerOpen ? "justify-end" : "justify-center") pa-1">
