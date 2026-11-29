@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-11-28 18:25**
+**2026-11-29 12:56**
 
 ---
 
@@ -40,15 +40,23 @@
     - [5.1 Navigation Menu](#51-navigation-menu)
   - [6. Page Reference](#6-page-reference)
     - [6.1 Home](#61-home)
+      - [How to shut down](#how-to-shut-down)
     - [6.2 Control](#62-control)
-      - [Page header, indicators and bottom bar](#page-header-indicators-and-bottom-bar)
-      - [GoTo \& Slew Panel](#goto--slew-panel)
-      - [Control Buttons](#control-buttons)
-      - [Coordinates and Go To](#coordinates-and-go-to)
-      - [Hand Controller Panel](#hand-controller-panel)
-      - [Mount actions and park positions](#mount-actions-and-park-positions)
-      - [Go To settings cog and nested controls](#go-to-settings-cog-and-nested-controls)
-      - [Mount Info dials](#mount-info-dials)
+      - [Tabs and header](#tabs-and-header)
+      - [Bottom bar](#bottom-bar)
+      - [Two kinds of connection](#two-kinds-of-connection)
+      - [6.2.1 Coordinate bar](#621-coordinate-bar)
+      - [6.2.2 Status bar](#622-status-bar)
+      - [6.2.3 GoTo \& Slew panel](#623-goto--slew-panel)
+        - [Accept Coordinates dialog](#accept-coordinates-dialog)
+        - [Park position manager](#park-position-manager)
+        - [Flip Side of Pier dialog](#flip-side-of-pier-dialog)
+        - [ReSync dialog](#resync-dialog)
+        - [AutoHome dialog](#autohome-dialog)
+      - [6.2.4 Hand Controller panel](#624-hand-controller-panel)
+        - [HC Settings – Axis Settings](#hc-settings--axis-settings)
+        - [HC Settings – Pulse Guide Rates](#hc-settings--pulse-guide-rates)
+      - [6.2.5 Mount Info panel](#625-mount-info-panel)
     - [6.3 Mount Status](#63-mount-status)
     - [6.4 Mount Configuration](#64-mount-configuration)
     - [6.5 Monitor](#65-monitor)
@@ -111,7 +119,7 @@
 
 ---
 
-﻿## 1. Overview
+## 1. Overview
 
 **Green Swamp Alpaca Server** lets the astronomy software you already use control your telescope mount, whether that is a real SkyWatcher mount or a built-in simulator.
 
@@ -413,9 +421,11 @@ When you are comfortable with the simulator, set up your real mount. Read [Befor
 
 ## 5. Navigating the User Interface
 
-Use the left-side navigation drawer to move between pages and open dialogs.
+Everything in Green Swamp Alpaca Server is done in your web browser. The **navigation drawer** on the left takes you to each page, and the **Help** button at the top right opens information about the application. This section describes both; the pages themselves are described in [6. Page Reference](#6-page-reference).
 
 ### 5.1 Navigation Menu
+
+Use the left-side navigation drawer to move between pages and open dialogs.
 
 | Entry | Purpose |
 | --- | --- |
@@ -434,233 +444,311 @@ Use the left-side navigation drawer to move between pages and open dialogs.
 
 To open the **Axis Chart**, **Pulse Chart** or **3D View**, go to **Control**, select and connect the telescope, then use the buttons in its **Mount Info** panel. They open in separate browser windows. Allow pop-ups for the server if necessary.
 
+### 5.2 Help and Information
+
+Click on the Help button on any page to show the information panel
+
+![Information panel, about, credits, license, online help and Alpaca reference](images/user-guide/help-info.png)
+
+1. **About** – provides a short description of the application
+2. **Credits** – lists the primary authors, technologies and libraries used and credits members of the astronomical community who have contributed both directly or indirectly
+3. **License** – the application license (GNU GENERAL PUBLIC LICENSE Version 3, 29 June 2007)
+4. **Online Help** – click to open the online help wiki (opens new browser window)
+5. **Alpaca** – click to open the Alpaca web site (opens new browser window)
+
 ---
 
 ## 6. Page Reference
 
 ### 6.1 Home
 
-The landing page shows a welcome message, an image carousel and a row of telescope tiles. Select a tile to open its Control page. Its information button shows device details, its connection indicator shows mount connection status, and its settings button opens the device's Configuration page.
+The Home page is where you start. From here you can open any telescope, see which mounts are connected and shut the server down.
 
-![Home page with carousel and telescope device tiles](images/user-guide/home-devices.png)
+![Home page with two device tiles, one Simulator and one SkyWatcher](images/user-guide/home-two-devices.png)
+
+1. **Carousel** – a slideshow of pictures. Use the arrows or dots to move between pictures, or click a picture to stop or restart the automatic scrolling. If more than one slideshow is available, a button group above the picture chooses between them. The carousel is decorative.
+2. **Device tiles** – a row along the bottom of the page, one tile for each telescope device. Scroll sideways if there are more tiles than fit. If you see "No telescope devices are configured", use **Add Telescope** (see [8. Adding a Telescope Device](#8-adding-a-telescope-device)).
+3. **Navigation drawer** – the menu on the left (see [5.1 Navigation Menu](#51-navigation-menu)). **Shutdown** is at the bottom of the list.
+
+Each device tile has four controls:
+
+| Control | What it does |
+| --- | --- |
+| <img src="images/user-guide/icons/telescope.png" width="23" alt="Telescope"> **Telescope button** (icon and device name) | Opens the [Control page](#62-control) for that device. A tile marked **Disabled** has been switched off in the device settings. |
+| <img src="images/user-guide/icons/info.png" width="23" alt="Info"> **Info button** | Shows the device number, name, description, mount type and alignment mode. A disabled device also shows its status. |
+| <img src="images/user-guide/icons/status-link.png" width="23" alt="Connected"> <img src="images/user-guide/icons/status-link-off.png" width="23" alt="Not connected"> **Link icon** | Green when the server is connected to the mount, grey when it is not. It refreshes every two seconds. |
+| <img src="images/user-guide/icons/settings.png" width="23" alt="Settings"> **Settings cog** | Opens the device's [Mount Configuration](#64-mount-configuration) page. |
+
+![The device information dialog for a SkyWatcher device](images/user-guide/home-device-info.png)
+
+#### How to shut down
+
+1. Park and disconnect your mounts first (see [Before moving a physical mount](#before-moving-a-physical-mount)). Stopping the server does not park a mount.
+2. Select **Shutdown** at the bottom of the navigation drawer. The same button is also at the bottom left of the [Control page](#62-control).
+3. Read the confirmation message. If any mounts are connected, it starts by telling you how many ("There is 1 mount connected."). Confirm to continue or cancel to leave the server running.
+4. The server closes any chart or 3D windows, stops, and the browser shows a "stopped" page. Other browser tabs showing the application close or show the same page.
+
+![The shutdown confirmation dialog with one mount connected](images/user-guide/shutdown-confirm.png)
+
+To use the server again, start it the way you normally do (see [3.2 Choose how the server will run](#32-choose-how-the-server-will-run)).
 
 ---
 
 ### 6.2 Control
 
-This page contains all telescope controls and displays position and mount status. Select a telescope tab, then use **Connect** at the lower right to connect the UI client and enable the controls. Connection from another application does not enable the UI controls. Use the disconnect icon when finished.
+The Control page is where you operate a telescope. It shows where the mount is pointing, what it is doing, and gives you the controls to move it.
 
-![Mount Control page with GOTO, hand controller and Mount Info panels](images/user-guide/mount-control.png)
+![The Control page for the simulator](images/user-guide/mount-control-overview.png)
 
-#### Page header, indicators and bottom bar
+| # | Area | Purpose | Details |
+| --- | --- | --- | --- |
+| 1 | **Tabs and header** | Choose the telescope; export settings and logs | below |
+| 2 | **Coordinate bar** | Where the mount is pointing | [6.2.1](#621-coordinate-bar) |
+| 3 | **Status bar** | Icons showing what the mount is doing | [6.2.2](#622-status-bar) |
+| 4 | **GoTo & Slew panel** | Go to a position; park, home, track, flip, ReSync, AutoHome, limits | [6.2.3](#623-goto--slew-panel) |
+| 5 | **Hand Controller panel** | Move the mount by hand, at a chosen speed | [6.2.4](#624-hand-controller-panel) |
+| 6 | **Mount Info panel** | Dials, charts and the 3D view | [6.2.5](#625-mount-info-panel) |
+| 7 | **Bottom bar** | Shutdown, Stop and Connect | below |
 
-The telescope tabs select the device; a **Simulator** badge identifies the simulator. **Export Settings & Logs** opens a settings and logs archive dialog showing the estimated file count and size. **Create** starts the download and shows progress; **Cancel** closes before creation, and an error offers **Retry** or **Close**. Review the archive for sensitive information before sharing.
+The three panels sit side by side and wrap onto the next line on a narrow window.
 
-The coordinate header displays RA, Dec, azimuth, altitude, local hour angle (LHA) and local sidereal time (LST).
+#### Tabs and header
 
-RA (Right Ascension) – the distance of a point east of the First Point of Aries, measured along the celestial equator and expressed in hours, minutes, and seconds. Double click on the value to swap between hours and degrees display.
+There is one tab for each telescope device, and each tab is a separate view of that mount. The address changes to `/mount-control/{device number}` so you can bookmark a mount. A **Simulator** badge appears when the selected device is the simulator.
 
-Dec (Declination) – the angular distance of a point north or south of the celestial equator.
+<img src="images/user-guide/icons/export.png" width="23" alt="Export"> **Export Settings & Logs** opens a dialog showing the estimated number and size of the files. **Create** builds and downloads the archive, **Cancel** closes the dialog, and if something goes wrong you can **Retry** or **Close**. Check the archive for personal information, such as your location, before sharing it.
 
-Azimuth – the direction of a celestial object from the observer, expressed as the angular distance from the north or south point of the horizon to the point at which a vertical circle passing through the object intersects the horizon.
+#### Bottom bar
 
-Altitude – the distance measurement, usually in the vertical or "up" direction, between a reference datum and a point or object.
+![The bottom bar, showing Shutdown at the left, the red Stop in the centre and Connect at the right](images/user-guide/control-bottom-bar.png)
 
-Local Hour Angle (LHA) – it is the angle between the meridian of the observer and the meridian of the object you are pointing at. This can be used to tell how far the object is before or after the meridian.
+| Button | What it does |
+| --- | --- |
+| <img src="images/user-guide/icons/power.png" width="23" alt="Shutdown"> **Shutdown** (power icon, left) | Opens the shutdown confirmation described in [How to shut down](#how-to-shut-down). Use it only when all mounts are parked and disconnected. |
+| <img src="images/user-guide/icons/stop.png" width="23" alt="Stop"> **Stop** (red, centre) | Stops all axis motion immediately. It becomes available once the mount has connected at least once. It is a software stop, not a hardware emergency stop. |
+| <img src="images/user-guide/icons/connect.png" width="23" alt="Connect"> <img src="images/user-guide/icons/disconnect.png" width="23" alt="Disconnect"> **Connect / Disconnect** (link icon, right) | Connects or disconnects this page from the mount. A spinner shows while it is connecting. |
 
-Local Sidereal Time (LST) - it equals the Right Ascension (R.A.) of the celestial coordinate of an object that is currently crossing the local meridian.
+#### Two kinds of connection
 
-| Indicator                 | Meaning (Hover an icon for its description)                  |
-| ------------------------- | ------------------------------------------------------------ |
-| Home / P                  | At home / at park, respectively; if the icon is greyed out the corresponding state is not active. |
-| Moving / tracking / pulse | Slewing, tracking including rate, and active pulse guiding. These are status indicators, not buttons. |
-| Pier-side arrow           | Reported side of pier; its tooltip identifies the side.      |
-| Limits                    | Shows off, on, or triggered; hover for the current state. An enabled limit does not guarantee safe operations in all conditions, especially if there are hardware or mechanical issues. |
-| Voice / link and count    | Voice announcement state and the number of connected clients. The UI has its own connection; another client's connection does not enable its controls. If the current count is zero but a client has been previously connected an orange "0" is shown. |
+This page has its own connection to the mount, and every other program (an Alpaca client) has its own. They are independent:
 
-The bottom left **power** button shuts down the server. The shutdown must be confirmed by the user. There is a warning when mounts are connected; cancel to leave the server running. The red **Stop** requests an emergency stop for the selected mount and is enabled after the mount has connected at least once.
+- The controls on this page stay greyed out until you select **Connect** here, even if another program is already connected.
+- Disconnecting this page does not stop the mount or park it, and does not disconnect other programs.
 
-The **Connect / Disconnect** button enables or disables access to the mount by the the UI client; a spinner indicates connection is in progress. Alpaca clients can independently connect or disconnect. Disconnecting the UI does not stop mount motion or initiate parking
-
----
-
-#### GoTo & Slew Panel
-
-This panels are only enabled when the UI is connected. The GoTo & Slew panel allows:
-
-- **GOTO Slews:** select RA/Dec or Alt/Az, enter the target and use **Go To**. **Copy** fills the target from the current position; **Sync** is available for supported RA/Dec operations. Check the target and mount clearance before moving.
-
-- **Mount actions:** the icon buttons provide park/unpark, home, tracking, GEM pier-side flip, re-sync, AutoHome, limits and settings where available. Availability depends on connection, state and mount capability. The settings panel includes park-position and tracking-limit controls.
-
-#### Gamepad
-
-Connect a standard-mapped gamepad to the computer running the browser, select the mount, and use the gamepad icon in the hand controller to enable it (the icon turns green while enabled). Press a gamepad button if the browser does not yet see it. Hover over the information icon for the button mapping. The D-pad works exactly like the on-screen direction keys, including the One Click Start setting. Shoulder buttons change speed for the next movement; the bottom face button toggles tracking, the left goes home, the top parks or unparks, and the right stops. Home and park start without confirmation. If the gamepad is disconnected or disabled while a direction is active, the mount is stopped. This is not a hardware emergency stop.
-
-#### Control Buttons
-
-Park Positions – List of available positions for parking. The default is two listings ‘Default’ and ‘Home’. Home is the same position as the Home button. Default is a copy of the park position from previous versions of GS. If you never set the previous version park position, then Default will be set to the home position. Any application requesting GS to park the mount uses the selected position at the time of the request. Adding and removing positions is done in the settings area of the Main tab. Park positions are defined and stored separately for equatorial, polar and Alt/Az mounts.
-
-**Park Button** – moves the mount to the park position defined within the setup settings. If the mount is currently slewing the button will stop the mount. Click again and the mount will park to the position in the dropdown.
-
-**Home Button** – moves the mount to the initial home position which is typically counterweight down and the dec axis pointing to the pole. For Alt/Az mounts the home position is defined as Az pointing to North and the telescope tube horizontal. For polar mounts the home position is defined as Az pointing South (North for the southern hemisphere) and the telescope tube 5 degrees above horizontal. If the mount is currently slewing the button will stop the mount. Click again and the mount will move home.
-
-**Stop Button** – Stops mount movement
-
-**Tracking Button** – turns on or off the selected tracking rate to use. Will be automatically applied after a slew or goto. For Alt/Az mounts tracking will maintain a constant Right Ascension and Declination so that an object of interest remains in the center of the field of view. However, without a field de-rotator the field of view will appear to rotate about the center point. This rotation may be acceptable for visual observation or shorter exposure imaging but star trails will be visible on longer exposure imaging.
-
-**ReSync** – Resets the mount axes encoder positions to either the home position or a preset park position. The home position for equatorial mounts is defined as Dec pointing to the pole and Ra with the counterweights down. For polar mounts the home position is defined as Az pointing South (North for the southern hemisphere) and the telescope tube 5 degrees above horizontal. For Alt/Az mounts the home position is defined as Az pointing to North and the telescope tube horizontal.
-
-When resyncing with a park position make sure the mount is turned on, connected, and in the desired park position. If not in the correct position, manually move the mount to the desired position and ReSync with that park position. For encoder accuracy be sure the manual position is as close to the park position as possible.
-
-**Flip SOP Button** – for equatorial mounts, moves the mount to the opposite side of the pier if allowed by hardware limits. Works in both directions. The button text is color accented when flip is allowed. An “On” badge is active when a flip is in progress.
-
-For Alt/Az mounts, moves the mount in the opposite direction to positions around the South azimuth direction if allowed by hardware limits. Works in both directions. WARNING: The mount will slew 360 degrees through North to reach the new position. Check that cables will not twist or bind.
-
-For polar mounts, moves the mount to the alternative RA/Dec position if allowed by hardware limits.
-
-**AutoHome Button** – If your mount is equipped with auto home sensors then this button will assist in recovering the mount when it starts in a position that is not recognized as a park or home position. This would be helpful if the mount loses power and is then powered on and the axis positions are unknown. AutoHome will attempt to find each axis home sensor. It does this by moving each axis 5 degrees at a time towards the sensor for a maximum of 100 degrees. If it did not find the home sensor it will tell you at the end of the process. Once finished you will have the option to run it again for another 100-degree search. If you’re using a side saddle you can enter an offset that will move the mount +90 or –90 degrees after home is found and AutoHome is complete.
-
-For German equatorial mounts only: Your mount's AutoHome sensor may not be exactly at the 90° position due to manufacturing tolerances, which are typically a few degrees. The GEM AutoHome position is GEM counterweight down pointing to the celestial pole. This is the (90, 90) Ra/Dec position which you can check using the RaDec graphic. To compensate for small errors in the auto home sensor position:
-
-- Click the Auto Home button
-  - In the "Sensor Position Adjustment" section:
-  - Enter the actual Ra axis position where your home sensor is located
-  - Enter the actual Dec axis position where your home sensor is located
-- Click Start to commence the AutoHome function
-
-To determine your AutoHome sensor position:
-
-- Run auto home with default settings (90, 90)
-- Note where the mount actually homes to
-- If it's off by a few degrees, adjust the settings by that amount
-- Example: Mount homes to (87, 91) instead of (90, 90)
-  - Set Ra Sensor Position to 87.0 and Dec Sensor Position to 91.0
-  
-
-Click "Reset" to set the assumed AutoHome sensor position to (90, 90) – counterweight down pointing to the celestial pole
-
-For polar mounts only: If the auto home sensors have been moved from the default position these values must be set from the Settings page before starting AutoHome. The default value for both axes is 90 degrees (GEM counterweight down pointing to the celestial pole), and these values must only be changed if your mount has modified auto home sensor positions (e.g. EQ8 dual telescope polar mounts).
-
-WARNING - If you slew greater than +180deg from home and lose power, when doing the auto home, instead of slewing in a negative direction to get back it will slew in a positive direction and possibly twist or bind existing cables. It’s recommended to monitor the mount at all times while doing an AutoHome.
-
-Limits Button – Enables or disables tracking and horizon limits. Click the (TBD) to display the Set Mount Limits dialog (described below under Settings)
+> **Safety:** Flip, Home, Park and AutoHome can move the mount a long way. Check the route and the cables, and watch the mount while it moves. ReSync changes what the server believes about the mount's position, so make sure the mount really is at the reference position first. Test your limits on your own equipment, and do not assume that a limit warning will stop the mount.
 
 ---
 
-#### Coordinates and Go To
+#### 6.2.1 Coordinate bar
 
-Select **RA/Dec** or **Alt/Az** by clicking the v=buttons below the coordinate entry fields. Enter either decimal values or one, two or three coordinate components. Components may be separated by spaces or colons; RA also accepts `h`, `m` and `s` suffixes, while angular coordinates accept degree and prime marks. Examples include `23 15 12.55`, `23:15:12.55`, `23h 15m 12.55s`, `23.75`, `+56° 19′ 25.57″` and `-56.32`. A single comma is accepted as a decimal separator when there is no period in the input; do not use a comma to separate coordinate components. Decimal values are displayed with a period.
+The coordinate bar runs across the top of the page and shows where the mount is pointing. The values are read-only and update continuously.
 
-RA is in hours and must be at least 0 and less than 24. Dec and altitude are in degrees from −90 to +90; azimuth is from 0 to 360. In component form, minutes must be whole numbers from 0 to 59 and seconds may be decimal but must be at least 0 and less than 60. RA and azimuth cannot be negative; Dec and altitude may have a leading sign. Invalid or out-of-range input is rejected before motion.
+![The coordinate bar showing RA, Dec, Az, Alt, LHA and LST](images/user-guide/control-coordinate-bar.png)
 
-**Copy** puts the current coordinates into the fields; it does not move the mount. **Sync** sets the current mount position to the entered RA/Dec rather than slewing to it; it is available only in RA/Dec mode. A poor sync can make subsequent pointing innacurate.
+| Value | Meaning |
+| --- | --- |
+| **RA** | Right ascension in hours, minutes and seconds. |
+| **Dec** | Declination in degrees, minutes and seconds. |
+| **Az** | Azimuth: compass direction in degrees. |
+| **Alt** | Altitude: height above the horizon in degrees. |
+| **LHA** | Local hour angle: how far the telescope is east or west of the meridian. |
+| **LST** | Local sidereal time: the right ascension now crossing the meridian. |
 
-Both **Go To** and **Sync** require confirmation of the formatted coordinate pair: inspect it and choose **Accept** or **Cancel**. Go To checks the target against the configured horizon Go To limit before confirmation; a rejected target does not initiate a slew. Accepting a valid Go To starts motion; accepting Sync changes the assumed pointing. Watch for warning or error messages.
+See the [Glossary](#a1-terms) for fuller definitions.
 
-#### Hand Controller Panel
+#### 6.2.2 Status bar
 
-The hand controller panel allows manual control of the mount position in eight directions (N, NW, W, SW, S, SE, E and NE) at varying speeds. Diagonal buttons combine directions, moving both axes at the same time.
+The row of icons below the coordinate bar shows the state of the mount. They are indicators, not buttons. Hover over an icon to see a description.
 
-The arrow buttons move the mount in the indicated direction and the speed is set by the slider which has eight steps. **Axes** uses axis motion, **Guiding** uses guiding directions, and **Pulse** uses the configurable pulse settings. Start at a low speed and check the actual movement before relying on direction labels. The centre **Stop** button stops motion.
+![The status bar with the mount tracking](images/user-guide/control-status-bar.png)
 
-**One Click Start** switches to click-to-start and click-to-stop operation; when it is off, use the normal press-and-release control. Clicking a different direction in one-click mode stops the previous direction before starting the new one. **Keys Off for Go To** requests that direction keys be disabled while slewing. The speed, mode and these checkboxes are saved as they change.
+| Icon | Meaning |
+| --- | --- |
+| <img src="images/user-guide/icons/status-home.png" width="23" alt="Home"> **Home** | Green when the mount is at its home position. |
+| <img src="images/user-guide/icons/status-park.png" width="23" alt="Parked"> **Parked** (P) | Blue when the mount is parked. |
+| <img src="images/user-guide/icons/status-slewing.png" width="23" alt="Slewing"> **Slewing / moving** | Amber while the mount is moving. |
+| <img src="images/user-guide/icons/status-tracking.png" width="23" alt="Tracking"> **Tracking** | Green while tracking. Hover to see the tracking rate. |
+| <img src="images/user-guide/icons/status-pulse.png" width="23" alt="Pulse guiding"> **Pulse guiding** | Amber while a guiding program is sending guide pulses. |
+| <img src="images/user-guide/icons/pier-east.png" width="23" alt="Pier side east"> <img src="images/user-guide/icons/pier-west.png" width="23" alt="Pier side west"> **Pier side** | An arrow showing the side of the pier the telescope is on: the north-east arrow is **Pier Side East** and the north-west arrow is **Pier Side West**. |
+| <img src="images/user-guide/icons/limits.png" width="23" alt="Limits"> **Limits** | Shows whether limits are off, on or triggered. Hover for the current state. |
+| <img src="images/user-guide/icons/voice-on.png" width="23" alt="Voice on"> <img src="images/user-guide/icons/voice-off.png" width="23" alt="Voice off"> **Voice** | Shows whether voice announcements are on. |
+| <img src="images/user-guide/icons/status-link.png" width="23" alt="Connected"> <img src="images/user-guide/icons/status-link-off.png" width="23" alt="Not connected"> **Connection** | Shows the connection state and the number of connected clients. Hover for the count. An orange **0** means a program has connected before but none is connected now. |
 
-The hand-controller settings icon opens the **HC Settings** dialog. The following settings are available:
+An icon that is greyed out means that state is not active.
 
-| Tab / field                                      | Meaning                                                      |
-| ------------------------------------------------ | ------------------------------------------------------------ |
-| **Axis Settings → Flip RA/Az**                   | Reverse the RA/azimuth direction.                            |
-| **Axis Settings → Flip Dec/Alt**                 | Reverse the Dec/altitude direction.                          |
-| **Axis Settings → Anti-backlash RA/Az, Dec/Alt** | Enable compensation separately for each axis. These four checkboxes apply and save immediately; closing or cancelling the Pulse tab does not undo them. |
-| **Pulse Guide Rates → Speed**                    | Identifies one of the eight speed-slider steps.              |
-| **Duration (ms)**                                | Pulse duration for that speed, minimum 1 ms.                 |
-| **Interval (ms)**                                | Interval for that speed, minimum 1 ms.                       |
-| **Rate**                                         | Motion rate for that speed, from 0.001 up to the displayed maximum slew rate. |
-| **Save / Cancel**                                | On the Pulse tab, Save applies the edited pulse table; Cancel closes without saving its pending table edits. |
+#### 6.2.3 GoTo & Slew panel
 
-Mode - Axes - Follow clockwise and counterclockwise directions of the axis. User would be able to set a flip switch for N vs S Hemi directions. Axis1 would be Ra/Az and Axis2 would be Dec/Alt
+This panel sends the mount to a position and holds the buttons for parking, homing, tracking and the other mount actions. It works only while this page is connected to the mount.
 
-North (CW Axis2), South (CCW Axis2)
-East (CW Axis1), West (CCW Axis1)
+![The GoTo & Slew panel in RA/Dec mode with a target typed in](images/user-guide/goto-slew-panel.png)
 
-Mode - Guiding - Follow guiding directions in the same way guiding programs calibrate NESW with pulses for guiding. The following is defined by the ASCOM standard and would always apply. The user could not flip directions.
+**Go to a position**
 
-North (+ declination/altitude), South (- declination/altitude)
-East (+ right ascension/azimuth), West (- right ascension/azimuth)
+1. Choose **RA/Dec** or **Alt/Az** with the toggle below the entry fields.
+2. Type the target in the two fields. Examples that are accepted: `23 15 12.55`, `23:15:12.55`, `23h 15m 12.55s`, `23.75`, `+56° 19′ 25.57″` and `-56.32`. Use spaces or colons between the parts. A single comma is accepted as a decimal point only if there is no full stop in the value.
+3. Select **Go To**. Check the coordinates in the [Accept Coordinates dialog](#accept-coordinates-dialog) and select **Accept**. The mount slews to the target.
 
-Mode - Pulse - Enables pulse movement mode. The arrow keys operate in pulse mode. The pulse duration, interval between pulses and rate are user configurable.
+RA must be 0 or more and less than 24 hours. Dec and Alt are −90° to +90°, and Az is 0° to 360°. Minutes must be whole numbers from 0 to 59. Anything out of range is rejected before the mount moves. Go To is also refused if the target is below the horizon Go To limit.
 
-Flip Dir – reverses the direction that the mount moves, swapping East and West / North and South
+**Copy** puts the mount's current coordinates into the fields without moving the mount. **Sync** tells the mount that it is currently pointing at the entered RA/Dec instead of moving it. Sync is available only in RA/Dec mode and only if the mount supports it. A bad Sync makes later pointing inaccurate, and a Sync that moves the position too far may be refused if a sync limit is enabled (see [Home, limits and safety](#home-limits-and-safety)).
 
-Anti-Lash – attempts to compensate for mechanical backlash errors in the mount when using the hand controls. Use the checkboxes to turn off/on the compensation for each axis. Best used at slower speeds when trying to use the hand controls to keep an object aligned.
+**Mount action buttons**
 
-E/W – Works when tracking is on and is based on the amount in the Backlash RA setting. If there is backlash in the RA axis each move east will move the lash to the wrong side. This will move the mount proportionally back to the west trying to remove the backlash so tracking will re-engage without having to travel the backlash distance.
+The column of icon buttons holds the mount actions. Each button is greyed out when it is not available.
 
-N/S – Works when reversing the N/S direction and is based on the amount in the Backlash Dec setting. When the reverse direction is applied the compensation is applied before the actual move. This takes up the backlash in Dec before the reverse move is applied. Each reverse direction the backlash will be proportionally applied.
+| Button | What it does | Available when |
+| --- | --- | --- |
+| <img src="images/user-guide/icons/park.png" width="23" alt="Park"> **Park / Unpark** | Park moves the mount to the park position chosen in the settings and unpark releases it. Asks for confirmation. | Connected, and the mount supports it |
+| <img src="images/user-guide/icons/home.png" width="23" alt="Home"> **Home** | Moves the mount to its home position (see [Home](#a1-terms) in the Glossary). Asks for confirmation. | Connected, not parked, and the mount can find home |
+| <img src="images/user-guide/icons/tracking.png" width="23" alt="Tracking"> **Tracking** | Turns tracking on or off. Tracking resumes after a slew. On an alt-az mount the field slowly rotates, which shows up as star trails in long exposures unless you use a field de-rotator. | Connected |
+| <img src="images/user-guide/icons/flip.png" width="23" alt="Flip"> **Flip** | Opens the [Flip dialog](#flip-side-of-pier-dialog) to move a German equatorial mount to the other side of the pier. | German equatorial mode, connected, not slewing |
+| <img src="images/user-guide/icons/resync.png" width="23" alt="ReSync"> **ReSync** | Opens the [ReSync dialog](#resync-dialog) to tell the mount it is at Home or a park position. | Connected, not slewing |
+| <img src="images/user-guide/icons/autohome.png" width="23" alt="AutoHome"> **AutoHome** | Opens the [AutoHome dialog](#autohome-dialog) to find the home sensors. | Connected, not parked, and the mount has home sensors |
+| <img src="images/user-guide/icons/limits.png" width="23" alt="Limits"> **Limits** | Turns the tracking and horizon limits on or off. | Connected |
+| <img src="images/user-guide/icons/settings.png" width="23" alt="Settings"> **Settings cog** | Opens the GoTo & Slew settings. | – |
 
-Backlash compensation addresses mechanical play; coordinate its use with the guiding application rather than applying multiple compensations blindly.
+**GoTo & Slew settings**
 
-The hand controller panel allows:
+Open the settings with the cog <img src="images/user-guide/icons/settings.png" width="23" alt="Settings"> at the bottom of the button column. You normally set these once when you set up a mount, and revisit them when your site, horizon or park position changes.
 
-- **Hand Controller:** choose Axes, Guiding or Pulse mode, set the speed and use the direction buttons. The centre Stop button stops motion. The settings button opens hand-controller and pulse options.
+![The GoTo & Slew Settings panel with the park position section expanded](images/user-guide/goto-settings.png)
 
-- **Mount Info:** choose RA/Dec, Alt/Az or Optics dials, or open the Axis Chart, Pulse Chart and 3D View. These buttons require the UI connection.
+| Setting | What it is for |
+| --- | --- |
+| **Park Positions** | The drop-down chooses the position used when you park, including when another program asks the server to park. The cog next to it opens the [park position manager](#park-position-manager). |
+| **Tracking Limits** | What the mount does when it reaches its tracking limit: **No action**, **Stop tracking** or **Park**. The cog sets **Flip Angle** (0–30°) and **Tracking Limit After Flip Angle** (0–15°). These are angles, not times. |
+| **Horizon Limits** | What the mount does when it reaches the horizon limit: **No action**, **Stop tracking** or **Park**. The cog sets **Horizon Tracking Limit** and **Horizon GoTo Limit** (−20° to +30°). The GoTo limit refuses targets that are too low. |
+| **Voice announcements** | Switches spoken announcements on or off for this device. |
 
-- **Bottom bar:** use the red Stop button to stop motion, the connection icon to connect/disconnect and the power icon to open the shutdown dialog.
+Choose **Save** to apply your changes to the running mount. This does not write the device settings file, so to keep the changes after a restart make the same changes in [Settings Explorer](#7-settings-explorer-in-depth). **Cancel** throws away unsaved changes and **Close** leaves the panel. If you choose **Park** as a limit action, check the park position is a safe destination.
 
-#### Mount actions and park positions
+##### Accept Coordinates dialog
 
-| Action            | Purpose and precautions                                      |
-| ----------------- | ------------------------------------------------------------ |
-| **Park / Unpark** | Park moves to the selected named park position; unpark releases the parked state. Tracking after unparking is a device setting. Ensure the entire route to the selected park position is clear. |
-| **Home**          | Move to the mount's configured home reference. Home and a named park position are distinct concepts, even if they happen to have the same coordinates. |
-| **Tracking**      | Turn tracking on or off. The selected rate is configured under **Tracking & Guiding**. |
-| **Flip**          | For a GEM, request the opposite side-of-pier orientation. Check clearance and cable travel before proceeding. |
-| **Re-sync**       | Choose Home or a named park position as the mount's assumed reference. Put the physical mount at that exact reference first; re-sync is not a substitute for moving it there. |
-| **AutoHome**      | Search for home sensors. Set the maximum search travel; for a GEM the dialog also offers a Dec offset and sensor-position adjustments. The dialog shows progress and offers Stop during the search. Not all mounts have sensors. Observe the actual motion, especially after power loss. |
-| **Limits**        | Toggle the configured limits. Check their thresholds and actions; warning-only is not an automatic stop. |
-| **Settings**      | Open the Go To settings panel to select/manage park positions and edit the available tracking and horizon limit controls. Save changes in the panel. |
+Go To and Sync both show the coordinates in a standard format for you to check. Select **Accept** to start the move or change the sync, or **Cancel** to do nothing.
 
-Park, unpark and home each request confirmation. Tracking and the limits toggle act directly without a confirmation dialog.
+![The Accept Coordinates dialog for a Go To](images/user-guide/goto-accept-coordinates.png)
 
-| Button                 | Availability                                                 |
-| ---------------------- | ------------------------------------------------------------ |
-| **Park / Unpark**      | Requires the UI connection and the corresponding mount capability (**Can Park** or **Can Unpark**). |
-| **Home**               | Requires the UI connection, a home-capable mount and a mount that is not parked. |
-| **Tracking**           | Requires the UI connection.                                  |
-| **Flip**               | Shown only in GEM mode; requires the UI connection and is disabled while slewing. |
-| **Re-sync**            | Requires the UI connection and is disabled while slewing.    |
-| **AutoHome**           | Requires the UI connection and is disabled while parked. The button does not establish that the hardware has home sensors; confirm support before starting. |
-| **Limits**             | Requires the UI connection.                                  |
-| **Go To settings cog** | The panel is within the UI-connection-disabled Go To controls. |
+##### Park position manager
 
-**Flip Side of Pier dialog:** **Flip Now** requests the opposite pier side while retaining the sky position, subject to the flip limits. **Flip on next GoTo** changes the deferred-flip setting. The dialog's **Cancel** closes without an immediate flip, but still applies the current switch value; restore the switch first if you do not want to change it. Check physical clearance for either operation.
+Park positions are saved positions you can park at. Every mount starts with two: **Home**, which is the same as the Home button, and **Default**, which is the park position from earlier versions of the software (or home, if you never set one). Positions are stored separately for equatorial, polar and alt-az mounts.
 
-**Re-sync dialog:** select **Home** or **Park**; for Park, choose a named position. **Re-sync** applies the selected reference, and **Cancel** closes the dialog. Park is unavailable if no named positions exist. This changes the assumed reference, not the physical location.
+![The park position manager with two positions listed and Add New expanded](images/user-guide/goto-park-manager.png)
 
-**AutoHome dialog:** **Degree limit** is the maximum search travel (20–179°, initially 100°). In GEM mode, **Dec offset** offers 0, −90 or +90° after finding home; the RA and Dec sensor-position fields accept 85–95° in 0.1° steps. **Reset sensor positions to 90** changes both entries to 90°. **Start** begins the search, the progress bar shows progress, and **Stop** requests a stop while it is running; **Cancel** closes before starting. Confirm sensor support on Status, watch the mount and verify the resulting reference before further slews.
+- **Add New:** connect the mount, move it carefully to the position you want, select **Add New**, type a name of up to 12 characters and select **Create**.
+- **Update:** replaces the selected position with the mount's current position.
+- **Delete:** removes the selected position straight away, with no confirmation. At least one position must stay.
+- **Close:** closes the manager. Changes are applied immediately.
 
-#### Go To settings cog and nested controls
+Choose your position in the **Park Positions** list and select **Save** before you park. Check the whole route to the park position is clear.
 
-Open the cog in the Go To panel. Expand each section to reveal its controls:
+##### Flip Side of Pier dialog
 
-| Section or control        | Meaning                                                      |
-| ------------------------- | ------------------------------------------------------------ |
-| **Park Positions**        | The dropdown selects the intended active park position. The adjacent cog opens the park manager; selection is disabled if the UI is disconnected or parking is unsupported. |
-| **Tracking Limits**       | Select **No action**, **Stop tracking** or **Park**. Its cog reveals **Flip Angle** (0–30°) and **Tracking Limit After Flip Angle** (0–15°). These are angular settings, not time values. |
-| **Horizon Limits**        | Select **No action**, **Stop tracking** or **Park**. Its cog reveals **Horizon Tracking Limit** and **Horizon Go To Limit**; the latter accepts −20 to 30°. The Go To limit is distinct from the tracking action. |
-| **Voice announcements**   | Enable or disable voice announcements for the connected device. |
-| **Save / Cancel / Close** | Save applies pending edits to the running mount settings; this panel does not write the device settings file. To retain settings across a restart, make and save the corresponding changes in Settings Explorer. Cancel discards pending panel edits; with no pending edits, Close exits. Park-manager actions below apply immediately and are not staged by this panel. |
+![The Flip Side of Pier dialog](images/user-guide/goto-flip-dialog.png)
 
-In the **park manager**, select a position; **Update** replaces it with the current mount position and **Delete** removes it immediately without a confirmation dialog. At least one position must remain, so Delete is disabled when only one exists. **Add New** reveals a name field (up to 12 characters), **Create**, and **Cancel**. Creating or updating requires a running mount; **Close** closes the manager. To create a safe position, connect the mount, carefully move it to the desired position, then create the name. Select the intended position in the Go To panel and save it. Check the entire route before parking. When a limit action is set to Park, verify the corresponding park destination in **Settings Explorer → Limits** too.
+Moves a German equatorial mount to the other side of the pier while pointing at the same part of the sky. The telescope must be within the flip angle limits.
 
-#### Mount Info dials
+- **Flip Now:** starts the flip.
+- **Flip on next GoTo:** when on, the next Go To crosses the meridian before tracking. **Cancel** still keeps the current switch setting, so put it back first if you do not want to change it.
 
-Choose **RA/Dec** for the right-ascension and declination dials, **Alt/Az** for azimuth and altitude, or **Optics** for the actual X/Y axis positions. The three launch buttons open the Axis Chart, Pulse Chart and 3D View for this device; all three are disabled until the UI client is connected.
+On other mount types, Flip moves the mount to the alternative position: an alt-az mount swings around the south azimuth and slews 360° through north, so check that the cables will not twist or bind.
 
-![Mount Info panel showing the chart and 3D view launchers](images/user-guide/mount-info-launchers.png)
+##### ReSync dialog
 
-> **Safety:** A flip, home, park or AutoHome operation can move the mount. Check the route and cables and supervise the movement. Re-sync changes the server's assumed position; ensure the physical mount is actually at the selected reference position first. Test configured limits on your equipment and do not assume that a warning alone stops motion.
+![The ReSync dialog with Home selected](images/user-guide/goto-resync-dialog.png)
+
+ReSync resets the mount's axis positions to a known reference without moving the mount. Use it when the mount lost its position but you know where it is, for example after you moved it by hand.
+
+1. Put the mount at the exact position you are going to tell it about.
+2. Choose **Sync to Home position**, or **Sync to Park position** and pick the named position.
+3. Select **ReSync**.
+
+ReSync does not move the mount. If the mount is not really at that position, the server's idea of the position will be wrong.
+
+##### AutoHome dialog
+
+![The AutoHome dialog for a German equatorial mount, with the sensor position fields visible](images/user-guide/goto-autohome-dialog.png)
+
+AutoHome helps recover when the mount starts in an unknown position, for example after a power loss. It moves each axis in small steps towards its home sensor. Use it only if your mount has home sensors.
+
+- **Degree limit:** the farthest the search will travel, from 20° to 179° (starts at 100°). If the sensor is not found you can run it again.
+- **Dec offset** (German equatorial only): moves the mount 0, −90° or +90° after home is found, for example for a side-saddle telescope.
+- **Sensor positions** (German equatorial only): the home sensor may be a few degrees away from the nominal 90°/90° position. To find your values, run AutoHome once with the defaults, note where the mount actually stops (for example 87°, 91°), and enter those values (85° to 95°). **Reset sensor positions to 90** puts both back to 90°.
+- **Start** begins the search with a progress bar, **Stop** ends it early and **Cancel** closes the dialog before you start.
+
+If you lose power after a long move, AutoHome may search in the direction that twists the cables. Watch the mount the whole time.
+
+#### 6.2.4 Hand Controller panel
+
+The Hand Controller works like the handset on a physical mount: press a direction button to move the mount by hand. It is useful for centring a target or checking that the mount moves the way you expect.
+
+![The Hand Controller panel showing the direction grid, the speed slider, the two tick boxes, the mode toggle, the gamepad icon and the settings cog](images/user-guide/hand-controller-panel.png)
+
+- **Direction buttons:** a three-by-three grid. The eight outer buttons (<img src="images/user-guide/icons/north-west.png" width="23" alt="north west"> <img src="images/user-guide/icons/north.png" width="23" alt="north"> <img src="images/user-guide/icons/north-east.png" width="23" alt="north east"> <img src="images/user-guide/icons/west.png" width="23" alt="west"> <img src="images/user-guide/icons/east.png" width="23" alt="east"> <img src="images/user-guide/icons/south-west.png" width="23" alt="south west"> <img src="images/user-guide/icons/south.png" width="23" alt="south"> <img src="images/user-guide/icons/south-east.png" width="23" alt="south east">) move the mount north, north-east, east and so on; the diagonal buttons move both axes together. The centre button <img src="images/user-guide/icons/stop.png" width="23" alt="Stop"> is **Stop**.
+- **Speed slider:** eight steps, from slowest (1) to fastest (8). Start slow and check which way the mount really moves before relying on the direction labels.
+- **Mode:** **Axes**, **Guiding** or **Pulse**.
+  - **Axes**: directions follow the mount's two axes. Use the Flip settings if a direction is the wrong way round.
+  - **Guiding**: directions follow the ASCOM guiding convention, as guiding programs use.
+  - **Pulse**: each press sends short timed moves, using the pulse settings below.
+- **One Click Start:** click once to start moving and click again to stop. When it is off, the mount moves only while you hold the button. In one-click mode, choosing a different direction stops the previous one first.
+- **Keys Off for Go To:** disables the direction buttons while the mount is slewing to a target.
+- **Gamepad icon** <img src="images/user-guide/icons/gamepad.png" width="23" alt="Gamepad">: turns gamepad control on (the icon is green while on).
+
+The speed, mode and tick boxes are remembered.
+
+**Using a gamepad**
+
+Connect a standard gamepad to the computer running the browser, select the mount, and click the gamepad icon. If the browser does not see the gamepad, press a button on it. Hover over the information icon for the button map:
+
+| Gamepad | Action |
+| --- | --- |
+| D-pad | Move, as the direction buttons (respects One Click Start) |
+| Shoulder buttons | Speed down or up |
+| Bottom button (A) | Tracking on or off |
+| Left button (X) | Home |
+| Top button (Y) | Park or unpark |
+| Right button (B) | Stop |
+
+Home and Park start without asking for confirmation. If the gamepad is disconnected or switched off while the mount is moving, the mount is stopped. This is not a hardware emergency stop.
+
+**Hand Controller settings**
+
+Open the settings with the cog <img src="images/user-guide/icons/settings.png" width="23" alt="Settings">. You need them when a direction moves the wrong way, when you want backlash compensation for hand moves, or when you use Pulse mode. The dialog is titled **HC Settings** and has two tabs.
+
+##### HC Settings – Axis Settings
+
+![The HC Settings dialog on the Axis Settings tab](images/user-guide/hc-settings-axis.png)
+
+| Setting | Meaning |
+| --- | --- |
+| **Flip RA/Az** | Reverses the direction of the RA or azimuth axis (east and west). |
+| **Flip Dec/Alt** | Reverses the direction of the Dec or altitude axis (north and south). |
+| **Anti-backlash RA/Az**, **Anti-backlash Dec/Alt** | Adds a small compensating move when an axis changes direction, to take up the free play in the gears. Works best at slow speeds. |
+
+These four switches apply and are saved straight away; closing the dialog does not undo them.
+
+##### HC Settings – Pulse Guide Rates
+
+![The HC Settings dialog on the Pulse Guide Rates tab showing the table of eight speeds](images/user-guide/hc-settings-pulse.png)
+
+The table has one row for each of the eight speed steps and is used in Pulse mode.
+
+| Column | Meaning |
+| --- | --- |
+| **Speed** | The speed step on the slider. |
+| **Duration (ms)** | How long each pulse lasts (at least 1 ms). |
+| **Interval (ms)** | The gap between pulses (at least 1 ms). |
+| **Rate** | How fast the mount moves during a pulse, from 0.001 up to the mount's maximum slew rate. |
+
+Select **Save** to apply your edits to the table, or **Cancel** to discard them.
+
+#### 6.2.5 Mount Info panel
+
+The Mount Info panel shows the mount's position on dials and opens the chart and 3D windows.
+
+![The Mount Info panel showing the RA/Dec dials and the three buttons](images/user-guide/mount-info-panel.png)
+
+- **Dials:** choose **RA/Dec**, **Alt/Az** or **Optics**. Optics shows the actual position of the two mount axes (X and Y).
+- **Axes Chart**, **Pulse Chart** and **3D View:** open in new browser windows for this device. See [6.9 Axis Chart](#69-axis-chart), [6.10 Pulse Chart](#610-pulse-chart) and [6.11 3D Telescope View](#611-3d-telescope-view). Allow pop-ups for the server if the browser blocks them.
 
 ---
 
@@ -1260,9 +1348,13 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 
 **Altitude (Alt)** — How high an object is above the horizon, in degrees. The horizon is 0° and the point directly overhead (the zenith) is 90°.
 
+**Anti-backlash** — See *Backlash*.
+
 **ASCOM** — Astronomy Common Object Model: the industry standard that lets astronomy software and equipment such as mounts, cameras and domes work together.
 
 **ASCOM Alpaca** — The network version of ASCOM. Software and equipment talk to each other using ordinary web (HTTP) connections, so they can be on different computers and different operating systems. The server also supports Alpaca discovery, which lets client software find it on the network automatically.
+
+**AutoHome** — A search in which the mount moves each axis in small steps until it finds its home sensor. It recovers a known position after, for example, a power loss. Only mounts with home sensors can use it.
 
 **Azimuth (Az)** — The compass direction of an object along the horizon, in degrees: north is 0°, east is 90°, south is 180° and west is 270°.
 
@@ -1278,19 +1370,29 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 
 **Guide pulse (pulse guiding)** — A very short movement command sent by guiding software to correct small tracking errors. It is measured in milliseconds and sent to the right ascension or declination axis.
 
-**Home** — A known reference position of the mount, used as a starting point when the mount is not sure where it is pointing.
+**Hand controller** — The on-screen direction buttons (and optional gamepad) used to move the mount by hand.
+
+**Home** — A known reference position of the mount, used as a starting point when the mount is not sure where it is pointing. On a German equatorial mount it is counterweight down with the declination axis pointing at the celestial pole. On a polar mount it is azimuth pointing south (north in the southern hemisphere) with the tube 5° above horizontal. On an alt-az mount it is azimuth pointing north with the tube horizontal. Home is not the same as a park position, even if the coordinates match.
+
+**Horizon limit** — The lowest altitude the mount is allowed to track or Go To. The server can stop tracking, park, or do nothing when it is reached.
 
 **Hour angle (LHA)** — How far an object is east or west of the local meridian, measured as a time or angle. The local hour angle (LHA) is shown on the status pages.
+
+**Local sidereal time (LST)** — The right ascension that is crossing the local meridian right now. It is the sky's clock for your location.
 
 **Meridian** — The imaginary line in the sky running from north to south through the point directly overhead. Objects are highest in the sky when they cross it.
 
 **Meridian flip** — On a German equatorial mount, swinging the telescope from one side of the pier to the other as an object crosses the meridian. This keeps the counterweight below the telescope and avoids collisions with the pier.
+
+**One Click Start** — A hand controller option: click a direction once to start moving and click again to stop, instead of holding the button.
 
 **Park** — A chosen position in which the mount is stopped and stored safely. A mount can have several named park positions.
 
 **PEC / PPEC** — Periodic error correction. A mount's gearing has small repeating errors. PEC (or PPEC, its programmable form) records and corrects them on mounts that support it. Check the mount's own documentation before changing these settings.
 
 **Pier side** — Which side of the pier a German equatorial mount's telescope is on (east or west). A meridian flip changes it.
+
+**ReSync** — Telling the mount that it is at Home or at a named park position, without moving it. Unlike *Sync*, it uses a reference position rather than sky coordinates.
 
 **Right ascension (RA)** — How far east an object is along the celestial equator from a fixed reference point, measured in hours (0–24). It is the sky's equivalent of longitude. RA and Dec together locate an object on the sky.
 
@@ -1301,6 +1403,10 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 **Sync** — Telling the mount that it is currently pointing at a given position so that it corrects its idea of where it is.
 
 **Tracking** — Moving the mount continuously to follow an object as the sky turns.
+
+**Tracking limit** — How far past the meridian a mount may keep tracking before the server stops it, parks it or does nothing.
+
+**Zenith** — The point in the sky directly overhead (altitude 90°).
 
 ### A.2 Mount types
 
@@ -1429,4 +1535,4 @@ The Linux systemd unit also sends standard output and errors to the journal. The
 
 ---
 
-*Green Swamp Alpaca Server — User Guide — 2026-11-25 10:31*
+*Green Swamp Alpaca Server — User Guide — 2026-11-29 12:56*
