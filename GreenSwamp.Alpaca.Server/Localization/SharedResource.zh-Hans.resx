@@ -115,7 +115,6 @@
   <data name="Nav_Configuration" xml:space="preserve"><value>配置</value></data>
   <data name="Nav_Monitor" xml:space="preserve"><value>监视器</value></data>
   <data name="Nav_SettingsExplorer" xml:space="preserve"><value>设置浏览器</value></data>
-  <data name="Nav_CheckSettings" xml:space="preserve"><value>检查设置</value></data>
   <data name="Nav_Shutdown" xml:space="preserve"><value>关闭系统</value></data>
   <data name="Nav_ChartPopupBlocked" xml:space="preserve"><value>图表窗口已被拦截。请允许此网站的弹出窗口。</value></data>
   <data name="Layout_Help" xml:space="preserve"><value>帮助</value></data>
@@ -350,24 +349,6 @@
   <data name="MountInfo_PulseChart" xml:space="preserve"><value>脉冲图表</value></data>
   <data name="MountInfo_View3DTooltip" xml:space="preserve"><value>在新窗口中打开3D视图</value></data>
   <data name="MountInfo_View3D" xml:space="preserve"><value>3D视图</value></data>
-  <data name="Health_Title" xml:space="preserve"><value>设置健康状态</value></data>
-  <data name="Health_Validating" xml:space="preserve"><value>正在验证设置...</value></data>
-  <data name="Health_AllValid" xml:space="preserve"><value>所有设置均有效。</value></data>
-  <data name="Health_WarningCount" xml:space="preserve"><value>（{0}个警告）</value></data>
-  <data name="Health_Failed" xml:space="preserve"><value>设置验证失败。</value></data>
-  <data name="Health_ErrorsFound" xml:space="preserve"><value>发现{0}个错误。</value></data>
-  <data name="Health_SettingsFile" xml:space="preserve"><value>设置文件：</value></data>
-  <data name="Health_Errors" xml:space="preserve"><value>错误（{0}）</value></data>
-  <data name="Health_Warnings" xml:space="preserve"><value>警告（{0}）</value></data>
-  <data name="Health_Device" xml:space="preserve"><value>设备{0}</value></data>
-  <data name="Health_AutoRepairable" xml:space="preserve"><value>可自动修复</value></data>
-  <data name="Health_Resolution" xml:space="preserve"><value>解决方法：</value></data>
-  <data name="Health_Revalidate" xml:space="preserve"><value>重新验证</value></data>
-  <data name="Health_OpenFolder" xml:space="preserve"><value>打开设置文件夹</value></data>
-  <data name="Health_Unable" xml:space="preserve"><value>无法验证设置。请点击&lt;strong&gt;重新验证&lt;/strong&gt;重试。</value></data>
-  <data name="Health_ValidationError" xml:space="preserve"><value>验证错误：{0}</value></data>
-  <data name="Health_UnexpectedError" xml:space="preserve"><value>验证过程中发生意外错误：{0}</value></data>
-  <data name="Health_CheckLogs" xml:space="preserve"><value>请查看应用程序日志了解详情。</value></data>
   <data name="AxisDial_AriaLabel" xml:space="preserve"><value>{0}表盘，显示{1}度</value></data>
   <data name="HandCtl_NorthWest" xml:space="preserve"><value>西北</value></data>
   <data name="HandCtl_North" xml:space="preserve"><value>北</value></data>
@@ -870,51 +851,7 @@
   <data name="TS_BackToManager" xml:space="preserve"><value>返回设备管理器</value></data>
   <data name="TS_DeviceNotFound" xml:space="preserve"><value>未找到设备</value></data>
   <data name="TS_DeviceNotFoundBody" xml:space="preserve"><value>系统中不存在设备{0}。请返回设备管理器查看可用设备。</value></data>
-  <data name="HealthPage_Title" xml:space="preserve"><value>设置健康检查</value></data>
-  <data name="HealthPage_Intro" xml:space="preserve"><value>验证并修复设置配置。此工具检查设置文件的完整性，并可自动修复常见的配置问题。</value></data>
-  <data name="HealthPage_StatusTitle" xml:space="preserve"><value>设置健康状态</value></data>
-  <data name="HealthPage_Validating" xml:space="preserve"><value>正在验证设置...</value></data>
-  <data name="HealthPage_AllValid" xml:space="preserve"><value>&lt;strong&gt;所有设置均有效。&lt;/strong&gt;</value></data>
-  <data name="HealthPage_WarningCount" xml:space="preserve"><value>（{0}个警告）</value></data>
-  <data name="HealthPage_Failed" xml:space="preserve"><value>&lt;strong&gt;设置验证失败。&lt;/strong&gt;发现{0}个错误。</value></data>
-  <data name="HealthPage_ErrorsHeading" xml:space="preserve"><value>错误（{0}）</value></data>
-  <data name="HealthPage_WarningsHeading" xml:space="preserve"><value>警告（{0}）</value></data>
-  <data name="HealthPage_AutoRepairable" xml:space="preserve"><value>可自动修复</value></data>
-  <data name="HealthPage_Resolution" xml:space="preserve"><value>&lt;strong&gt;解决方法：&lt;/strong&gt;{0}</value></data>
-  <data name="HealthPage_UnableToValidate" xml:space="preserve"><value>无法验证设置。请点击&lt;strong&gt;重新验证&lt;/strong&gt;重试。</value></data>
-  <data name="HealthPage_Revalidate" xml:space="preserve"><value>重新验证</value></data>
-  <data name="HealthPage_FilesTitle" xml:space="preserve"><value>设置文件</value></data>
-  <data name="HealthPage_NoFiles" xml:space="preserve"><value>设置文件夹中未找到JSON文件。</value></data>
-  <data name="HealthPage_OnlyLocalTip" xml:space="preserve"><value>仅在服务器本机上浏览时可用</value></data>
-  <data name="HealthPage_ServiceTip" xml:space="preserve"><value>作为Windows服务运行时无法打开资源管理器</value></data>
-  <data name="HealthPage_OpenFolder" xml:space="preserve"><value>打开设置文件夹</value></data>
-  <data name="HealthPage_AboutTitle" xml:space="preserve"><value>关于设置验证</value></data>
-  <data name="HealthPage_WhatValidated" xml:space="preserve"><value>验证哪些内容？</value></data>
-  <data name="HealthPage_V_File" xml:space="preserve"><value>&lt;strong&gt;文件级检查：&lt;/strong&gt;文件是否存在、读取权限、JSON语法、必需结构</value></data>
-  <data name="HealthPage_V_Device" xml:space="preserve"><value>&lt;strong&gt;设备验证：&lt;/strong&gt;DeviceNumber唯一性、DeviceName必填、AlignmentMode有效、赤道仪类型有效</value></data>
-  <data name="HealthPage_V_Sync" xml:space="preserve"><value>&lt;strong&gt;同步性：&lt;/strong&gt;Devices与AlpacaDevices数组必须保持一致</value></data>
-  <data name="HealthPage_AutoRepairTitle" xml:space="preserve"><value>自动修复操作</value></data>
-  <data name="HealthPage_AutoRepairIntro" xml:space="preserve"><value>修复功能可自动修复以下问题：</value></data>
-  <data name="HealthPage_R_Devices" xml:space="preserve"><value>Devices数组缺失或已损坏（根据默认值重新生成）</value></data>
-  <data name="HealthPage_R_Names" xml:space="preserve"><value>设备名称缺失（生成“Telescope X”名称）</value></data>
-  <data name="HealthPage_R_Align" xml:space="preserve"><value>AlignmentMode值无效（重置为GermanPolar）</value></data>
-  <data name="HealthPage_R_Mount" xml:space="preserve"><value>Mount值缺失（设置为Simulator）</value></data>
-  <data name="HealthPage_R_Sync" xml:space="preserve"><value>AlpacaDevices数组不同步（根据Devices重新生成）</value></data>
-  <data name="HealthPage_SafetyTitle" xml:space="preserve"><value>安全功能</value></data>
-  <data name="HealthPage_S_Backup" xml:space="preserve"><value>&lt;strong&gt;自动备份：&lt;/strong&gt;进行任何更改之前会创建带时间戳的备份</value></data>
-  <data name="HealthPage_S_Validation" xml:space="preserve"><value>&lt;strong&gt;修复后验证：&lt;/strong&gt;更改在保存前会经过验证</value></data>
-  <data name="HealthPage_S_Restore" xml:space="preserve"><value>&lt;strong&gt;失败时还原：&lt;/strong&gt;修复失败时将从备份还原设置</value></data>
-  <data name="HealthPage_S_Quarantine" xml:space="preserve"><value>&lt;strong&gt;隔离：&lt;/strong&gt;无效设备将从活动设备列表中排除</value></data>
-  <data name="HealthPage_ManualTitle" xml:space="preserve"><value>手动修复</value></data>
-  <data name="HealthPage_ManualIntro" xml:space="preserve"><value>对于无法自动修复的问题：</value></data>
-  <data name="HealthPage_M_OpenFolder" xml:space="preserve"><value>使用上方的&lt;strong&gt;打开设置文件夹&lt;/strong&gt;按钮</value></data>
-  <data name="HealthPage_M_Edit" xml:space="preserve"><value>在文本编辑器中编辑&lt;code&gt;appsettings.user.json&lt;/code&gt;</value></data>
-  <data name="HealthPage_M_Restart" xml:space="preserve"><value>重新启动应用程序</value></data>
-  <data name="HealthPage_M_Delete" xml:space="preserve"><value>如有需要，删除该文件以重新生成默认设置</value></data>
-  <data name="HealthPage_Note" xml:space="preserve"><value>&lt;strong&gt;注意：&lt;/strong&gt;此验证在应用程序启动时自动运行。无效设备将被隔离，不会向ASCOM客户端公布。</value></data>
-  <data name="HealthPage_ValidationError" xml:space="preserve"><value>验证错误：{0}</value></data>
-  <data name="HealthPage_UnexpectedError" xml:space="preserve"><value>验证过程中发生意外错误：{0}</value></data>
-  <data name="HealthPage_CheckLogs" xml:space="preserve"><value>请查看应用程序日志了解详情。</value></data>
+  <data name="SE_OpenFolder" xml:space="preserve"><value>打开设置文件夹</value></data>
   <data name="State_AtHome" xml:space="preserve"><value>已归位</value></data>
   <data name="State_NotAtHome" xml:space="preserve"><value>未归位</value></data>
   <data name="State_Parked" xml:space="preserve"><value>已停放</value></data>

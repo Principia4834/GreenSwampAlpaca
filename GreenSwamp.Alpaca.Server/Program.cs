@@ -508,8 +508,7 @@ namespace GreenSwamp.Alpaca.Server
                         Logger.LogError($"    Resolution: {error.Resolution}");
                     }
 
-                    Logger.LogWarning("Invalid devices will be quarantined and not advertised to ASCOM clients");
-                    Logger.LogWarning("Visit /settings-health in the web UI to view details and repair settings");
+                    Logger.LogWarning("Review the settings files listed above and correct them manually (Settings Explorer or a text editor)");
                 }
 
                 // Load all devices from per-device settings files (device-nn.settings.json)
@@ -528,7 +527,7 @@ namespace GreenSwamp.Alpaca.Server
                 {
                     Logger.LogWarning("No valid enabled devices found in settings");
                     Logger.LogWarning("Application will continue running with no active devices");
-                    Logger.LogWarning("Visit /settings-health in the web UI to view and repair configuration errors");
+                    Logger.LogWarning("Check the device settings files and the Settings Explorer to correct configuration errors");
                     // Continue execution without throwing - graceful degradation
                 }
 
@@ -615,7 +614,7 @@ namespace GreenSwamp.Alpaca.Server
                 if (isSettingsError)
                 {
                     Logger.LogWarning("Settings-related error detected - application will continue with degraded functionality");
-                    Logger.LogWarning("Visit /settings-health in the web UI to diagnose and repair settings");
+                    Logger.LogWarning("Check the application logs and settings files to diagnose the problem");
                     // Allow app to continue - graceful degradation
                 }
                 else

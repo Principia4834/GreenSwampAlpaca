@@ -115,7 +115,6 @@
   <data name="Nav_Configuration" xml:space="preserve"><value>Configurazione</value></data>
   <data name="Nav_Monitor" xml:space="preserve"><value>Monitor</value></data>
   <data name="Nav_SettingsExplorer" xml:space="preserve"><value>Esplora impostazioni</value></data>
-  <data name="Nav_CheckSettings" xml:space="preserve"><value>Controllo impostazioni</value></data>
   <data name="Nav_Shutdown" xml:space="preserve"><value>Arresto</value></data>
   <data name="Nav_ChartPopupBlocked" xml:space="preserve"><value>La finestra del grafico è stata bloccata. Consentire i popup per questo sito.</value></data>
   <data name="Layout_Help" xml:space="preserve"><value>Guida</value></data>
@@ -350,24 +349,6 @@
   <data name="MountInfo_PulseChart" xml:space="preserve"><value>Grafico Impulsi</value></data>
   <data name="MountInfo_View3DTooltip" xml:space="preserve"><value>Aprire la vista 3D in una nuova finestra</value></data>
   <data name="MountInfo_View3D" xml:space="preserve"><value>Vista 3D</value></data>
-  <data name="Health_Title" xml:space="preserve"><value>Stato integrità impostazioni</value></data>
-  <data name="Health_Validating" xml:space="preserve"><value>Convalida delle impostazioni in corso...</value></data>
-  <data name="Health_AllValid" xml:space="preserve"><value>Tutte le impostazioni sono valide.</value></data>
-  <data name="Health_WarningCount" xml:space="preserve"><value>({0} avviso/i)</value></data>
-  <data name="Health_Failed" xml:space="preserve"><value>Convalida delle impostazioni non riuscita.</value></data>
-  <data name="Health_ErrorsFound" xml:space="preserve"><value>{0} errore/i rilevato/i.</value></data>
-  <data name="Health_SettingsFile" xml:space="preserve"><value>File delle impostazioni:</value></data>
-  <data name="Health_Errors" xml:space="preserve"><value>Errori ({0})</value></data>
-  <data name="Health_Warnings" xml:space="preserve"><value>Avvisi ({0})</value></data>
-  <data name="Health_Device" xml:space="preserve"><value>Dispositivo {0}</value></data>
-  <data name="Health_AutoRepairable" xml:space="preserve"><value>Riparabile automaticamente</value></data>
-  <data name="Health_Resolution" xml:space="preserve"><value>Soluzione:</value></data>
-  <data name="Health_Revalidate" xml:space="preserve"><value>Convalidare di nuovo</value></data>
-  <data name="Health_OpenFolder" xml:space="preserve"><value>Aprire cartella impostazioni</value></data>
-  <data name="Health_Unable" xml:space="preserve"><value>Impossibile convalidare le impostazioni. Fare clic su &lt;strong&gt;Convalidare di nuovo&lt;/strong&gt; per riprovare.</value></data>
-  <data name="Health_ValidationError" xml:space="preserve"><value>Errore di convalida: {0}</value></data>
-  <data name="Health_UnexpectedError" xml:space="preserve"><value>Si è verificato un errore imprevisto durante la convalida: {0}</value></data>
-  <data name="Health_CheckLogs" xml:space="preserve"><value>Per i dettagli, controllare i registri dell'applicazione.</value></data>
   <data name="AxisDial_AriaLabel" xml:space="preserve"><value>Quadrante {0} che indica {1} gradi</value></data>
   <data name="HandCtl_NorthWest" xml:space="preserve"><value>Nord-Ovest</value></data>
   <data name="HandCtl_North" xml:space="preserve"><value>Nord</value></data>
@@ -870,51 +851,7 @@
   <data name="TS_BackToManager" xml:space="preserve"><value>Tornare a Gestione dispositivi</value></data>
   <data name="TS_DeviceNotFound" xml:space="preserve"><value>Dispositivo non trovato</value></data>
   <data name="TS_DeviceNotFoundBody" xml:space="preserve"><value>Il dispositivo {0} non esiste nel sistema. Tornare a Gestione dispositivi per visualizzare i dispositivi disponibili.</value></data>
-  <data name="HealthPage_Title" xml:space="preserve"><value>Controllo integrità impostazioni</value></data>
-  <data name="HealthPage_Intro" xml:space="preserve"><value>Consente di convalidare e riparare la configurazione delle impostazioni. Questo strumento controlla l'integrità del file delle impostazioni e può correggere automaticamente i problemi di configurazione più comuni.</value></data>
-  <data name="HealthPage_StatusTitle" xml:space="preserve"><value>Stato integrità impostazioni</value></data>
-  <data name="HealthPage_Validating" xml:space="preserve"><value>Convalida delle impostazioni in corso...</value></data>
-  <data name="HealthPage_AllValid" xml:space="preserve"><value>&lt;strong&gt;Tutte le impostazioni sono valide.&lt;/strong&gt;</value></data>
-  <data name="HealthPage_WarningCount" xml:space="preserve"><value>({0} avviso/i)</value></data>
-  <data name="HealthPage_Failed" xml:space="preserve"><value>&lt;strong&gt;Convalida delle impostazioni non riuscita.&lt;/strong&gt; {0} errore/i rilevato/i.</value></data>
-  <data name="HealthPage_ErrorsHeading" xml:space="preserve"><value>Errori ({0})</value></data>
-  <data name="HealthPage_WarningsHeading" xml:space="preserve"><value>Avvisi ({0})</value></data>
-  <data name="HealthPage_AutoRepairable" xml:space="preserve"><value>Riparabile automaticamente</value></data>
-  <data name="HealthPage_Resolution" xml:space="preserve"><value>&lt;strong&gt;Soluzione:&lt;/strong&gt; {0}</value></data>
-  <data name="HealthPage_UnableToValidate" xml:space="preserve"><value>Impossibile convalidare le impostazioni. Fare clic su &lt;strong&gt;Convalidare di nuovo&lt;/strong&gt; per riprovare.</value></data>
-  <data name="HealthPage_Revalidate" xml:space="preserve"><value>Convalidare di nuovo</value></data>
-  <data name="HealthPage_FilesTitle" xml:space="preserve"><value>File delle impostazioni</value></data>
-  <data name="HealthPage_NoFiles" xml:space="preserve"><value>Nessun file JSON trovato nella cartella delle impostazioni.</value></data>
-  <data name="HealthPage_OnlyLocalTip" xml:space="preserve"><value>Disponibile solo se si naviga dal computer del server</value></data>
-  <data name="HealthPage_ServiceTip" xml:space="preserve"><value>Impossibile aprire Esplora file quando è in esecuzione come servizio Windows</value></data>
-  <data name="HealthPage_OpenFolder" xml:space="preserve"><value>Aprire cartella impostazioni</value></data>
-  <data name="HealthPage_AboutTitle" xml:space="preserve"><value>Informazioni sulla convalida delle impostazioni</value></data>
-  <data name="HealthPage_WhatValidated" xml:space="preserve"><value>Cosa viene convalidato?</value></data>
-  <data name="HealthPage_V_File" xml:space="preserve"><value>&lt;strong&gt;Controlli a livello di file:&lt;/strong&gt; esistenza del file, permessi di lettura, sintassi JSON, struttura richiesta</value></data>
-  <data name="HealthPage_V_Device" xml:space="preserve"><value>&lt;strong&gt;Convalida dei dispositivi:&lt;/strong&gt; unicità di DeviceNumber, DeviceName obbligatorio, AlignmentMode valido, tipo di Mount valido</value></data>
-  <data name="HealthPage_V_Sync" xml:space="preserve"><value>&lt;strong&gt;Sincronizzazione:&lt;/strong&gt; gli array Devices e AlpacaDevices devono essere sincronizzati</value></data>
-  <data name="HealthPage_AutoRepairTitle" xml:space="preserve"><value>Azioni di riparazione automatica</value></data>
-  <data name="HealthPage_AutoRepairIntro" xml:space="preserve"><value>La funzione di riparazione può correggere automaticamente:</value></data>
-  <data name="HealthPage_R_Devices" xml:space="preserve"><value>Array Devices mancante o danneggiato (rigenerato dai valori predefiniti)</value></data>
-  <data name="HealthPage_R_Names" xml:space="preserve"><value>Nomi dei dispositivi mancanti (genera nomi "Telescope X")</value></data>
-  <data name="HealthPage_R_Align" xml:space="preserve"><value>Valori AlignmentMode non validi (reimpostati a GermanPolar)</value></data>
-  <data name="HealthPage_R_Mount" xml:space="preserve"><value>Valori Mount mancanti (impostati a Simulator)</value></data>
-  <data name="HealthPage_R_Sync" xml:space="preserve"><value>Array AlpacaDevices non sincronizzato (rigenerato da Devices)</value></data>
-  <data name="HealthPage_SafetyTitle" xml:space="preserve"><value>Funzioni di sicurezza</value></data>
-  <data name="HealthPage_S_Backup" xml:space="preserve"><value>&lt;strong&gt;Backup automatico:&lt;/strong&gt; prima di qualsiasi modifica viene creato un backup con data e ora</value></data>
-  <data name="HealthPage_S_Validation" xml:space="preserve"><value>&lt;strong&gt;Convalida dopo la riparazione:&lt;/strong&gt; le modifiche vengono convalidate prima del salvataggio</value></data>
-  <data name="HealthPage_S_Restore" xml:space="preserve"><value>&lt;strong&gt;Ripristino in caso di errore:&lt;/strong&gt; se la riparazione non riesce, le impostazioni vengono ripristinate dal backup</value></data>
-  <data name="HealthPage_S_Quarantine" xml:space="preserve"><value>&lt;strong&gt;Quarantena:&lt;/strong&gt; i dispositivi non validi vengono esclusi dall'elenco dei dispositivi attivi</value></data>
-  <data name="HealthPage_ManualTitle" xml:space="preserve"><value>Riparazione manuale</value></data>
-  <data name="HealthPage_ManualIntro" xml:space="preserve"><value>Per i problemi che non possono essere corretti automaticamente:</value></data>
-  <data name="HealthPage_M_OpenFolder" xml:space="preserve"><value>Usare il pulsante &lt;strong&gt;Aprire cartella impostazioni&lt;/strong&gt; qui sopra</value></data>
-  <data name="HealthPage_M_Edit" xml:space="preserve"><value>Modificare &lt;code&gt;appsettings.user.json&lt;/code&gt; con un editor di testo</value></data>
-  <data name="HealthPage_M_Restart" xml:space="preserve"><value>Riavviare l'applicazione</value></data>
-  <data name="HealthPage_M_Delete" xml:space="preserve"><value>Se necessario, eliminare il file per rigenerare le impostazioni predefinite</value></data>
-  <data name="HealthPage_Note" xml:space="preserve"><value>&lt;strong&gt;Nota:&lt;/strong&gt; questa convalida viene eseguita automaticamente all'avvio dell'applicazione. I dispositivi non validi vengono messi in quarantena e non vengono pubblicizzati ai client ASCOM.</value></data>
-  <data name="HealthPage_ValidationError" xml:space="preserve"><value>Errore di convalida: {0}</value></data>
-  <data name="HealthPage_UnexpectedError" xml:space="preserve"><value>Si è verificato un errore imprevisto durante la convalida: {0}</value></data>
-  <data name="HealthPage_CheckLogs" xml:space="preserve"><value>Per i dettagli, controllare i registri dell'applicazione.</value></data>
+  <data name="SE_OpenFolder" xml:space="preserve"><value>Aprire cartella impostazioni</value></data>
   <data name="State_AtHome" xml:space="preserve"><value>In Home</value></data>
   <data name="State_NotAtHome" xml:space="preserve"><value>Non in Home</value></data>
   <data name="State_Parked" xml:space="preserve"><value>Parcheggiata</value></data>

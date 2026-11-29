@@ -115,7 +115,6 @@
   <data name="Nav_Configuration" xml:space="preserve"><value>Configuration</value></data>
   <data name="Nav_Monitor" xml:space="preserve"><value>Monitor</value></data>
   <data name="Nav_SettingsExplorer" xml:space="preserve"><value>Settings Explorer</value></data>
-  <data name="Nav_CheckSettings" xml:space="preserve"><value>Check Settings</value></data>
   <data name="Nav_Shutdown" xml:space="preserve"><value>Shutdown</value></data>
   <data name="Nav_ChartPopupBlocked" xml:space="preserve"><value>Chart window was blocked. Please allow pop-ups for this site.</value></data>
   <data name="Layout_Help" xml:space="preserve"><value>Help</value></data>
@@ -350,24 +349,6 @@
   <data name="MountInfo_PulseChart" xml:space="preserve"><value>Pulse Chart</value></data>
   <data name="MountInfo_View3DTooltip" xml:space="preserve"><value>Open 3D view in new window</value></data>
   <data name="MountInfo_View3D" xml:space="preserve"><value>3D View</value></data>
-  <data name="Health_Title" xml:space="preserve"><value>Settings Health Status</value></data>
-  <data name="Health_Validating" xml:space="preserve"><value>Validating settings...</value></data>
-  <data name="Health_AllValid" xml:space="preserve"><value>All settings are valid.</value></data>
-  <data name="Health_WarningCount" xml:space="preserve"><value>({0} warning(s))</value></data>
-  <data name="Health_Failed" xml:space="preserve"><value>Settings validation failed.</value></data>
-  <data name="Health_ErrorsFound" xml:space="preserve"><value>{0} error(s) found.</value></data>
-  <data name="Health_SettingsFile" xml:space="preserve"><value>Settings file:</value></data>
-  <data name="Health_Errors" xml:space="preserve"><value>Errors ({0})</value></data>
-  <data name="Health_Warnings" xml:space="preserve"><value>Warnings ({0})</value></data>
-  <data name="Health_Device" xml:space="preserve"><value>Device {0}</value></data>
-  <data name="Health_AutoRepairable" xml:space="preserve"><value>Auto-repairable</value></data>
-  <data name="Health_Resolution" xml:space="preserve"><value>Resolution:</value></data>
-  <data name="Health_Revalidate" xml:space="preserve"><value>Re-validate</value></data>
-  <data name="Health_OpenFolder" xml:space="preserve"><value>Open Settings Folder</value></data>
-  <data name="Health_Unable" xml:space="preserve"><value>Unable to validate settings. Click &lt;strong&gt;Re-validate&lt;/strong&gt; to try again.</value></data>
-  <data name="Health_ValidationError" xml:space="preserve"><value>Validation error: {0}</value></data>
-  <data name="Health_UnexpectedError" xml:space="preserve"><value>An unexpected error occurred during validation: {0}</value></data>
-  <data name="Health_CheckLogs" xml:space="preserve"><value>Check application logs for details.</value></data>
   <data name="AxisDial_AriaLabel" xml:space="preserve"><value>{0} dial showing {1} degrees</value></data>
   <data name="HandCtl_NorthWest" xml:space="preserve"><value>North-West</value></data>
   <data name="HandCtl_North" xml:space="preserve"><value>North</value></data>
@@ -870,51 +851,7 @@
   <data name="TS_BackToManager" xml:space="preserve"><value>Back to Device Manager</value></data>
   <data name="TS_DeviceNotFound" xml:space="preserve"><value>Device Not Found</value></data>
   <data name="TS_DeviceNotFoundBody" xml:space="preserve"><value>Device {0} does not exist in the system. Please return to the Device Manager to see available devices.</value></data>
-  <data name="HealthPage_Title" xml:space="preserve"><value>Settings Health Check</value></data>
-  <data name="HealthPage_Intro" xml:space="preserve"><value>Validate and repair your settings configuration. This tool checks the integrity of your settings file and can automatically fix common configuration issues.</value></data>
-  <data name="HealthPage_StatusTitle" xml:space="preserve"><value>Settings Health Status</value></data>
-  <data name="HealthPage_Validating" xml:space="preserve"><value>Validating settings...</value></data>
-  <data name="HealthPage_AllValid" xml:space="preserve"><value>&lt;strong&gt;All settings are valid.&lt;/strong&gt;</value></data>
-  <data name="HealthPage_WarningCount" xml:space="preserve"><value>({0} warning(s))</value></data>
-  <data name="HealthPage_Failed" xml:space="preserve"><value>&lt;strong&gt;Settings validation failed.&lt;/strong&gt; {0} error(s) found.</value></data>
-  <data name="HealthPage_ErrorsHeading" xml:space="preserve"><value>Errors ({0})</value></data>
-  <data name="HealthPage_WarningsHeading" xml:space="preserve"><value>Warnings ({0})</value></data>
-  <data name="HealthPage_AutoRepairable" xml:space="preserve"><value>Auto-repairable</value></data>
-  <data name="HealthPage_Resolution" xml:space="preserve"><value>&lt;strong&gt;Resolution:&lt;/strong&gt; {0}</value></data>
-  <data name="HealthPage_UnableToValidate" xml:space="preserve"><value>Unable to validate settings. Click &lt;strong&gt;Re-validate&lt;/strong&gt; to try again.</value></data>
-  <data name="HealthPage_Revalidate" xml:space="preserve"><value>Re-validate</value></data>
-  <data name="HealthPage_FilesTitle" xml:space="preserve"><value>Settings Files</value></data>
-  <data name="HealthPage_NoFiles" xml:space="preserve"><value>No JSON files found in settings folder.</value></data>
-  <data name="HealthPage_OnlyLocalTip" xml:space="preserve"><value>Only available when browsing from the server machine</value></data>
-  <data name="HealthPage_ServiceTip" xml:space="preserve"><value>Cannot open Explorer when running as a Windows service</value></data>
-  <data name="HealthPage_OpenFolder" xml:space="preserve"><value>Open Settings Folder</value></data>
-  <data name="HealthPage_AboutTitle" xml:space="preserve"><value>About Settings Validation</value></data>
-  <data name="HealthPage_WhatValidated" xml:space="preserve"><value>What is validated?</value></data>
-  <data name="HealthPage_V_File" xml:space="preserve"><value>&lt;strong&gt;File-level checks:&lt;/strong&gt; File existence, read permissions, JSON syntax, required structure</value></data>
-  <data name="HealthPage_V_Device" xml:space="preserve"><value>&lt;strong&gt;Device validation:&lt;/strong&gt; DeviceNumber uniqueness, DeviceName required, AlignmentMode valid, Mount type valid</value></data>
-  <data name="HealthPage_V_Sync" xml:space="preserve"><value>&lt;strong&gt;Synchronization:&lt;/strong&gt; Devices and AlpacaDevices arrays must be in sync</value></data>
-  <data name="HealthPage_AutoRepairTitle" xml:space="preserve"><value>Automatic Repair Actions</value></data>
-  <data name="HealthPage_AutoRepairIntro" xml:space="preserve"><value>The repair function can automatically fix:</value></data>
-  <data name="HealthPage_R_Devices" xml:space="preserve"><value>Missing or corrupted Devices array (regenerates from defaults)</value></data>
-  <data name="HealthPage_R_Names" xml:space="preserve"><value>Missing device names (generates "Telescope X" names)</value></data>
-  <data name="HealthPage_R_Align" xml:space="preserve"><value>Invalid AlignmentMode values (resets to GermanPolar)</value></data>
-  <data name="HealthPage_R_Mount" xml:space="preserve"><value>Missing Mount values (sets to Simulator)</value></data>
-  <data name="HealthPage_R_Sync" xml:space="preserve"><value>Out-of-sync AlpacaDevices array (regenerates from Devices)</value></data>
-  <data name="HealthPage_SafetyTitle" xml:space="preserve"><value>Safety Features</value></data>
-  <data name="HealthPage_S_Backup" xml:space="preserve"><value>&lt;strong&gt;Automatic backup:&lt;/strong&gt; A timestamped backup is created before any changes</value></data>
-  <data name="HealthPage_S_Validation" xml:space="preserve"><value>&lt;strong&gt;Validation after repair:&lt;/strong&gt; Changes are validated before saving</value></data>
-  <data name="HealthPage_S_Restore" xml:space="preserve"><value>&lt;strong&gt;Restore on failure:&lt;/strong&gt; Settings are restored from backup if repair fails</value></data>
-  <data name="HealthPage_S_Quarantine" xml:space="preserve"><value>&lt;strong&gt;Quarantine:&lt;/strong&gt; Invalid devices are excluded from the active device list</value></data>
-  <data name="HealthPage_ManualTitle" xml:space="preserve"><value>Manual Repair</value></data>
-  <data name="HealthPage_ManualIntro" xml:space="preserve"><value>For issues that cannot be automatically fixed:</value></data>
-  <data name="HealthPage_M_OpenFolder" xml:space="preserve"><value>Use the &lt;strong&gt;Open Settings Folder&lt;/strong&gt; button above</value></data>
-  <data name="HealthPage_M_Edit" xml:space="preserve"><value>Edit &lt;code&gt;appsettings.user.json&lt;/code&gt; in a text editor</value></data>
-  <data name="HealthPage_M_Restart" xml:space="preserve"><value>Restart the application</value></data>
-  <data name="HealthPage_M_Delete" xml:space="preserve"><value>If needed, delete the file to regenerate default settings</value></data>
-  <data name="HealthPage_Note" xml:space="preserve"><value>&lt;strong&gt;Note:&lt;/strong&gt; This validation runs automatically during application startup. Invalid devices are quarantined and not advertised to ASCOM clients.</value></data>
-  <data name="HealthPage_ValidationError" xml:space="preserve"><value>Validation error: {0}</value></data>
-  <data name="HealthPage_UnexpectedError" xml:space="preserve"><value>An unexpected error occurred during validation: {0}</value></data>
-  <data name="HealthPage_CheckLogs" xml:space="preserve"><value>Check application logs for details.</value></data>
+  <data name="SE_OpenFolder" xml:space="preserve"><value>Open Settings Folder</value></data>
   <data name="State_AtHome" xml:space="preserve"><value>At Home</value></data>
   <data name="State_NotAtHome" xml:space="preserve"><value>Not at Home</value></data>
   <data name="State_Parked" xml:space="preserve"><value>Parked</value></data>

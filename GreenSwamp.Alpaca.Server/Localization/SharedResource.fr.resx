@@ -115,7 +115,6 @@
   <data name="Nav_Configuration" xml:space="preserve"><value>Configuration</value></data>
   <data name="Nav_Monitor" xml:space="preserve"><value>Moniteur</value></data>
   <data name="Nav_SettingsExplorer" xml:space="preserve"><value>Explorateur de paramètres</value></data>
-  <data name="Nav_CheckSettings" xml:space="preserve"><value>Vérifier les paramètres</value></data>
   <data name="Nav_Shutdown" xml:space="preserve"><value>Arrêt</value></data>
   <data name="Nav_ChartPopupBlocked" xml:space="preserve"><value>La fenêtre du graphique a été bloquée. Veuillez autoriser les fenêtres contextuelles pour ce site.</value></data>
   <data name="Layout_Help" xml:space="preserve"><value>Aide</value></data>
@@ -350,24 +349,6 @@
   <data name="MountInfo_PulseChart" xml:space="preserve"><value>Graphie Imp.</value></data>
   <data name="MountInfo_View3DTooltip" xml:space="preserve"><value>Ouvrir la vue 3D dans une nouvelle fenêtre</value></data>
   <data name="MountInfo_View3D" xml:space="preserve"><value>Vue 3D</value></data>
-  <data name="Health_Title" xml:space="preserve"><value>État de santé des paramètres</value></data>
-  <data name="Health_Validating" xml:space="preserve"><value>Validation des paramètres...</value></data>
-  <data name="Health_AllValid" xml:space="preserve"><value>Tous les paramètres sont valides.</value></data>
-  <data name="Health_WarningCount" xml:space="preserve"><value>({0} avertissement(s))</value></data>
-  <data name="Health_Failed" xml:space="preserve"><value>Échec de la validation des paramètres.</value></data>
-  <data name="Health_ErrorsFound" xml:space="preserve"><value>{0} erreur(s) détectée(s).</value></data>
-  <data name="Health_SettingsFile" xml:space="preserve"><value>Fichier de paramètres :</value></data>
-  <data name="Health_Errors" xml:space="preserve"><value>Erreurs ({0})</value></data>
-  <data name="Health_Warnings" xml:space="preserve"><value>Avertissements ({0})</value></data>
-  <data name="Health_Device" xml:space="preserve"><value>Périphérique {0}</value></data>
-  <data name="Health_AutoRepairable" xml:space="preserve"><value>Réparable automatiquement</value></data>
-  <data name="Health_Resolution" xml:space="preserve"><value>Solution :</value></data>
-  <data name="Health_Revalidate" xml:space="preserve"><value>Revalider</value></data>
-  <data name="Health_OpenFolder" xml:space="preserve"><value>Ouvrir le dossier des paramètres</value></data>
-  <data name="Health_Unable" xml:space="preserve"><value>Impossible de valider les paramètres. Cliquez sur &lt;strong&gt;Revalider&lt;/strong&gt; pour réessayer.</value></data>
-  <data name="Health_ValidationError" xml:space="preserve"><value>Erreur de validation : {0}</value></data>
-  <data name="Health_UnexpectedError" xml:space="preserve"><value>Une erreur inattendue s'est produite pendant la validation : {0}</value></data>
-  <data name="Health_CheckLogs" xml:space="preserve"><value>Consultez les journaux de l'application pour plus de détails.</value></data>
   <data name="AxisDial_AriaLabel" xml:space="preserve"><value>Cadran {0} indiquant {1} degrés</value></data>
   <data name="HandCtl_NorthWest" xml:space="preserve"><value>Nord-Ouest</value></data>
   <data name="HandCtl_North" xml:space="preserve"><value>Nord</value></data>
@@ -870,51 +851,7 @@
   <data name="TS_BackToManager" xml:space="preserve"><value>Retour au gestionnaire de périphériques</value></data>
   <data name="TS_DeviceNotFound" xml:space="preserve"><value>Périphérique introuvable</value></data>
   <data name="TS_DeviceNotFoundBody" xml:space="preserve"><value>Le périphérique {0} n'existe pas dans le système. Veuillez retourner au gestionnaire de périphériques pour voir les périphériques disponibles.</value></data>
-  <data name="HealthPage_Title" xml:space="preserve"><value>Vérification de l'état des paramètres</value></data>
-  <data name="HealthPage_Intro" xml:space="preserve"><value>Validez et réparez la configuration de vos paramètres. Cet outil vérifie l'intégrité de votre fichier de paramètres et peut corriger automatiquement les problèmes de configuration courants.</value></data>
-  <data name="HealthPage_StatusTitle" xml:space="preserve"><value>État de santé des paramètres</value></data>
-  <data name="HealthPage_Validating" xml:space="preserve"><value>Validation des paramètres...</value></data>
-  <data name="HealthPage_AllValid" xml:space="preserve"><value>&lt;strong&gt;Tous les paramètres sont valides.&lt;/strong&gt;</value></data>
-  <data name="HealthPage_WarningCount" xml:space="preserve"><value>({0} avertissement(s))</value></data>
-  <data name="HealthPage_Failed" xml:space="preserve"><value>&lt;strong&gt;Échec de la validation des paramètres.&lt;/strong&gt; {0} erreur(s) détectée(s).</value></data>
-  <data name="HealthPage_ErrorsHeading" xml:space="preserve"><value>Erreurs ({0})</value></data>
-  <data name="HealthPage_WarningsHeading" xml:space="preserve"><value>Avertissements ({0})</value></data>
-  <data name="HealthPage_AutoRepairable" xml:space="preserve"><value>Réparable automatiquement</value></data>
-  <data name="HealthPage_Resolution" xml:space="preserve"><value>&lt;strong&gt;Solution :&lt;/strong&gt; {0}</value></data>
-  <data name="HealthPage_UnableToValidate" xml:space="preserve"><value>Impossible de valider les paramètres. Cliquez sur &lt;strong&gt;Revalider&lt;/strong&gt; pour réessayer.</value></data>
-  <data name="HealthPage_Revalidate" xml:space="preserve"><value>Revalider</value></data>
-  <data name="HealthPage_FilesTitle" xml:space="preserve"><value>Fichiers de paramètres</value></data>
-  <data name="HealthPage_NoFiles" xml:space="preserve"><value>Aucun fichier JSON trouvé dans le dossier des paramètres.</value></data>
-  <data name="HealthPage_OnlyLocalTip" xml:space="preserve"><value>Disponible uniquement en navigation depuis la machine du serveur</value></data>
-  <data name="HealthPage_ServiceTip" xml:space="preserve"><value>Impossible d'ouvrir l'Explorateur lorsque l'application s'exécute comme service Windows</value></data>
-  <data name="HealthPage_OpenFolder" xml:space="preserve"><value>Ouvrir le dossier des paramètres</value></data>
-  <data name="HealthPage_AboutTitle" xml:space="preserve"><value>À propos de la validation des paramètres</value></data>
-  <data name="HealthPage_WhatValidated" xml:space="preserve"><value>Que valide-t-on ?</value></data>
-  <data name="HealthPage_V_File" xml:space="preserve"><value>&lt;strong&gt;Contrôles du fichier :&lt;/strong&gt; existence du fichier, droits de lecture, syntaxe JSON, structure requise</value></data>
-  <data name="HealthPage_V_Device" xml:space="preserve"><value>&lt;strong&gt;Validation des périphériques :&lt;/strong&gt; unicité de DeviceNumber, DeviceName obligatoire, AlignmentMode valide, type de monture valide</value></data>
-  <data name="HealthPage_V_Sync" xml:space="preserve"><value>&lt;strong&gt;Synchronisation :&lt;/strong&gt; les tableaux Devices et AlpacaDevices doivent être synchronisés</value></data>
-  <data name="HealthPage_AutoRepairTitle" xml:space="preserve"><value>Actions de réparation automatique</value></data>
-  <data name="HealthPage_AutoRepairIntro" xml:space="preserve"><value>La fonction de réparation peut corriger automatiquement :</value></data>
-  <data name="HealthPage_R_Devices" xml:space="preserve"><value>Tableau Devices manquant ou corrompu (régénéré à partir des valeurs par défaut)</value></data>
-  <data name="HealthPage_R_Names" xml:space="preserve"><value>Noms de périphériques manquants (génère des noms « Telescope X »)</value></data>
-  <data name="HealthPage_R_Align" xml:space="preserve"><value>Valeurs AlignmentMode non valides (réinitialisées à GermanPolar)</value></data>
-  <data name="HealthPage_R_Mount" xml:space="preserve"><value>Valeurs Mount manquantes (définies à Simulator)</value></data>
-  <data name="HealthPage_R_Sync" xml:space="preserve"><value>Tableau AlpacaDevices désynchronisé (régénéré à partir de Devices)</value></data>
-  <data name="HealthPage_SafetyTitle" xml:space="preserve"><value>Fonctions de sécurité</value></data>
-  <data name="HealthPage_S_Backup" xml:space="preserve"><value>&lt;strong&gt;Sauvegarde automatique :&lt;/strong&gt; une sauvegarde horodatée est créée avant toute modification</value></data>
-  <data name="HealthPage_S_Validation" xml:space="preserve"><value>&lt;strong&gt;Validation après réparation :&lt;/strong&gt; les modifications sont validées avant l'enregistrement</value></data>
-  <data name="HealthPage_S_Restore" xml:space="preserve"><value>&lt;strong&gt;Restauration en cas d'échec :&lt;/strong&gt; les paramètres sont restaurés à partir de la sauvegarde si la réparation échoue</value></data>
-  <data name="HealthPage_S_Quarantine" xml:space="preserve"><value>&lt;strong&gt;Quarantaine :&lt;/strong&gt; les périphériques non valides sont exclus de la liste des périphériques actifs</value></data>
-  <data name="HealthPage_ManualTitle" xml:space="preserve"><value>Réparation manuelle</value></data>
-  <data name="HealthPage_ManualIntro" xml:space="preserve"><value>Pour les problèmes qui ne peuvent pas être corrigés automatiquement :</value></data>
-  <data name="HealthPage_M_OpenFolder" xml:space="preserve"><value>Utilisez le bouton &lt;strong&gt;Ouvrir le dossier des paramètres&lt;/strong&gt; ci-dessus</value></data>
-  <data name="HealthPage_M_Edit" xml:space="preserve"><value>Modifiez &lt;code&gt;appsettings.user.json&lt;/code&gt; dans un éditeur de texte</value></data>
-  <data name="HealthPage_M_Restart" xml:space="preserve"><value>Redémarrez l'application</value></data>
-  <data name="HealthPage_M_Delete" xml:space="preserve"><value>Si nécessaire, supprimez le fichier pour régénérer les paramètres par défaut</value></data>
-  <data name="HealthPage_Note" xml:space="preserve"><value>&lt;strong&gt;Remarque :&lt;/strong&gt; cette validation s'exécute automatiquement au démarrage de l'application. Les périphériques non valides sont mis en quarantaine et ne sont pas annoncés aux clients ASCOM.</value></data>
-  <data name="HealthPage_ValidationError" xml:space="preserve"><value>Erreur de validation : {0}</value></data>
-  <data name="HealthPage_UnexpectedError" xml:space="preserve"><value>Une erreur inattendue s'est produite pendant la validation : {0}</value></data>
-  <data name="HealthPage_CheckLogs" xml:space="preserve"><value>Consultez les journaux de l'application pour plus de détails.</value></data>
+  <data name="SE_OpenFolder" xml:space="preserve"><value>Ouvrir le dossier des paramètres</value></data>
   <data name="State_AtHome" xml:space="preserve"><value>À Home</value></data>
   <data name="State_NotAtHome" xml:space="preserve"><value>Pas à Home</value></data>
   <data name="State_Parked" xml:space="preserve"><value>Parkée</value></data>

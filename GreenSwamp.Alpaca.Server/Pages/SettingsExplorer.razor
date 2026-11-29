@@ -13,6 +13,7 @@
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject UnifiedDeviceRegistry DeviceRegistry
+@inject IHttpContextAccessor HttpContextAccessor
 
 <PageTitle>@Loc["Nav_SettingsExplorer"]</PageTitle>
 
@@ -40,6 +41,16 @@
             OnClick="OpenExportDialog">
             @Loc["MountCfg_Export"]
         </MudButton>
+        @if (CanOpenSettingsFolder)
+        {
+            <MudButton Color="Color.Default"
+                Variant="Variant.Outlined"
+                Size="Size.Small"
+                StartIcon="@Icons.Material.Filled.FolderOpen"
+                OnClick="OpenSettingsFolder">
+                @Loc["SE_OpenFolder"]
+            </MudButton>
+        }
     </MudStack>
 
 </MudStack>
@@ -201,4 +212,39 @@
         await DialogService.ShowAsync<SettingsExportDialog>("", parameters, options);
     }
 
+    private bool? _canOpenSettingsFolder;
+
+    // Evaluated once on first render, while the initial HttpContext is still available.
+    // Only a browser on the server machine itself may open Explorer, and never when running as a service.
+    private bool CanOpenSettingsFolder => _canOpenSettingsFolder ??= IsLocalRequest() && !SettingsPathResolver.IsService;
+
+    private bool IsLocalRequest()
+    {
+        var connection = HttpContextAccessor.HttpContext?.Connection;
+        return connection?.RemoteIpAddress is { } remote
+            && (System.Net.IPAddress.IsLoopback(remote) || remote.Equals(connection.LocalIpAddress));
+    }
+
+    private void OpenSettingsFolder()
+    {
+        if (!CanOpenSettingsFolder) return;
+
+        var path = SettingsService.MonitorSettingsPath;
+        var folder = System.IO.Path.GetDirectoryName(path) ?? path;
+        if (!System.IO.Directory.Exists(folder)) return;
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = folder,
+                UseShellExecute = true,
+                Verb = "open"
+            });
+        }
+        catch
+        {
+            // Non-critical UI operation
+        }
+    }
 }

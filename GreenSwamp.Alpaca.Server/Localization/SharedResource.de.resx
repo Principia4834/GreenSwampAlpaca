@@ -115,7 +115,6 @@
   <data name="Nav_Configuration" xml:space="preserve"><value>Konfiguration</value></data>
   <data name="Nav_Monitor" xml:space="preserve"><value>Überwachung</value></data>
   <data name="Nav_SettingsExplorer" xml:space="preserve"><value>Einstellungen-Explorer</value></data>
-  <data name="Nav_CheckSettings" xml:space="preserve"><value>Einstellungen prüfen</value></data>
   <data name="Nav_Shutdown" xml:space="preserve"><value>Herunterfahren</value></data>
   <data name="Nav_ChartPopupBlocked" xml:space="preserve"><value>Das Diagrammfenster wurde blockiert. Bitte erlauben Sie Pop-ups für diese Website.</value></data>
   <data name="Layout_Help" xml:space="preserve"><value>Hilfe</value></data>
@@ -350,24 +349,6 @@
   <data name="MountInfo_PulseChart" xml:space="preserve"><value>Pulsplot</value></data>
   <data name="MountInfo_View3DTooltip" xml:space="preserve"><value>3D-Ansicht in neuem Fenster öffnen</value></data>
   <data name="MountInfo_View3D" xml:space="preserve"><value>3D-Ansicht</value></data>
-  <data name="Health_Title" xml:space="preserve"><value>Integritätsstatus der Einstellungen</value></data>
-  <data name="Health_Validating" xml:space="preserve"><value>Einstellungen werden geprüft...</value></data>
-  <data name="Health_AllValid" xml:space="preserve"><value>Alle Einstellungen sind gültig.</value></data>
-  <data name="Health_WarningCount" xml:space="preserve"><value>({0} Warnung(en))</value></data>
-  <data name="Health_Failed" xml:space="preserve"><value>Die Prüfung der Einstellungen ist fehlgeschlagen.</value></data>
-  <data name="Health_ErrorsFound" xml:space="preserve"><value>{0} Fehler gefunden.</value></data>
-  <data name="Health_SettingsFile" xml:space="preserve"><value>Einstellungsdatei:</value></data>
-  <data name="Health_Errors" xml:space="preserve"><value>Fehler ({0})</value></data>
-  <data name="Health_Warnings" xml:space="preserve"><value>Warnungen ({0})</value></data>
-  <data name="Health_Device" xml:space="preserve"><value>Gerät {0}</value></data>
-  <data name="Health_AutoRepairable" xml:space="preserve"><value>Automatisch reparierbar</value></data>
-  <data name="Health_Resolution" xml:space="preserve"><value>Lösung:</value></data>
-  <data name="Health_Revalidate" xml:space="preserve"><value>Erneut prüfen</value></data>
-  <data name="Health_OpenFolder" xml:space="preserve"><value>Einstellungsordner öffnen</value></data>
-  <data name="Health_Unable" xml:space="preserve"><value>Die Einstellungen konnten nicht geprüft werden. Klicken Sie auf &lt;strong&gt;Erneut prüfen&lt;/strong&gt;, um es noch einmal zu versuchen.</value></data>
-  <data name="Health_ValidationError" xml:space="preserve"><value>Prüfungsfehler: {0}</value></data>
-  <data name="Health_UnexpectedError" xml:space="preserve"><value>Bei der Prüfung ist ein unerwarteter Fehler aufgetreten: {0}</value></data>
-  <data name="Health_CheckLogs" xml:space="preserve"><value>Details finden Sie in den Anwendungsprotokollen.</value></data>
   <data name="AxisDial_AriaLabel" xml:space="preserve"><value>{0}-Anzeige mit {1} Grad</value></data>
   <data name="HandCtl_NorthWest" xml:space="preserve"><value>Nordwest</value></data>
   <data name="HandCtl_North" xml:space="preserve"><value>Nord</value></data>
@@ -870,51 +851,7 @@
   <data name="TS_BackToManager" xml:space="preserve"><value>Zurück zur Geräteverwaltung</value></data>
   <data name="TS_DeviceNotFound" xml:space="preserve"><value>Gerät nicht gefunden</value></data>
   <data name="TS_DeviceNotFoundBody" xml:space="preserve"><value>Gerät {0} existiert im System nicht. Bitte kehren Sie zur Geräteverwaltung zurück, um die verfügbaren Geräte anzuzeigen.</value></data>
-  <data name="HealthPage_Title" xml:space="preserve"><value>Integritätsprüfung der Einstellungen</value></data>
-  <data name="HealthPage_Intro" xml:space="preserve"><value>Prüfen und reparieren Sie Ihre Einstellungskonfiguration. Dieses Werkzeug prüft die Integrität Ihrer Einstellungsdatei und kann häufige Konfigurationsprobleme automatisch beheben.</value></data>
-  <data name="HealthPage_StatusTitle" xml:space="preserve"><value>Integritätsstatus der Einstellungen</value></data>
-  <data name="HealthPage_Validating" xml:space="preserve"><value>Einstellungen werden geprüft...</value></data>
-  <data name="HealthPage_AllValid" xml:space="preserve"><value>&lt;strong&gt;Alle Einstellungen sind gültig.&lt;/strong&gt;</value></data>
-  <data name="HealthPage_WarningCount" xml:space="preserve"><value>({0} Warnung(en))</value></data>
-  <data name="HealthPage_Failed" xml:space="preserve"><value>&lt;strong&gt;Die Prüfung der Einstellungen ist fehlgeschlagen.&lt;/strong&gt; {0} Fehler gefunden.</value></data>
-  <data name="HealthPage_ErrorsHeading" xml:space="preserve"><value>Fehler ({0})</value></data>
-  <data name="HealthPage_WarningsHeading" xml:space="preserve"><value>Warnungen ({0})</value></data>
-  <data name="HealthPage_AutoRepairable" xml:space="preserve"><value>Automatisch reparierbar</value></data>
-  <data name="HealthPage_Resolution" xml:space="preserve"><value>&lt;strong&gt;Lösung:&lt;/strong&gt; {0}</value></data>
-  <data name="HealthPage_UnableToValidate" xml:space="preserve"><value>Die Einstellungen konnten nicht geprüft werden. Klicken Sie auf &lt;strong&gt;Erneut prüfen&lt;/strong&gt;, um es noch einmal zu versuchen.</value></data>
-  <data name="HealthPage_Revalidate" xml:space="preserve"><value>Erneut prüfen</value></data>
-  <data name="HealthPage_FilesTitle" xml:space="preserve"><value>Einstellungsdateien</value></data>
-  <data name="HealthPage_NoFiles" xml:space="preserve"><value>Im Einstellungsordner wurden keine JSON-Dateien gefunden.</value></data>
-  <data name="HealthPage_OnlyLocalTip" xml:space="preserve"><value>Nur verfügbar, wenn Sie vom Servercomputer aus zugreifen</value></data>
-  <data name="HealthPage_ServiceTip" xml:space="preserve"><value>Der Explorer kann nicht geöffnet werden, wenn die Anwendung als Windows-Dienst läuft</value></data>
-  <data name="HealthPage_OpenFolder" xml:space="preserve"><value>Einstellungsordner öffnen</value></data>
-  <data name="HealthPage_AboutTitle" xml:space="preserve"><value>Über die Einstellungsprüfung</value></data>
-  <data name="HealthPage_WhatValidated" xml:space="preserve"><value>Was wird geprüft?</value></data>
-  <data name="HealthPage_V_File" xml:space="preserve"><value>&lt;strong&gt;Prüfungen auf Dateiebene:&lt;/strong&gt; Vorhandensein der Datei, Leseberechtigungen, JSON-Syntax, erforderliche Struktur</value></data>
-  <data name="HealthPage_V_Device" xml:space="preserve"><value>&lt;strong&gt;Geräteprüfung:&lt;/strong&gt; Eindeutigkeit von DeviceNumber, DeviceName erforderlich, AlignmentMode gültig, Montierungstyp gültig</value></data>
-  <data name="HealthPage_V_Sync" xml:space="preserve"><value>&lt;strong&gt;Synchronisierung:&lt;/strong&gt; Die Arrays Devices und AlpacaDevices müssen synchron sein</value></data>
-  <data name="HealthPage_AutoRepairTitle" xml:space="preserve"><value>Automatische Reparaturaktionen</value></data>
-  <data name="HealthPage_AutoRepairIntro" xml:space="preserve"><value>Die Reparaturfunktion kann Folgendes automatisch beheben:</value></data>
-  <data name="HealthPage_R_Devices" xml:space="preserve"><value>Fehlendes oder beschädigtes Devices-Array (wird aus den Standardwerten neu erzeugt)</value></data>
-  <data name="HealthPage_R_Names" xml:space="preserve"><value>Fehlende Gerätenamen (erzeugt Namen wie „Telescope X“)</value></data>
-  <data name="HealthPage_R_Align" xml:space="preserve"><value>Ungültige AlignmentMode-Werte (Zurücksetzen auf GermanPolar)</value></data>
-  <data name="HealthPage_R_Mount" xml:space="preserve"><value>Fehlende Mount-Werte (Setzen auf Simulator)</value></data>
-  <data name="HealthPage_R_Sync" xml:space="preserve"><value>Nicht synchrones AlpacaDevices-Array (wird aus Devices neu erzeugt)</value></data>
-  <data name="HealthPage_SafetyTitle" xml:space="preserve"><value>Sicherheitsfunktionen</value></data>
-  <data name="HealthPage_S_Backup" xml:space="preserve"><value>&lt;strong&gt;Automatische Sicherung:&lt;/strong&gt; Vor jeder Änderung wird eine Sicherung mit Zeitstempel erstellt</value></data>
-  <data name="HealthPage_S_Validation" xml:space="preserve"><value>&lt;strong&gt;Prüfung nach der Reparatur:&lt;/strong&gt; Änderungen werden vor dem Speichern geprüft</value></data>
-  <data name="HealthPage_S_Restore" xml:space="preserve"><value>&lt;strong&gt;Wiederherstellung bei Fehlern:&lt;/strong&gt; Die Einstellungen werden aus der Sicherung wiederhergestellt, wenn die Reparatur fehlschlägt</value></data>
-  <data name="HealthPage_S_Quarantine" xml:space="preserve"><value>&lt;strong&gt;Quarantäne:&lt;/strong&gt; Ungültige Geräte werden aus der Liste der aktiven Geräte ausgeschlossen</value></data>
-  <data name="HealthPage_ManualTitle" xml:space="preserve"><value>Manuelle Reparatur</value></data>
-  <data name="HealthPage_ManualIntro" xml:space="preserve"><value>Für Probleme, die nicht automatisch behoben werden können:</value></data>
-  <data name="HealthPage_M_OpenFolder" xml:space="preserve"><value>Verwenden Sie die Schaltfläche &lt;strong&gt;Einstellungsordner öffnen&lt;/strong&gt; oben</value></data>
-  <data name="HealthPage_M_Edit" xml:space="preserve"><value>Bearbeiten Sie &lt;code&gt;appsettings.user.json&lt;/code&gt; in einem Texteditor</value></data>
-  <data name="HealthPage_M_Restart" xml:space="preserve"><value>Starten Sie die Anwendung neu</value></data>
-  <data name="HealthPage_M_Delete" xml:space="preserve"><value>Löschen Sie die Datei bei Bedarf, um die Standardeinstellungen neu zu erzeugen</value></data>
-  <data name="HealthPage_Note" xml:space="preserve"><value>&lt;strong&gt;Hinweis:&lt;/strong&gt; Diese Prüfung läuft beim Start der Anwendung automatisch. Ungültige Geräte werden unter Quarantäne gestellt und nicht an ASCOM-Clients gemeldet.</value></data>
-  <data name="HealthPage_ValidationError" xml:space="preserve"><value>Prüfungsfehler: {0}</value></data>
-  <data name="HealthPage_UnexpectedError" xml:space="preserve"><value>Bei der Prüfung ist ein unerwarteter Fehler aufgetreten: {0}</value></data>
-  <data name="HealthPage_CheckLogs" xml:space="preserve"><value>Details finden Sie in den Anwendungsprotokollen.</value></data>
+  <data name="SE_OpenFolder" xml:space="preserve"><value>Einstellungsordner öffnen</value></data>
   <data name="State_AtHome" xml:space="preserve"><value>In Home-Position</value></data>
   <data name="State_NotAtHome" xml:space="preserve"><value>Nicht in Home-Position</value></data>
   <data name="State_Parked" xml:space="preserve"><value>Geparkt</value></data>
