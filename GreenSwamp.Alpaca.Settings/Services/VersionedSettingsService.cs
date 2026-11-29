@@ -1223,10 +1223,13 @@ namespace GreenSwamp.Alpaca.Settings.Services
 
         // -- Carousel settings -------------------------------------------------
 
-        // Never overwrites an existing (possibly migrated) file.
+        // Never overwrites an existing (possibly migrated) file that has slides. Releases before 0.2.7
+        // wrote a slide-less default file, which is migrated forward on upgrade and would otherwise
+        // hide the bundled images forever, so a file with no slides is repopulated.
         private void EnsureCarouselSettingsFile(string webRootPath)
         {
-            if (File.Exists(CarouselSettingsPath)) return;
+            var fileExists = File.Exists(CarouselSettingsPath);
+            if (fileExists && CarouselFileHasSlides()) return;
 
             try
             {
@@ -1272,12 +1275,18 @@ namespace GreenSwamp.Alpaca.Settings.Services
                     }
                 }
 
+                if (fileExists && !settings.Shows.Any(s => s.Slides.Count > 0))
+                {
+                    LogSafe("WARNING", $"No carousel images found in '{carouselPath}'; existing carousel settings kept.");
+                    return;
+                }
+
                 var json = JsonSerializer.Serialize(settings, _jsonOptions);
                 var tempPath = CarouselSettingsPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try
                 {
                     File.WriteAllText(tempPath, json, Encoding.UTF8);
-                    File.Move(tempPath, CarouselSettingsPath, overwrite: false);
+                    File.Move(tempPath, CarouselSettingsPath, overwrite: fileExists);
                 }
                 finally
                 {
@@ -1287,6 +1296,20 @@ namespace GreenSwamp.Alpaca.Settings.Services
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 LogSafe("WARNING", $"Could not create carousel settings file: {ex.Message}");
+            }
+        }
+
+        // An unreadable file counts as having slides so a hand-edited file is never overwritten.
+        private bool CarouselFileHasSlides()
+        {
+            try
+            {
+                var settings = JsonSerializer.Deserialize<CarouselSettings>(File.ReadAllText(CarouselSettingsPath), _jsonReadOptions);
+                return settings is null || settings.Shows?.Any(s => s?.Slides?.Count > 0) == true;
+            }
+            catch (Exception)
+            {
+                return true;
             }
         }
 

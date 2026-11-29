@@ -91,9 +91,9 @@ If a USB-serial adapter is not accessible, confirm that the account running the 
 
 Requires macOS 15 or later.
 
-1. Open the DMG and copy the **entire folder** (the application together with *Configure Background Startup.command*) into **Applications**, or into your personal Applications folder. Do not run it from the disk image.
+1. Open the DMG and copy the **entire folder** (the application together with *Configure Background Startup*) into **Applications**, or into your personal Applications folder. Do not run it from the disk image.
 2. Start **GreenSwamp Alpaca Server** from Applications. This runs it as a user-launched application. The application is signed and notarized, so macOS may ask you to confirm that you want to open an application downloaded from the internet.
-3. Optional: to run the server in the background whenever you log in, run **Configure Background Startup.command** from the installed folder in Terminal and choose *Enable*. This creates a per-user launch agent; it is not a boot-time service and stops at logout. Use the same helper to disable it or show its status. If macOS blocks the helper, open **System Settings → Privacy & Security** and allow it, or run it from Terminal with `bash`.
+3. Optional: to run the server in the background whenever you log in, open **Configure Background Startup** from the installed folder (it opens Terminal; macOS may ask to allow it to control Terminal) and choose *Enable*. This creates a per-user launch agent; it is not a boot-time service and stops at logout. Use the same helper to disable it or show its status. If macOS blocks the helper, open **System Settings → Privacy & Security** and allow it.
 
 **Check that it worked.** The browser opens automatically when you start the application (if Auto-start Browser is enabled). Otherwise open `http://localhost:31416`.
 
@@ -105,7 +105,7 @@ Requires macOS 15 or later.
 | Settings, background startup | `~/GreenSwampServer/{version}/` |
 | Logs, background startup | `~/GreenSwampServer/Logs/` and `~/Library/Logs/GreenSwampAlpaca/` (launchd output) |
 
-**Uninstall.** If you enabled background startup, run **Configure Background Startup.command** and choose *Disable* first. Then delete the application folder from Applications. Settings and logs in the folders above are not removed.
+**Uninstall.** If you enabled background startup, open **Configure Background Startup** and choose *Disable* first. Then delete the application folder from Applications. Settings and logs in the folders above are not removed.
 
 ### Updates, backups and overrides
 

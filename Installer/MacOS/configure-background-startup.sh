@@ -1,4 +1,4 @@
-#!/bin/bash
+﻿#!/bin/bash
 set -euo pipefail
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 
@@ -54,14 +54,19 @@ read -r -p "Choose 1, 2, 3 or 4: " action
 
 case "$action" in
 	1)
+		# This script lives in <folder>/Configure Background Startup.app/Contents/Resources/.
+		# It also works when copied directly next to the server app.
 		SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+		case "$SCRIPT_DIR" in
+			*.app/Contents/Resources) SCRIPT_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd -P)" ;;
+		esac
 		APP_PATH="$SCRIPT_DIR/GreenSwamp Alpaca Server.app"
 		LAUNCHER="$APP_PATH/Contents/MacOS/GreenSwampAlpacaLauncher"
 		case "$SCRIPT_DIR" in
 			/Applications/*|"$HOME/Applications/"*) ;;
 			*) fail "Copy the entire GreenSwamp Alpaca Server folder to Applications (or your personal Applications folder), then run its helper there. Do not run it from the DMG." ;;
 		esac
-		[ -x "$LAUNCHER" ] || fail "The application is missing or incomplete. Keep the helper next to GreenSwamp Alpaca Server.app."
+		[ -x "$LAUNCHER" ] || fail "The application is missing or incomplete. Keep Configure Background Startup.app next to GreenSwamp Alpaca Server.app."
 		[ ! -L "$AGENTS_DIR" ] && [ ! -L "$PLIST" ] && [ ! -L "$LOG_DIR" ] || fail "The agent or log location is a symbolic link. Review it before proceeding."
 		if launchctl print "$TARGET" >/dev/null 2>&1; then
 			fail "This agent is already loaded. Use Status, or Disable before enabling it again."

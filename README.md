@@ -1,4 +1,4 @@
-# GreenSwamp Alpaca
+﻿# GreenSwamp Alpaca
 
 **ASCOM Alpaca Server for Telescope Mount Control**
 
@@ -58,7 +58,7 @@ The launcher opens `http://localhost:31416` in the default browser; it does not 
 
 ### macOS Applications folder
 
-Open the DMG and drag the entire **GreenSwamp Alpaca Server** folder to **Applications**. Keep the application and **Configure Background Startup.command** together. Open the installed folder and launch **GreenSwamp Alpaca Server**, then browse to `http://localhost:31416`. There is no application menu entry on macOS.
+Open the DMG and drag the entire **GreenSwamp Alpaca Server** folder to **Applications**. Keep the application and **Configure Background Startup** together. Open the installed folder and launch **GreenSwamp Alpaca Server**, then browse to `http://localhost:31416`. There is no application menu entry on macOS.
 
 The DMG does not automatically enable a background service. Launch the application manually after restarting your Mac, or use the optional helper below.
 
@@ -67,7 +67,7 @@ The DMG does not automatically enable a background service. Launch the applicati
 The bundled helper configures a per-user **LaunchAgent** using **launchd**, the macOS service manager analogous to systemd. No administrator privileges are required. The server starts at login, is restarted if it exits, and stops at logout. This is not a system-wide LaunchDaemon and does not start before login.
 
 1. Close any manually running GreenSwamp Alpaca Server instance.
-2. In **Applications > GreenSwamp Alpaca Server**, double-click **Configure Background Startup.command**. It opens Terminal with **Enable**, **Disable**, **Status** and **Cancel** options.
+2. In **Applications > GreenSwamp Alpaca Server**, double-click **Configure Background Startup**. It opens Terminal with **Enable**, **Disable**, **Status** and **Cancel** options.
 3. Select **Enable**, read the actions and warnings, then type **ENABLE** to accept. Pressing Return without acceptance cancels without changes.
 4. The helper generates and validates `~/Library/LaunchAgents/com.greenswamp.alpaca.server.plist`, enables and starts the agent, and checks the management UI at the default port 31416. It refuses to enable an already loaded agent, a detected running server, or an occupied default port rather than stopping unidentified processes.
 5. Open `http://localhost:31416` yourself; background service mode does not launch a browser. Do not launch a second instance from Applications while the agent is running.

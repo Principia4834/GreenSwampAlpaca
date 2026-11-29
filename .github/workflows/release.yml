@@ -260,7 +260,30 @@ jobs:
         run: |
           test -d "publish/${{ matrix.rid }}" || { echo "::error::Missing publish/${{ matrix.rid }}"; exit 1; }
           ls -la "publish/${{ matrix.rid }}"
- 
+
+      # Finder needs a complete icon family. Drop a native Installer/MacOS/greenswamp.icns in the repo
+      # to override; otherwise the family is generated from the 512px PNG.
+      - name: Prepare macOS icon
+        run: |
+          set -euo pipefail
+          ICON_PATH="$RUNNER_TEMP/greenswamp.icns"
+          if [ -f "Installer/MacOS/greenswamp.icns" ]; then
+            cp "Installer/MacOS/greenswamp.icns" "$ICON_PATH"
+          else
+            ICONSET="$RUNNER_TEMP/greenswamp.iconset"
+            rm -rf "$ICONSET"
+            mkdir -p "$ICONSET"
+            SRC="Installer/MacOS/greenswamp-icon-512.png"
+            for size in 16 32 128 256 512; do
+              sips -z $size $size "$SRC" --out "$ICONSET/icon_${size}x${size}.png" >/dev/null
+              double=$((size * 2))
+              sips -z $double $double "$SRC" --out "$ICONSET/icon_${size}x${size}@2x.png" >/dev/null
+            done
+            iconutil -c icns "$ICONSET" -o "$ICON_PATH"
+          fi
+          test -s "$ICON_PATH"
+          echo "ICON_PATH=$ICON_PATH" >> "$GITHUB_ENV"
+
       - name: Restore Developer ID cert to temporary keychain
         run: |
           set -euo pipefail
@@ -316,8 +339,9 @@ jobs:
           cp -R "publish/${{ matrix.rid }}/." "$PAYLOAD_DIR/"
           chmod +x "$PAYLOAD_DIR/GreenSwamp.Alpaca.Server"
 
-          # Copy app icon into bundle resources
-          cp "$PAYLOAD_DIR/greenswamp.icns" "$RES_DIR/greenswamp.icns"
+          # Copy app icon into bundle resources (the payload copy is not used at runtime)
+          cp "$ICON_PATH" "$RES_DIR/greenswamp.icns"
+          rm -f "$PAYLOAD_DIR/greenswamp.icns"
 
           # Remove debug/docs artifacts not needed at runtime
           find "$PAYLOAD_DIR" -type f \( -name "*.pdb" -o -name "*.xml" \) -delete
@@ -334,9 +358,50 @@ jobs:
           SH
           chmod +x "$MACOS_DIR/$LAUNCHER_NAME"
 
-          cp "Installer/MacOS/Configure Background Startup.command" "dist/Configure Background Startup.command"
-          chmod +x "dist/Configure Background Startup.command"
-          bash -n "dist/Configure Background Startup.command"
+          # A bare .command file is unsigned and Gatekeeper refuses it with no override. Ship the helper
+          # as a signed app bundle that opens its script in Terminal instead.
+          HELPER_APP="dist/Configure Background Startup.app"
+          HELPER_CONTENTS="$HELPER_APP/Contents"
+          mkdir -p "$HELPER_CONTENTS/MacOS" "$HELPER_CONTENTS/Resources"
+          cp "Installer/MacOS/configure-background-startup.sh" "$HELPER_CONTENTS/Resources/configure-background-startup.sh"
+          chmod +x "$HELPER_CONTENTS/Resources/configure-background-startup.sh"
+          bash -n "$HELPER_CONTENTS/Resources/configure-background-startup.sh"
+          cp "$ICON_PATH" "$HELPER_CONTENTS/Resources/greenswamp.icns"
+
+          cat > "$HELPER_CONTENTS/MacOS/ConfigureBackgroundStartup" <<'SH'
+          #!/bin/bash
+          APP_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+          exec /usr/bin/osascript \
+            -e 'on run argv' \
+            -e 'tell application "Terminal"' \
+            -e 'activate' \
+            -e 'do script ("/bin/bash " & quoted form of item 1 of argv)' \
+            -e 'end tell' \
+            -e 'end run' \
+            "$APP_ROOT/Resources/configure-background-startup.sh"
+          SH
+          chmod +x "$HELPER_CONTENTS/MacOS/ConfigureBackgroundStartup"
+
+          cat > "$HELPER_CONTENTS/Info.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+            <dict>
+              <key>CFBundleName</key><string>Configure Background Startup</string>
+              <key>CFBundleDisplayName</key><string>Configure Background Startup</string>
+              <key>CFBundleIdentifier</key><string>${APP_BUNDLE_ID}.setup</string>
+              <key>CFBundleVersion</key><string>${{ needs.publish.outputs.msi_version }}</string>
+              <key>CFBundleShortVersionString</key><string>${{ needs.publish.outputs.msi_version }}</string>
+              <key>CFBundlePackageType</key><string>APPL</string>
+              <key>CFBundleExecutable</key><string>ConfigureBackgroundStartup</string>
+              <key>CFBundleIconFile</key><string>${ICON_BASE_NAME}</string>
+              <key>LSMinimumSystemVersion</key><string>15.0</string>
+              <key>LSUIElement</key><true/>
+              <key>NSAppleEventsUsageDescription</key><string>Opens Terminal so you can review and accept the background startup changes.</string>
+            </dict>
+          </plist>
+          PLIST
+          plutil -lint "$HELPER_CONTENTS/Info.plist"
 
           cat > "$CONTENTS/Info.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
@@ -369,6 +434,17 @@ jobs:
           </plist>
           PLIST
 
+          cat > "$RUNNER_TEMP/helper-entitlements.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+            <dict>
+              <key>com.apple.security.automation.apple-events</key>
+              <true/>
+            </dict>
+          </plist>
+          PLIST
+
       - name: Sign .app bundle (hardened runtime)
         run: |
           APP_PATH="dist/${APP_NAME}.app"
@@ -391,6 +467,13 @@ jobs:
 
           codesign --verify --strict --verbose=2 "$APP_PATH"
 
+          HELPER_APP="dist/Configure Background Startup.app"
+          codesign --force --timestamp --options runtime \
+            --entitlements "$RUNNER_TEMP/helper-entitlements.plist" \
+            --sign "$APPLE_SIGN_IDENTITY" \
+            "$HELPER_APP"
+          codesign --verify --strict --verbose=2 "$HELPER_APP"
+
       - name: Create DMG (create-dmg with hdiutil fallback)
         run: |
           set -euo pipefail
@@ -402,9 +485,21 @@ jobs:
           rm -rf "$STAGE_DIR"
           mkdir -p "$STAGE_DIR/${APP_NAME}"
           cp -R "$APP_PATH" "$STAGE_DIR/${APP_NAME}/"
-          cp "dist/Configure Background Startup.command" "$STAGE_DIR/${APP_NAME}/"
-          chmod +x "$STAGE_DIR/${APP_NAME}/Configure Background Startup.command"
+          cp -R "dist/Configure Background Startup.app" "$STAGE_DIR/${APP_NAME}/"
           ln -s /Applications "$STAGE_DIR/Applications"
+
+          # Custom Finder icon for the folder users drag to Applications (stored as a hidden Icon file plus a
+          # Finder flag, both preserved by the drag copy).
+          if ICON_PATH="$ICON_PATH" FOLDER_PATH="$STAGE_DIR/${APP_NAME}" osascript -l JavaScript -e '
+            ObjC.import("AppKit");
+            const env = $.NSProcessInfo.processInfo.environment;
+            const image = $.NSImage.alloc.initWithContentsOfFile(ObjC.unwrap(env.objectForKey("ICON_PATH")));
+            if (!$.NSWorkspace.sharedWorkspace.setIconForFileOptions(image, ObjC.unwrap(env.objectForKey("FOLDER_PATH")), 0)) throw new Error("setIcon failed");
+          ' && [ -f "$STAGE_DIR/${APP_NAME}/Icon"$'\r' ]; then
+            echo "Folder icon applied"
+          else
+            echo "::warning::Could not apply the custom folder icon; the folder will use the default icon."
+          fi
 
           if brew list create-dmg >/dev/null 2>&1 || brew install create-dmg; then
             echo "Using create-dmg"
@@ -413,6 +508,7 @@ jobs:
               --window-pos 200 120 \
               --window-size 800 400 \
               --icon-size 100 \
+              --volicon "$ICON_PATH" \
               --icon "${APP_NAME}" 200 190 \
               --app-drop-link 600 185 \
               "$DMG_NAME" \
