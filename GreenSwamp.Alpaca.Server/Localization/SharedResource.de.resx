@@ -1150,6 +1150,7 @@
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Auf Montierung zentrieren</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Kamera zurücksetzen</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Nach Norden ausrichten</value></data>
+  <data name="TView_WebGlUnavailable" xml:space="preserve"><value>3D-Ansicht nicht verfügbar: Der Browser konnte WebGL nicht starten. Aktivieren Sie die Hardwarebeschleunigung in den Browsereinstellungen oder verwenden Sie einen anderen Browser.</value></data>
   <data name="TView_Choice_Default" xml:space="preserve"><value>Standard</value></data>
   <data name="TView_Choice_Reflector" xml:space="preserve"><value>Reflektor</value></data>
   <data name="TView_Choice_Refractor" xml:space="preserve"><value>Refraktor</value></data>

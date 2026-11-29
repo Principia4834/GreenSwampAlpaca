@@ -40,6 +40,7 @@ public partial class TelescopeView : IAsyncDisposable
     private Model3DType _implicitModelType = Model3DType.Default;
     private Model3DType _activeModelType = Model3DType.Default;
     private bool _savingView;
+    private bool _webGlUnavailable;
 
     private readonly string _viewSessionId = Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _disposeCts = new();
@@ -89,6 +90,8 @@ public partial class TelescopeView : IAsyncDisposable
 
     private async Task PushStateAsync()
     {
+        if (_webGlUnavailable) return;
+
         var s = StateService.GetCurrentState(DeviceNumber);
         _axisX = s.ActualAxisX;
         _axisY = s.ActualAxisY;
@@ -150,7 +153,34 @@ public partial class TelescopeView : IAsyncDisposable
         settings.Normalize();
         _settings = settings;
 
-        await _module.InvokeAsync<bool>("init", "telescopeCanvas", new
+        try
+        {
+            await InitViewerAsync(settings);
+        }
+        catch (JSException ex) when (ex.Message.Contains("WebGL", StringComparison.OrdinalIgnoreCase))
+        {
+            // The browser cannot create a WebGL context (hardware acceleration off, blocked GPU, VM).
+            _webGlUnavailable = true;
+            _settings = null;
+            var module = _module;
+            _module = null;
+            try { await module.DisposeAsync(); } catch (JSException) { } catch (JSDisconnectedException) { }
+            StateHasChanged();
+            return;
+        }
+
+        await _module.InvokeVoidAsync("setHeadingElement", "telescopeHeading");
+
+        _activeModelType = modelType;
+        _settingsStorageKey = settingsKey;
+        _selectionStorageKey = selectionKey;
+        _loadedMountKey = null;
+        _failedMountKey = null;
+    }
+
+    private async Task InitViewerAsync(TelescopeViewerSettings settings)
+    {
+        await _module!.InvokeAsync<bool>("init", "telescopeCanvas", new
         {
             camera = settings.Camera,
             primaryColor = settings.ModelColor,
@@ -167,13 +197,6 @@ public partial class TelescopeView : IAsyncDisposable
             raAdjustmentDegrees = settings.RaAdjustmentDegrees,
             decAdjustmentDegrees = settings.DecAdjustmentDegrees
         });
-        await _module.InvokeVoidAsync("setHeadingElement", "telescopeHeading");
-
-        _activeModelType = modelType;
-        _settingsStorageKey = settingsKey;
-        _selectionStorageKey = selectionKey;
-        _loadedMountKey = null;
-        _failedMountKey = null;
     }
 
     private async Task EnsureModelLoadedAsync(TelescopeStateModel s, double latitude)

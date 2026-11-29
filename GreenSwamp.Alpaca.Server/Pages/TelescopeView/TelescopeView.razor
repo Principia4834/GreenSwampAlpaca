@@ -48,6 +48,10 @@
         <CompactPositionHeader State="@StateService.GetCurrentState(DeviceNumber)" />
     </div>
     <div style="position:relative; flex:1; min-height:0;">
+        @if (_webGlUnavailable)
+        {
+            <MudAlert Severity="Severity.Warning">@Loc["TView_WebGlUnavailable"]</MudAlert>
+        }
         <canvas id="telescopeCanvas"
                 style="width:100%; height:100%; display:block; touch-action:none;" />
         <MudTooltip Text="@Loc["TView_FaceNorth"]">

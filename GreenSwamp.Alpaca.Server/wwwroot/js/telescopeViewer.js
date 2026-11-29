@@ -163,7 +163,12 @@ class TelescopeViewer {
         this.glide = null;
         this.lastPoseAt = 0;
 
-        this.engine = new B.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
+        try {
+            this.engine = new B.Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true, antialias: true });
+        } catch (e) {
+            // Some GPUs/drivers refuse an antialiased or stencil context; retry with the plainest one.
+            this.engine = new B.Engine(canvas, false, { preserveDrawingBuffer: true, stencil: false, antialias: false });
+        }
         this.scene = this.createScene();
         this.engine.runRenderLoop(() => this.renderFrame());
 

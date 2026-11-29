@@ -1150,6 +1150,7 @@
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Centrer sur la monture</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Réinitialiser la caméra</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Orienter vers le nord</value></data>
+  <data name="TView_WebGlUnavailable" xml:space="preserve"><value>Vue 3D indisponible : le navigateur n'a pas pu démarrer WebGL. Activez l'accélération matérielle dans les paramètres du navigateur ou essayez un autre navigateur.</value></data>
   <data name="TView_Choice_Default" xml:space="preserve"><value>Par défaut</value></data>
   <data name="TView_Choice_Reflector" xml:space="preserve"><value>Réflecteur</value></data>
   <data name="TView_Choice_Refractor" xml:space="preserve"><value>Réfracteur</value></data>
