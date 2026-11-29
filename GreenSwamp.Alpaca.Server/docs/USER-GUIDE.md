@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-11-29 17:03**
+**2026-11-29 18:09**
 
 ---
 
@@ -43,6 +43,7 @@
     - [5.3 Display Preferences](#53-display-preferences)
   - [6. Setting Up and Operating a Mount](#6-setting-up-and-operating-a-mount)
     - [6.1 Adding a Telescope Device](#61-adding-a-telescope-device)
+      - [Mount limits](#mount-limits)
     - [6.2 Home](#62-home)
       - [How to shut down](#how-to-shut-down)
     - [6.3 Control](#63-control)
@@ -69,35 +70,46 @@
     - [7.1 Mount Status](#71-mount-status)
     - [7.2 Mount Configuration](#72-mount-configuration)
     - [7.3 Monitor](#73-monitor)
-    - [7.4 Check Settings](#74-check-settings)
-    - [7.5 Settings Explorer](#75-settings-explorer)
+    - [7.4 Settings Explorer](#74-settings-explorer)
   - [8. Settings Explorer In Depth](#8-settings-explorer-in-depth)
-    - [8.1 Tree Structure](#81-tree-structure)
-    - [8.2 Dirty-State Tracking and Saving](#82-dirty-state-tracking-and-saving)
-    - [8.3 Observatory Settings](#83-observatory-settings)
+    - [8.1 Overview](#81-overview)
+      - [What you can change here](#what-you-can-change-here)
+      - [Pending changes and Save](#pending-changes-and-save)
+      - [Other ways a setting can change](#other-ways-a-setting-can-change)
+      - [When a saved setting takes effect](#when-a-saved-setting-takes-effect)
+      - [Tools on the page](#tools-on-the-page)
+    - [8.2 Branches at a Glance](#82-branches-at-a-glance)
+    - [8.3 Telescope Devices](#83-telescope-devices)
+      - [Adding, deleting and applying](#adding-deleting-and-applying)
+      - [8.3.1 Mount Configuration](#831-mount-configuration)
+        - [8.3.1.1 Device Information](#8311-device-information)
+        - [8.3.1.2 Serial Connection](#8312-serial-connection)
+        - [8.3.1.3 Mount Hardware](#8313-mount-hardware)
+        - [8.3.1.4 Custom Gearing](#8314-custom-gearing)
+        - [8.3.1.5 GEM, Polar and Alt-Az mounts](#8315-gem-polar-and-alt-az-mounts)
+        - [8.3.1.6 SkyWatcher mounts](#8316-skywatcher-mounts)
+        - [8.3.1.7 Simulator](#8317-simulator)
+      - [8.3.2 Observatory Configuration](#832-observatory-configuration)
+      - [8.3.3 Tracking \& Guiding](#833-tracking--guiding)
+      - [8.3.4 Home and Park](#834-home-and-park)
+      - [8.3.5 Limits](#835-limits)
+      - [8.3.6 Voice](#836-voice)
+      - [8.3.7 Advanced device settings](#837-advanced-device-settings)
+        - [8.3.7.1 Optics](#8371-optics)
+        - [8.3.7.2 Performance \& Tuning](#8372-performance--tuning)
+        - [8.3.7.3 PPEC](#8373-ppec)
+        - [8.3.7.4 Hand Controller](#8374-hand-controller)
+    - [8.4 Observatories](#84-observatories)
       - [GPS and Cartes du Ciel location sources](#gps-and-cartes-du-ciel-location-sources)
-    - [8.4 Server Configuration](#84-server-configuration)
-      - [Alpaca Settings](#alpaca-settings)
-      - [User Interface and Security](#user-interface-and-security)
-    - [8.5 Logging Settings](#85-logging-settings)
-    - [8.6 Telescope Device Settings](#86-telescope-device-settings)
-      - [Understanding the device editors](#understanding-the-device-editors)
-      - [Mount Configuration fields](#mount-configuration-fields)
-      - [Observatory Configuration fields](#observatory-configuration-fields)
-      - [Tracking \& Guiding fields](#tracking--guiding-fields)
-      - [Home, limits and safety](#home-limits-and-safety)
-      - [Voice and advanced leaves](#voice-and-advanced-leaves)
-    - [8.7 Removing a Device](#87-removing-a-device)
-    - [8.8 Device Settings Groups](#88-device-settings-groups)
-  - [9. Mount Type Configuration Detail](#9-mount-type-configuration-detail)
-    - [9.1 German Equatorial Mount (GEM)](#91-german-equatorial-mount-gem)
-    - [9.2 Polar / Fork Equatorial Mount](#92-polar--fork-equatorial-mount)
-    - [9.3 Alt-Azimuth Mount](#93-alt-azimuth-mount)
-  - [10. SkyWatcher Driver Configuration](#10-skywatcher-driver-configuration)
-  - [11. Simulator Mode](#11-simulator-mode)
-  - [12. Settings Files and Persistence](#12-settings-files-and-persistence)
-  - [13. ASCOM Client Compatibility](#13-ascom-client-compatibility)
-  - [14. Troubleshooting](#14-troubleshooting)
+    - [8.5 Logging](#85-logging)
+    - [8.6 Server Configuration](#86-server-configuration)
+      - [8.6.1 Alpaca Settings](#861-alpaca-settings)
+      - [8.6.2 User Interface](#862-user-interface)
+      - [8.6.3 Security](#863-security)
+    - [8.7 Settings Files and Recovery](#87-settings-files-and-recovery)
+      - [Recovering settings](#recovering-settings)
+  - [9. ASCOM Client Compatibility](#9-ascom-client-compatibility)
+  - [10. Troubleshooting](#10-troubleshooting)
     - [The browser does not open automatically on startup](#the-browser-does-not-open-automatically-on-startup)
     - [An ASCOM client cannot find the server via discovery](#an-ascom-client-cannot-find-the-server-via-discovery)
     - [A SkyWatcher mount does not connect](#a-skywatcher-mount-does-not-connect)
@@ -156,7 +168,7 @@ You use the server through a web page. You can open that page in a browser on th
 
 ![Physical configuration: the server computer connected to the mount, with local and remote browsers and Alpaca clients](images/user-guide/physical-configuration.png)
 
-> **Network access and security.** In the standard settings the server accepts connections from other computers on your network (**Allow Remote Access** is switched on), and password protection is switched off. This means anyone who can reach the server's port (31416) could open the web pages and move your mount. Only use the server on a network you trust, such as your home or observatory network, and never expose it directly to the internet. To tighten this, turn on authentication or turn off remote access; see [Server Configuration](#84-server-configuration) (Alpaca Settings, and User Interface and Security).
+> **Network access and security.** In the standard settings the server accepts connections from other computers on your network (**Allow Remote Access** is switched on), and password protection is switched off. This means anyone who can reach the server's port (31416) could open the web pages and move your mount. Only use the server on a network you trust, such as your home or observatory network, and never expose it directly to the internet. To tighten this, turn on authentication or turn off remote access; see [Server Configuration](#86-server-configuration) (Alpaca Settings, and User Interface and Security).
 
 ### Before moving a physical mount
 
@@ -171,7 +183,7 @@ You use the server through a web page. You can open that page in a browser on th
 
 **ASCOM** (Astronomy Common Object Model) is an industry-standard way for astronomy software to talk to equipment.
 
-**ASCOM Alpaca** does the same job over a network using web protocols (HTTP), so compatible programs can talk to the server from any computer. Green Swamp Alpaca Server provides the Alpaca *Telescope* interface (the set of commands for controlling a mount) and supports Alpaca *discovery*, which lets many programs find the server on your network automatically. Some older ASCOM programs need an Alpaca-compatible chooser or bridge to connect. See [ASCOM Client Compatibility](#13-ascom-client-compatibility).
+**ASCOM Alpaca** does the same job over a network using web protocols (HTTP), so compatible programs can talk to the server from any computer. Green Swamp Alpaca Server provides the Alpaca *Telescope* interface (the set of commands for controlling a mount) and supports Alpaca *discovery*, which lets many programs find the server on your network automatically. Some older ASCOM programs need an Alpaca-compatible chooser or bridge to connect. See [ASCOM Client Compatibility](#9-ascom-client-compatibility).
 
 Unfamiliar terms such as right ascension, declination, backlash or meridian flip are explained in the [Glossary](#appendix-a--glossary). Review the mount and guiding software documentation before changing advanced settings such as backlash or PEC/PPEC.
 
@@ -246,7 +258,7 @@ Other mounts that use the same protocol may work, but they are not listed here.
 
 ### Astronomy software (Alpaca clients)
 
-Your planetarium, imaging or guiding program must support **ASCOM Alpaca**. Older programs that only support the traditional ASCOM Platform on Windows need an Alpaca-compatible chooser or bridge. See [ASCOM Client Compatibility](#13-ascom-client-compatibility).
+Your planetarium, imaging or guiding program must support **ASCOM Alpaca**. Older programs that only support the traditional ASCOM Platform on Windows need an Alpaca-compatible chooser or bridge. See [ASCOM Client Compatibility](#9-ascom-client-compatibility).
 
 ### Browser
 
@@ -354,7 +366,7 @@ Background startup uses a different settings folder from interactive launches, a
 
 ### 3.6 Updates, backups and overrides
 
-After installing an update, the server creates a new version folder for its settings and migrates your settings into it. For a backup, stop the server and copy the active versioned folder. **Check Settings** shows the folder in use. The settings location can be overridden; see [Appendix B](#appendix-b--file-and-directory-locations) for the full list of files, run modes and overrides.
+After installing an update, the server creates a new version folder for its settings and migrates your settings into it. For a backup, stop the server and copy the active versioned folder. The settings location can be overridden; see [Appendix B](#appendix-b--file-and-directory-locations) for the full list of files, run modes and overrides.
 
 ---
 
@@ -366,7 +378,7 @@ Start the server (see [Installation](#3-installation)) and open `http://localhos
 
 On first launch the server creates a default configuration with a single **Simulator (GEM)** device, so the application is usable straight away without any hardware. You will see the **Home** page. The simulator appears on the status and settings pages.
 
-If the page does not open, check that the server is running (a service does not open the browser by itself), and that you are using the correct port. See [Troubleshooting](#14-troubleshooting).
+If the page does not open, check that the server is running (a service does not open the browser by itself), and that you are using the correct port. See [Troubleshooting](#10-troubleshooting).
 
 ### 4.2 Default port and URL
 
@@ -397,12 +409,12 @@ If there is no simulator in the list, add one with **Add Telescope** and choose 
 
 In your planetarium, imaging or guiding application (for example Cartes du Ciel, N.I.N.A., Sequence Generator Pro, PHD2 or SharpCap):
 
-1. Choose **ASCOM Alpaca** as the telescope type. If your program only offers the traditional ASCOM chooser, see [ASCOM Client Compatibility](#13-ascom-client-compatibility).
+1. Choose **ASCOM Alpaca** as the telescope type. If your program only offers the traditional ASCOM chooser, see [ASCOM Client Compatibility](#9-ascom-client-compatibility).
 2. Let the program search for the server (Alpaca discovery), **or** enter the server's IP address and port by hand.
 3. Select the device number or name that matches the mount you want to control.
 4. Connect. The mount should then begin reporting its position and status. You can confirm the connection on the **Mount Status** page, which shows the number of connected clients.
 
-If the program finds nothing, check that the server is running, that it is on the same network as the client, and that your firewall allows the ports listed in [Network ports](#network-ports). Remote clients also need **Allow Remote Access** to be switched on (see [Alpaca Settings](#alpaca-settings)). You can always connect by entering the address by hand.
+If the program finds nothing, check that the server is running, that it is on the same network as the client, and that your firewall allows the ports listed in [Network ports](#network-ports). Remote clients also need **Allow Remote Access** to be switched on (see [Alpaca Settings](#861-alpaca-settings)). You can always connect by entering the address by hand.
 
 > **Tip:** Several ASCOM clients can connect to the same device at the same time. The server counts the connected clients for each device and shows the number on the **Mount Status** page.
 
@@ -411,9 +423,9 @@ If the program finds nothing, check that the server is running, that it is on th
 When you are comfortable with the simulator, set up your real mount. Read [Before moving a physical mount](#before-moving-a-physical-mount) first.
 
 1. Connect the mount to the server computer (USB, serial or EQ Direct cable, or SkyWatcher Wi-Fi) and power it on.
-2. Add a SkyWatcher device with **Add Telescope**: choose **SkyWatcher**, choose the alignment mode that matches your mount (German equatorial, polar/fork or alt-azimuth), enter your observing site (latitude, longitude and elevation), and choose the serial port and baud rate. See [Adding a Telescope Device](#61-adding-a-telescope-device) and [SkyWatcher Driver Configuration](#10-skywatcher-driver-configuration).
+2. Add a SkyWatcher device with **Add Telescope**: choose **SkyWatcher**, choose the alignment mode that matches your mount (German equatorial, polar/fork or alt-azimuth), enter your observing site (latitude, longitude and elevation), and choose the serial port and baud rate. See [Adding a Telescope Device](#61-adding-a-telescope-device) and [SkyWatcher mounts](#8316-skywatcher-mounts).
 3. Apply the change (**Apply Hot Reload**) so the new telescope is active.
-4. Check the settings that protect your equipment, especially limits and park positions, before you move the mount. See [Mount Type Configuration Detail](#9-mount-type-configuration-detail) and the **Limits** and **Home and Park** groups in [Telescope Device Settings](#86-telescope-device-settings).
+4. Check the settings that protect your equipment, especially limits and park positions, before you move the mount. See [GEM, Polar and Alt-Az mounts](#8315-gem-polar-and-alt-az-mounts) and the [Limits](#835-limits) and [Home and Park](#834-home-and-park) groups.
 5. Check that the computer's date, time and time zone are correct, and that your site location is right. Pointing and tracking depend on them.
 6. Open **Control**, select the device tab, click **Connect**, and make a small, supervised move first.
 
@@ -436,7 +448,6 @@ Use the left-side navigation drawer to move between pages and open dialogs.
 | **Monitor** | Live log records and logging filters |
 | **Add Telescope** | Create a simulator or SkyWatcher device |
 | **Settings Explorer** | Edit application and telescope settings |
-| **Check Settings** | Validate settings and locate settings files |
 | **Display Preferences** | Change this browser's appearance, zoom and language preferences |
 | **Shutdown** | Open the shutdown confirmation |
 
@@ -503,7 +514,20 @@ The wizard presents identity, geometry, location, connection and review steps. T
 
 ![Add Telescope wizard activation and hot reload choice](images/user-guide/add-telescope-reload.png)
 
-Review the device's remaining settings, including mount limits, before connecting hardware.
+#### Mount limits
+
+A new device is created with default limits. Before you connect a real mount, check them against your own equipment. Limits are the server's way of keeping the mount, telescope and cables out of trouble. There are four kinds:
+
+| Limit | What it does |
+| --- | --- |
+| **Hardware axis limits** | The farthest each axis may turn, in degrees. Positions beyond them cannot be reached, so set them to protect cables and prevent the telescope hitting the mount. |
+| **Tracking limits** | How far the mount may keep tracking before the server acts. On a German equatorial mount these are the flip angle and the extra allowance after a flip. A **horizon tracking limit** does the same near the horizon. |
+| **Horizon Go To limit** | Refuses Go To targets that are too low. |
+| **Sync limits** | Stop a Sync from moving the mount's believed position too far, and optionally refuse a Sync past the meridian. |
+
+When a tracking or horizon limit is reached the server can do nothing but warn, stop tracking, or park the mount. **Limits On** is the master switch for this behaviour. A warning on its own does not stop the mount, and a **Park** action needs a safe park position. Test your limits on your own equipment while you watch the mount.
+
+You can change the limit actions and angles while the mount is running from the **Limits** and **Park Positions** controls in the [GoTo & Slew panel](#633-goto--slew-panel). Choosing **Save** in the panel applies the change to the running mount and stores it in the device's settings automatically, so it is kept after a restart. You can also review or change the same values in the device's [Limits](#835-limits) settings in the Settings Explorer, where every Limits setting is described.
 
 ---
 
@@ -637,7 +661,7 @@ This panel sends the mount to a position and holds the buttons for parking, homi
 
 RA must be 0 or more and less than 24 hours. Dec and Alt are −90° to +90°, and Az is 0° to 360°. Minutes must be whole numbers from 0 to 59. Anything out of range is rejected before the mount moves. Go To is also refused if the target is below the horizon Go To limit.
 
-**Copy** puts the mount's current coordinates into the fields without moving the mount. **Sync** tells the mount that it is currently pointing at the entered RA/Dec instead of moving it. Sync is available only in RA/Dec mode and only if the mount supports it. A bad Sync makes later pointing inaccurate, and a Sync that moves the position too far may be refused if a sync limit is enabled (see [Home, limits and safety](#home-limits-and-safety)).
+**Copy** puts the mount's current coordinates into the fields without moving the mount. **Sync** tells the mount that it is currently pointing at the entered RA/Dec instead of moving it. Sync is available only in RA/Dec mode and only if the mount supports it. A bad Sync makes later pointing inaccurate, and a Sync that moves the position too far may be refused if a sync limit is enabled (see [Limits](#835-limits)).
 
 **Mount action buttons**
 
@@ -667,7 +691,7 @@ Open the settings with the cog <img src="images/user-guide/icons/settings.png" w
 | **Horizon Limits** | What the mount does when it reaches the horizon limit: **No action**, **Stop tracking** or **Park**. The cog sets **Horizon Tracking Limit** and **Horizon GoTo Limit** (−20° to +30°). The GoTo limit refuses targets that are too low. |
 | **Voice announcements** | Switches spoken announcements on or off for this device. |
 
-Choose **Save** to apply your changes to the running mount. This does not write the device settings file, so to keep the changes after a restart make the same changes in [Settings Explorer](#8-settings-explorer-in-depth). **Cancel** throws away unsaved changes and **Close** leaves the panel. If you choose **Park** as a limit action, check the park position is a safe destination.
+Choose **Save** to apply your changes to the running mount. They are also stored automatically in the device's settings, so they are kept after a restart; you do not need to repeat them in [Settings Explorer](#8-settings-explorer-in-depth), where the same values can be reviewed. **Cancel** throws away unsaved changes and **Close** leaves the panel. If you choose **Park** as a limit action, check the park position is a safe destination.
 
 ##### Accept Coordinates dialog
 
@@ -829,7 +853,7 @@ To open the Axis Chart, go to **Control** and select **Axis Chart** in **Mount I
 
 **Connection chip:** if a **Reconnecting** or **Disconnected** chip appears, the chart has lost its link to the server. It says nothing about the mount itself.
 
-Your data window, scale and axis switches are remembered. They are saved in the server's settings folder (`chart.settings.user.json`), so every browser and every device uses the same choices; see [Section 12](#12-settings-files-and-persistence).
+Your data window, scale and axis switches are remembered. They are saved in the server's settings folder (`chart.settings.user.json`), so every browser and every device uses the same choices; see [Settings Files and Recovery](#87-settings-files-and-recovery).
 
 ---
 
@@ -848,7 +872,7 @@ To open the Pulse Chart, go to **Control** and select **Pulse Chart** in **Mount
 - The chart is empty until the guider sends its first pulse, and pulses are recorded only while the window is open. An empty chart usually means guiding has not started, or the series are switched off.
 - Hovering over the points does not show values.
 
-**Why pulses are rejected:** the mount ignores pulses shorter than its **minimum pulse** setting, because they are too small to move it reliably. A few rejections are normal. If most pulses are rejected, check the guider's settings first, then the RA and Dec minimum pulse values in **Tracking & Guiding** (see [Section 8.6](#86-telescope-device-settings)). A typical SkyWatcher minimum is 20 ms.
+**Why pulses are rejected:** the mount ignores pulses shorter than its **minimum pulse** setting, because they are too small to move it reliably. A few rejections are normal. If most pulses are rejected, check the guider's settings first, then the RA and Dec minimum pulse values in **Tracking & Guiding** (see [Tracking & Guiding](#833-tracking--guiding)). A typical SkyWatcher minimum is 20 ms.
 
 | Control | Purpose |
 | --- | --- |
@@ -938,33 +962,89 @@ This only changes the picture; it does not change the connected mount. Not every
 
 ## 7. Monitoring and Configuration Pages
 
-These pages show you what a mount is doing and how it is configured, and take you to the settings. Mount Status, Monitor and Check Settings are for looking; Mount Configuration shows the current settings, and Settings Explorer is where you change them.
+These pages show you what a mount is doing and how it is configured, and take you to the settings. Mount Status and Monitor are for looking; Mount Configuration shows the current settings, and Settings Explorer is where you change them.
 
 ### 7.1 Mount Status
 
-The mount status page displays real-time information for all registered telescope devices. If more than one device is registered, each appears as a separate **tab**. Clicking a tab navigates to `/mount-status/{deviceNumber}` so the view can be bookmarked and linked to.
-
-The page has panels that show pointing coordinates, axis positions, status and mount information. The status panel shows the connection status and how many clients are connected. The mount status slewing, pulse guiding, tracking, limits on, at park and at home are updated in real time. Mount details can include model, firmware, supported capabilities and, for SkyWatcher, controller voltage, power events, Polar LED when available.
+The Mount Status page shows live information about each telescope device, updated automatically. If more than one device is registered, each appears as a **tab**. Selecting a tab opens `/mount-status/{deviceNumber}`, so you can bookmark or share the link to one mount. Nothing on this page changes the mount; it is for looking. Unfamiliar terms are explained in the [Glossary](#a1-terms). For a SkyWatcher mount some values come from the controller and show **N/A** or a dash when the mount is not connected or the controller does not report them.
 
 ![Mount Status page with live telescope telemetry](images/user-guide/mount-status.png)
 
-| Panel or value | How to read it |
-| --- | --- |
-| **Pointing Coordinates** | RA and Dec locate the target on the celestial sphere; altitude and azimuth describe its direction relative to the local horizon. Local hour angle (LHA) indicates its position relative to the local meridian. Pier side reports the mount's orientation. |
-| **Axis Positions** | Actual and application X/Y positions are shown in degrees, with the corresponding axis step counts. These are mount-axis values, not interchangeable with sky coordinates. |
-| **Status** | Mount Connected and Active Clients describe the connection; Slewing, Pulse Guiding and Tracking describe activity. Limits On and Limit Warning are separate: an enabled limit is not itself a warning, and a warning does not guarantee that motion will stop. At Park and At Home report the mount state. |
-| **Mount information** | Mount type, alignment mode, model, firmware and supported features help identify the connected equipment. A home sensor, PPEC or polar LED is not available on every mount. SkyWatcher voltage and power-event fields appear when applicable; a dash means a voltage reading is unavailable. |
-| **Axis Dials** | Realtime readouts of the mount's pointing coordinates: Azimuth and Altitude and Right Ascension and Declination |
+The panels are arranged in rows. The top row shows where the mount is pointing and what it is doing. The middle row describes the mount. The Axis Dials sit below.
 
-Use **Export Settings & Logs** to collect settings and logs for diagnosis; inspect the files for sensitive information, such as location, before sharing. The page subscribes to live state updates and refreshes automatically.
+**Pointing Coordinates** — where the telescope is pointing now.
+
+| Value | Meaning |
+| --- | --- |
+| **RA**, **Dec** | The position on the sky (see the glossary). |
+| **Alt**, **Az** | The same position relative to your horizon: height above the horizon and compass direction. |
+| **LHA** | Local hour angle: how far the target is east or west of the meridian. |
+| **Pier** | Which side of the pier the telescope is on (German equatorial mounts). |
+
+**Axis Positions** — the mount's own two axes, rather than sky positions. X is the main axis (RA on an equatorial mount, azimuth on an alt-azimuth mount) and Y is the second axis (Dec or altitude).
+
+| Value | Meaning |
+| --- | --- |
+| **Actual X / Y** | The angle each axis has physically turned to, in degrees, as read from the mount. |
+| **App X / Y** | The same positions converted into the server's working coordinates, taking the mount type, hemisphere and pier side into account. RA/Dec and Alt/Az are calculated from these. |
+| **Steps X / Y** | The raw motor step count for each axis. |
+
+See *Actual and App axis position* in the glossary for more detail.
+
+**Status** — what the mount and server are doing. Each item is lit while it is true.
+
+| Item | Meaning |
+| --- | --- |
+| **Mount Connected** | The server has an open connection to the mount. For a SkyWatcher mount the serial port in use is shown beside it. |
+| **Active clients** | How many ASCOM programs are connected to this device. Green means one or more are connected, amber means none now but one has been connected since the server started, and grey means none has connected yet. |
+| **Slewing** | The mount is moving to a target. |
+| **Pulse Guiding** | A guiding correction is in progress, with **RA**, **DEC** or both shown. |
+| **Tracking** | The mount is tracking; the current tracking rate (for example Sidereal) is shown beside it. |
+| **Limits On** | Position limits are switched on. This is a setting, not a warning. |
+| **Limit Warning** | A limit has been reached or is close. A warning does not by itself guarantee the mount will stop. |
+| **At Park** / **At Home** | The mount is in its park or home position. |
+
+**Mount** panels — three panels describe the equipment.
+
+| Panel | Value | Meaning |
+| --- | --- | --- |
+| Identity | **Type**, **Mode** | Simulator or SkyWatcher, and the alignment mode (see Alignment mode). |
+| | **Mount Model**, **Mount Firmware** | The model name, and the motor controller firmware version for each axis. Some mounts report a different version for each axis. |
+| | **Advanced Commands**, **Home Sensor**, **PPEC** | Whether each feature is **Supported** or **Not supported** by this mount. |
+| Power and options | **Voltage** | The controller's supply voltage (SkyWatcher only). A dash means no reading. |
+| | **Power Event** | Marked if the controller has reported a low-voltage event (SkyWatcher only). |
+| | **Polar LED** | Whether the mount has a polar-scope LED. |
+| | **Capabilities** | The raw capability code reported by the controller, mainly useful when asking for support. The simulator shows N/A. |
+| | **Custom Offset RA / Dec** | A small drift correction, a percentage of sidereal speed, used with custom gearing; 0 means none. |
+| Gearing | **Steps RA / Dec** | Steps per revolution of each axis. |
+| | **Worm Steps RA / Dec** | Motor steps for one turn of the worm on each axis. |
+| | **Frequency RA / Dec** | The controller's timer clock speed for each axis. You do not set it. |
+| | **RA / Dec Steps/ArcSec** | Steps per arc-second: how finely each axis can move. |
+
+**Axis Dials** — round gauges for Azimuth, Altitude, Right Ascension (in hours) and Declination. They show the same position as the Pointing Coordinates panel; N/A means there is no value yet.
+
+Use **Export Settings & Logs** to collect settings and logs for diagnosis; inspect the files for sensitive information, such as location, before sharing.
 
 ---
 
 ### 7.2 Mount Configuration
 
-This page provides a read-only overview of each device's configuration, one tab per device. **Edit in Settings Explorer** opens the device's settings for editing. Use **Export Settings & Logs** to collect settings and logs for diagnosis; inspect the files for sensitive information, such as location, before sharing.
+The Mount Configuration page is a read-only summary of how each device is set up, one tab per device. The values are the settings the device is currently using. To change anything, select **Edit in Settings Explorer**, which opens the device's settings (see [Telescope Devices](#83-telescope-devices)). Use **Export Settings & Logs** to collect settings and logs for diagnosis; inspect the files for sensitive information, such as location, before sharing.
 
 ![Mount Configuration page showing a device overview](images/user-guide/mount-configuration.png)
+
+The page is a set of six cards. Unfamiliar terms are explained in the [Glossary](#a1-terms).
+
+| Card | What it shows |
+| --- | --- |
+| **Device Information** | The device number and name, mount type, alignment mode and whether the device is connected. |
+| **Observatory Settings** | Latitude and longitude in degrees, elevation in metres, whether refraction correction is on (a tick means on), and the GPS port and speed if a GPS is set up. See [Observatories](#84-observatories). |
+| **Serial Port Settings** | The port, baud rate, data bits and read timeout (in milliseconds) used to talk to a SkyWatcher mount. |
+| **Tracking & Guiding Settings** | Whether the mount starts tracking after unparking, the tracking rate, the sidereal rate in arc-seconds per second, and the minimum pulse for RA and Dec in milliseconds. See [Tracking & Guiding](#833-tracking--guiding). |
+| **Mount Settings** | RA and Dec backlash compensation, whether encoders are fitted, and whether advanced commands are allowed. |
+| **Telescope Optics** | Aperture diameter, aperture area and focal length. These are shown in **metres** (and square metres), so a 200 mm telescope reads 0.2. |
+
+If a device has been registered but not started, the page shows a warning instead of the cards.
 
 ---
 
@@ -991,31 +1071,11 @@ Expand the logging panel to the adjust monitor log filters. Save changes with th
 - **Type** — Information, Data, Warning, Error and Debug filters
 - **Logging** — Auto-start, Log Monitor, Log Session and Log Charting controls
 
-Use **Quick Set Actions** to select filter categories or clear filters; see [Section 8.5](#85-logging-settings).
+Use **Quick Set Actions** to select filter categories or clear filters; see [Logging](#85-logging).
 
 ---
 
-### 7.4 Check Settings
-
-This page validates the entire settings file and reports any problems found. Results are displayed as:
-
-- **Errors** — settings that are invalid and will prevent correct operation (shown in red)
-- **Warnings** — settings that are unusual but not necessarily wrong (shown in amber)
-
-Each issue includes:
-
-- The device number it affects (if device-specific)
-- A plain-English description of the problem
-- A suggested resolution
-- An **Auto-repairable** button if the server can fix it automatically
-
-Use the revalidation button to check again after making changes. The page also shows the settings folder and its JSON files, plus information about automatic repair and manual recovery. Back up your settings before changing or restoring files.
-
-![Check Settings page showing validation and settings file information](images/user-guide/check-settings.png)
-
----
-
-### 7.5 Settings Explorer
+### 7.4 Settings Explorer
 
 This is the primary settings management page. It organises settings into a tree on the left and displays the selected group on the right. An example group is shown in the screen shot. Use **Export** to download a settings and logs archive; review it for sensitive information before sharing.
 
@@ -1027,85 +1087,364 @@ See [Section 8](#8-settings-explorer-in-depth) for a full description.
 
 ## 8. Settings Explorer In Depth
 
-### 8.1 Tree Structure
+This section describes every page of the Settings Explorer. Read [8.1 Overview](#81-overview) first; then go to the page for the settings you want to change.
 
-The left tree and right editor have these branches. Expand nodes with their disclosure arrows; selecting a leaf displays its editor. Some top-level sections also have an action card.
+### 8.1 Overview
+
+The Settings Explorer is where you change how the server and each mount behave. It lists every group of settings as a tree on the left. Select a group to open its editor on the right.
+
+<!-- PLACEHOLDER: screenshot settings-explorer-overview.png - the full page with the tree on the left, an editor on the right, and the toolbar showing Search, Show Hidden and Export -->
+
+![Settings Explorer showing its settings tree and selected editor](images/user-guide/settings-explorer.png)
+
+#### What you can change here
+
+- **Mount settings** for each telescope device: connection, gearing, tracking, home and park, limits and more.
+- **Observatory sites**: where each mount is located.
+- **Logging**: what the Monitor page records.
+- **Server settings**: network access, display defaults and security.
+
+The Control page's panels also change some of these settings; see [Pending changes and Save](#pending-changes-and-save) below.
+
+#### Pending changes and Save
+
+The editors work on a **working copy** of the settings. Nothing is stored until you choose **Save**.
+
+- When you change a value, the group shows a **pending changes** mark (an amber dot) and **Save** and **Reset** become available.
+- **Save** stores the changes. It stores the whole set the group belongs to: the selected device, the observatory sites, logging, or the server configuration. Every group in that set is saved together, not only the field you edited.
+- **Reset** throws away your pending changes and restores the last saved values. It is not a factory reset.
+- If you select another group while changes are pending, you are asked to **Discard** them or **Stay** and save.
+
+<!-- PLACEHOLDER: screenshot settings-pending-changes.png - a group with the amber pending-changes dot and the Save and Reset buttons enabled -->
+
+#### Other ways a setting can change
+
+Some actions do not wait for Save:
+
+| Action | What happens |
+| --- | --- |
+| **Add Device** (Add Telescope wizard) | Creates the device when you finish the wizard. See [Adding a Telescope Device](#61-adding-a-telescope-device). |
+| **Delete device** | Removes the device at once, after you confirm. |
+| **Apply Changes** | Reloads all devices; connected clients are disconnected. |
+| **Copy to all devices** (observatory) | Saves the copied values to every device file at once, after you confirm. |
+| **Browser preferences** (theme, zoom, language) | Stored in your browser and applied at once. |
+| **Control page panels** | Changes made in the GoTo & Slew panel and similar controls are stored automatically. |
+
+If you have unsaved edits for a device in the Explorer and then change the same device from a Control page panel, the Explorer's copy of that device is refreshed with the panel's values. Save or discard your Explorer edits before you use a panel, and reopen the group afterwards.
+
+#### When a saved setting takes effect
+
+| When | Examples |
+| --- | --- |
+| **Straight away** | Most settings: tracking rates, limits, backlash, pulse-guide values and display options. A running mount uses the new values as soon as you save. |
+| **At the next connection** | Values that are sent to the mount controller when it connects, such as full motor current, polar LED brightness, minimum pulse, advanced commands and custom gearing. Disconnect and reconnect the mount to be sure the controller has them. |
+| **The device is replaced** | Changing the **Mount** type, **Port**, **Baud Rate** or **Alignment Mode** of a running mount. If clients are connected you are warned, and they must reconnect afterwards. Check the mount's position and settings before reconnecting. |
+| **After a server restart** | Server port, remote-access and other network settings; see [Server Configuration](#86-server-configuration). |
+
+#### Tools on the page
+
+| Control | Action |
+| --- | --- |
+| **Expand All / Collapse All** | Open or close every branch of the tree. |
+| **Search** | Filter the tree by the label or description shown for each group. Clear the search to restore the full tree. |
+| **Show Hidden** | Show the advanced groups and extra fields that are normally hidden. See [Advanced device settings](#837-advanced-device-settings). |
+| **Export** | Download an archive of your settings files and log files. Settings can include your location and other personal details, so check the archive before sharing it. |
+
+Hover over a group to see a short description. A link can open a device group directly by using `?device=N&group=GroupName`; for example `/settings-explorer?device=0&group=Tracking%20%26%20Guiding` opens Tracking & Guiding for device 0, if it exists.
+
+---
+
+### 8.2 Branches at a Glance
+
+The tree has four top-level branches.
 
 ```text
-Telescope Devices                       [device manager]
-  Device number — name
-    Mount Configuration; Observatory Configuration; Tracking & Guiding;
-    Home and Park; Limits; Voice
-    Optics; Performance & Tuning; PPEC; Hand Controller  [Show Hidden]
-Observatories                            [site manager]
-  Individual named observatories
-Logging                                  [combined logging panel; no child leaves]
+Telescope Devices                      [device manager]
+  Device number - name
+	Mount Configuration; Observatory Configuration; Tracking & Guiding;
+	Home and Park; Limits; Voice
+	Optics; Performance & Tuning; PPEC; Hand Controller   [Show Hidden]
+Observatories                          [site manager]
+  One entry for each named site
+Logging                                [one combined panel]
 Server Configuration
   Alpaca Settings; User Interface; Security
 ```
 
-Selecting **Telescope Devices** shows the device manager: **Add Device**, delete on each device row, and **Apply Changes** when registration changes are pending. Apply Changes asks for confirmation and reloads all registrations; connected clients may be disconnected. Expand a device to edit its leaves. Select **Observatories** for the site list, or an individual site to edit it. Select **Logging** for the combined editor. **Server Configuration** is expanded to select its three leaves.
+| Branch | Applies to | Use it to | Details |
+| --- | --- | --- | --- |
+| **Telescope Devices** | One device at a time. Each has its own settings. | Add or delete devices and set up each mount. | [8.3](#83-telescope-devices) |
+| **Observatories** | A named site. Devices can copy a site's location. | Keep a list of observing sites. | [8.4](#84-observatories) |
+| **Logging** | The whole server. | Choose what the Monitor page and log files record. | [8.5](#85-logging) |
+| **Server Configuration** | The whole server. | Set network access, display defaults and security. | [8.6](#86-server-configuration) |
 
-| Control | Action |
+---
+
+### 8.3 Telescope Devices
+
+Select **Telescope Devices** to open the device manager. It lists every device with its number and name.
+
+<!-- PLACEHOLDER: screenshot settings-device-manager.png - the device manager list with Add Device, a delete icon on each row, and the Apply Changes button -->
+
+#### Adding, deleting and applying
+
+- **Add Device** starts the Add Telescope wizard; see [Adding a Telescope Device](#61-adding-a-telescope-device).
+- The **Delete** (bin) icon removes a device after you confirm. The device and its settings are permanently removed. Disconnect any client first; a client connected to a removed device receives a disconnect error.
+- **Apply Changes** appears when the list of devices has changed. It asks for confirmation and then reloads every device. Connected clients may be disconnected.
+
+After adding a device, work through its groups before you connect a client. At minimum:
+
+1. **Mount Configuration**: the mount type and alignment mode, and for a SkyWatcher mount the serial port and baud rate.
+2. **Observatory Configuration**: your site's latitude, longitude and elevation.
+3. **Limits**: the axis limits, limit actions and any GEM flip and horizon limits for your mount.
+
+Expand a device to see its groups. Each group is described below, in tree order.
+
+#### 8.3.1 Mount Configuration
+
+This group identifies the device and tells the server how to talk to the mount. It has 27 settings in four panels.
+
+<!-- PLACEHOLDER: screenshot settings-mount-configuration.png - the Mount Configuration editor with the Device Information panel expanded -->
+
+##### 8.3.1.1 Device Information
+
+| Setting | Meaning |
 | --- | --- |
-| **Expand All / Collapse All** | Open or close tree branches. |
-| **Search** | Filter nodes by their displayed label or description; clear the search to restore the full tree. |
-| **Show Hidden** | Reveal the four advanced device leaves above and additional advanced fields in some editors, GPS and Logging. |
-| **Export** | Create a settings and logs archive; inspect it for sensitive information before sharing. |
+| **Enabled** | Whether the device is registered. |
+| **Device name and description** | How the device appears in the Explorer and in client choosers. |
+| **Mount** | **Simulator** or **SkyWatcher**. See [8.3.1.6](#8316-skywatcher-mounts) and [8.3.1.7](#8317-simulator). |
+| **Alignment mode** | **German Equatorial (GEM)**, **Polar / Fork** or **Alt-Az**. See [8.3.1.5](#8315-gem-polar-and-alt-az-mounts). |
+| **Polar primary side** | **Left** or **Right**. Shown only for a Polar / Fork mount. |
+| **Equatorial coordinate type** | **Other, Topocentric, J2000, J2050** or **B1950**. Match what your client program expects. |
 
-Each tree node has a hover description. Settings Explorer can also open a device editor directly with `?device=N&group=GroupName` query parameters; for example, `/settings-explorer?device=0&group=Tracking%20%26%20Guiding` selects the Tracking & Guiding leaf for device 0 when it exists.
+##### 8.3.1.2 Serial Connection
 
-### 8.2 Dirty-State Tracking and Saving
-
-Ordinary editor changes use a **working copy**. A dirty indicator and enabled **Save / Reset** show pending changes. Save writes the relevant backing settings object, not just the visible field: server configuration, all observatories, logging, or the selected device. Reset restores that object's last saved copy; it is not a factory reset. Selecting another node while the current node is dirty asks whether to discard the changes.
-
-Some actions are exceptions: browser appearance and regional preferences apply independently, and **Copy to all devices** immediately saves affected device files after confirmation. Device add/delete also have their own dialogs and registration workflow. Do not rely on the current editor's Reset to undo those actions.
-
-Saving a changed mount type, serial port, baud rate or alignment mode on a running mount can replace the device; connected clients are warned and must reconnect. Review physical position and settings before reconnecting. Some server changes, including port, require a server restart.
-
-### 8.3 Observatory Settings
-
-Select **Observatories** for the site list. **Add Observatory** opens a dialog with a unique name, latitude, longitude, elevation and UTC offset. Delete requires confirmation and the last site cannot be deleted. Add/delete changes are working-copy changes until saved; select a named site in the tree to edit it.
-
-| Site field | Meaning |
+| Setting | Meaning |
 | --- | --- |
-| **Name** | A non-empty name unique among sites. |
-| **Latitude / Longitude** | Decimal degrees, −90 to +90 and −180 to +180 respectively; north and east are positive. |
-| **Elevation** | Metres above sea level, −500 to 9000. |
-| **UTC Offset** | Hours relative to UTC, −14 to +14; for example, `1` means UTC+1. |
-| **GPS / Cartes du Ciel** | Location-source connection settings and dialogs, described below. |
+| **COM port** | The port the mount is connected to. |
+| **Baud rate** | **9600, 19200, 38400, 57600, 115200** or **230400**. |
+| **Data bits, Handshake, Read timeout, DTR, RTS** | Shown with **Show Hidden**. Leave at their defaults unless you have a specific reason. |
 
-**Copy to all devices** asks for confirmation and immediately saves latitude, longitude, elevation, GPS port and GPS baud rate to every device. It is a copy, not a live link; later edits to the site do not propagate automatically. It does not copy UTC offset or every advanced GPS/CdC setting. This saves the complete device working copies, including any other pending device edits; review those before confirming.
+##### 8.3.1.3 Mount Hardware
+
+| Setting | Meaning |
+| --- | --- |
+| **Allow advanced commands** | Enables the extended SkyWatcher command set. |
+| **Encoders** | Uses absolute encoder feedback, if your mount has encoders. |
+| **Maximum slew rate** | The fastest slew speed sent to the mount, in degrees per second. |
+| **RA and Dec backlash** | Compensation steps applied when an axis reverses direction. Avoid also applying backlash compensation in your guiding program. |
+| **Polar LED brightness** | 0 to 255. |
+| **Full current** | Full motor current. |
+
+What is available depends on the mount's controller.
+
+##### 8.3.1.4 Custom Gearing
+
+Tick **Enable Custom Gearing** only if you have replaced gears or changed the ratio. The RA and Dec fields stay disabled until it is ticked.
+
+| Setting | Meaning |
+| --- | --- |
+| **Steps per revolution** | Total steps for a full turn of the axis, for RA and Dec. |
+| **Worm steps per revolution** | The steps for one turn of the worm. Total steps divided by worm steps gives the number of teeth on the worm wheel; use whole numbers and round down if the result is a fraction. |
+| **Tracking offset** | A small percentage of sidereal rate added when tracking. Leave at zero until a drift test shows an offset is needed. It applies only when tracking below twice sidereal speed. |
+
+Wrong gearing values can cause unexpected motion. For the background, see the legacy [GS Server manual](https://greenswamp.org/manual/main-window); its desktop controls and defaults are not necessarily those of this server.
+
+##### 8.3.1.5 GEM, Polar and Alt-Az mounts
+
+Choose the **Alignment mode** to match the mount.
+
+**German Equatorial (GEM).** A GEM can point at the same part of the sky from either side of the pier. A meridian flip changes the orientation to keep clear of the pier as the sky moves. In [Limits](#835-limits), review the flip angle, the tracking limit after the flip angle, the horizon limits and the chosen actions. The actions are warning only, stop tracking or park; the mount does not stop unless the selected action says so. Set a safe park position before choosing a park action. The flip angle is in degrees around the meridian, and the tracking allowance is an extra angle past it. As a rough guide, one degree is about four minutes of sidereal motion; this is not a clearance guarantee. Coordinate the flip timing with your automation program, and test it while you supervise the equipment. The legacy [flip explanation](https://greenswamp.org/manual/flips) gives background, but its desktop settings do not apply to every setup.
+
+**Polar / Fork.** A polar or fork mount has equatorial axes, but its mechanical travel depends on the mount and the installation. **Polar primary side** sets the default orientation. Check axis limits and cable clearance for your own equipment, and do not assume the axes can turn freely.
+
+**Alt-Az.** Alt-Az mounts move in azimuth and altitude. Tracking needs both axes to move, and the field rotates during imaging unless you use a field de-rotator. Check the hardware limits, the horizon Go To limit and the limit action, and take particular care over azimuth cable wrap and altitude clearance. The GEM-only flip settings are not shown for Alt-Az devices.
+
+##### 8.3.1.6 SkyWatcher mounts
+
+To connect a physical SkyWatcher mount:
+
+1. Connect the mount to the computer with a serial or USB-to-serial cable.
+2. Note the COM port number the system gives it (for example `COM3`).
+3. Open the device's **Mount Configuration**. Set **Mount** to **SkyWatcher** and **COM port** to the port.
+4. Set the **Baud rate** that your mount and connection need.
+5. Leave the other serial settings at their defaults unless you have a specific reason to change them.
+6. **Save**, then connect from your client program.
+
+For modified or non-standard gearing, see [8.3.1.4](#8314-custom-gearing).
+
+##### 8.3.1.7 Simulator
+
+Setting **Mount** to **Simulator** needs no serial port and works with all three alignment modes. The simulator:
+
+- answers all the standard Alpaca Telescope commands (slew, track, park, unpark, pulse guide, sync and abort);
+- takes time to slew in proportion to the distance;
+- tracks at sidereal rate while tracking is on;
+- respects the configured limits; and
+- reports positions that match the observatory location.
+
+| Use | How |
+| --- | --- |
+| Testing a planetarium or automation script | Create a simulator device and point the script at it. |
+| Learning the Settings Explorer | Change settings without any risk to hardware. |
+| Running several virtual mounts | Add more simulator devices with different alignment modes. |
+
+The standard configuration includes one Simulator (GEM) device, device 0, so the application works with no hardware.
+
+#### 8.3.2 Observatory Configuration
+
+This group holds this device's own location and environment.
+
+<!-- PLACEHOLDER: screenshot settings-observatory-configuration.png - the Observatory Configuration editor showing Location, Environmental, GPS and Cartes du Ciel panels -->
+
+| Panel | Settings |
+| --- | --- |
+| **Location** | A saved-observatory selector with a copy button, then latitude, longitude and elevation. **UTC offset** appears with Show Hidden. |
+| **Environmental** | Whether refraction correction is on, and temperature in °C (-50 to +60). |
+| **GPS** | Connection settings and a **Connect** dialog that reads a fix. See [GPS and Cartes du Ciel location sources](#gps-and-cartes-du-ciel-location-sources). |
+| **Cartes du Ciel** | Server address and port, and a **Connect** dialog. See the same section. |
+
+Copying a saved observatory copies its latitude, longitude, elevation and GPS and Cartes du Ciel connection values into this device's working copy. It does not copy the UTC offset, and it is not a live link. **Save** the device afterwards.
+
+#### 8.3.3 Tracking & Guiding
+
+<!-- PLACEHOLDER: screenshot settings-tracking-guiding.png - the Tracking & Guiding editor with the Tracking and Pulse Guiding panels expanded -->
+
+**Tracking**
+
+| Setting | Meaning |
+| --- | --- |
+| **Tracking rate** | **Sidereal** for stars, **Lunar** for the Moon, **Solar** for the Sun or **King**. |
+| **Sidereal, Lunar, Solar and King rates** | The rate for each choice, in arcseconds per second. Do not change them without a specific reason. |
+| **RA tracking offset** | Shown with Show Hidden. In steps. |
+| **Alt-Az update interval** | Shown with Show Hidden. In milliseconds. |
+
+**Pulse Guiding**
+
+| Setting | Meaning |
+| --- | --- |
+| **Minimum pulse (RA and Dec)** | 5 to 50 ms. Pulses shorter than this are ignored; see [Pulse Chart](#65-pulse-chart). |
+| **Dec Pulse to GoTo** and **Alternating PPEC** | Advanced, mount-dependent choices. |
+| **ST4 guide-rate divisor** | Sets the ST4 guide rate. |
+| **RA and Dec guide rates** | 0 to 100% of sidereal rate, in 10% steps. |
+
+**HC Pulse Guides** has eight rows, one for each hand-controller speed step. For each, enter **Duration** and **Interval** in milliseconds (at least 1) and **Rate** (at least 0.001, and no more than the maximum slew rate). These values govern the hand controller's Pulse mode, not your guiding program's calibration. The Control page has a dialog for the same values; see [Hand Controller panel](#634-hand-controller-panel).
+
+Where tracking starts again after unparking is set in [Home and Park](#834-home-and-park).
+
+#### 8.3.4 Home and Park
+
+<!-- PLACEHOLDER: screenshot settings-home-park.png - the Home and Park editor showing the Home panel and the Park panel -->
+
+| Item | Meaning |
+| --- | --- |
+| **Home** and **AutoHome** positions | Displayed as X and Y axis values. These are read-only here. |
+| **Park positions** | The named park positions and their axes. Read-only here. Create or update them from the connected mount in the Control page's [Park position manager](#633-goto--slew-panel). |
+| **Active park position** | The park position used when parking. You can change it here. |
+| **Track After Unpark** | When ticked, tracking starts again as soon as the mount is unparked. You can change it here. |
+
+#### 8.3.5 Limits
+
+This group protects the mount and your equipment. For an explanation of what each kind of limit does, see [Mount limits](#mount-limits).
+
+![Example telescope limits settings](images/user-guide/settings-limits.png)
+
+| Panel | Settings |
+| --- | --- |
+| **Hardware Limit Values** | Upper and lower Dec/Alt and RA/Az axis limits, in degrees. The defaults depend on the mount type and alignment. |
+| **Tracking-Limit Actions** | **Limits On** switches the limit behaviour on. The **horizon Go To limit** is -20 to +30 degrees. The primary action is **Warning Only**, **Stop Tracking** or **Park**; choose the park position when the action is Park. |
+| **GEM only** | **Flip angle** (0 to 30 degrees), **tracking limit after flip** (0 to 15 degrees), the **horizon tracking limit**, and a separate horizon action and park position. |
+| **Sync Limits** | **Enable Sync Limit**, **maximum sync angle** (0 to 60 degrees) and **No Sync Past Meridian**. |
+
+Check the limits for your own mount and cables. The values in the picture are not right for every installation. Warning Only does not stop the mount, and a park action needs a safe, reachable park position. Supervise the mount while you try the settings.
+
+#### 8.3.6 Voice
+
+<!-- PLACEHOLDER: screenshot settings-voice.png - the Voice editor -->
+
+| Setting | Meaning |
+| --- | --- |
+| **Enable announcements** | Spoken messages from the browser. |
+| **Voice** | A voice provided by your browser. Clear it to use the default. Use the refresh button to reload the list. Available voices depend on the browser and the language. |
+| **Volume** | 0 to 100. |
+
+#### 8.3.7 Advanced device settings
+
+Four groups are hidden until you switch **Show Hidden** on. They are for advanced and diagnostic use.
+
+##### 8.3.7.1 Optics
+
+| Setting | Meaning |
+| --- | --- |
+| **Aperture** and **Focal length** | In metres. |
+| **Aperture area** | In square metres. |
+| **Eyepiece field of view** | In arcminutes. |
+
+Enter the real values for your equipment. These settings do not move the mount.
+
+##### 8.3.7.2 Performance & Tuning
+
+| Setting | Meaning |
+| --- | --- |
+| **Display check interval** | In milliseconds, at least 100. Shorter intervals increase the workload. |
+| **Go To precision** | In arcseconds. |
+| **Trace logging** | Extra logging for this device. It can increase the volume of logs. |
+
+##### 8.3.7.3 PPEC
+
+One setting enables PPEC, a correction for repeatable drive error. Enable it only if your mount supports it. The legacy [PPEC explanation](https://greenswamp.org/manual/ppec) covers the desktop application's training and playback; this server does not offer those controls.
+
+##### 8.3.7.4 Hand Controller
+
+| Setting | Meaning |
+| --- | --- |
+| **HC speed** and **HC mode** | The starting speed and mode. |
+| **RA and Dec anti-backlash** | Backlash compensation for hand-controller moves. |
+| **East/West and North/South reversal** | Reverse the direction of the keys. |
+| **Disable Keys on GoTo** | Ignore the direction keys during a Go To. |
+| **One Click Start** | Starts a move with a single click. |
+
+Use the Control page to operate the hand controller; see [Hand Controller panel](#634-hand-controller-panel).
+
+---
+
+### 8.4 Observatories
+
+Select **Observatories** for the list of sites. Select a named site to edit it.
+
+<!-- PLACEHOLDER: screenshot settings-observatories.png - the Observatories list with Add Observatory and delete icons, and one site editor open -->
+
+- **Add Observatory** opens a dialog for a unique name, latitude, longitude, elevation and UTC offset.
+- **Delete** asks for confirmation. The last site cannot be deleted.
+- Adding and deleting sites are pending changes until you **Save**.
+
+| Setting | Meaning |
+| --- | --- |
+| **Name** | A name that is not empty and is unique among sites. |
+| **Latitude and Longitude** | Decimal degrees: -90 to +90 and -180 to +180. North and east are positive. |
+| **Elevation** | Metres above sea level, -500 to 9000. |
+| **UTC offset** | Hours from UTC, -14 to +14. For example, `1` means UTC+1. |
+| **GPS and Cartes du Ciel** | Connection settings; see below. |
+
+**Copy to all devices** asks for confirmation and then saves the site's latitude, longitude, elevation, GPS port and GPS baud rate to every device. It is a copy, not a live link, so later edits to the site do not reach the devices. It does not copy the UTC offset or the other GPS and Cartes du Ciel settings. It saves each device's complete working copy, including any other pending edits to it; check those first.
 
 #### GPS and Cartes du Ciel location sources
 
-Both an observatory leaf and a telescope's **Observatory Configuration** provide these panels. GPS offers detected serial ports (or a text field for a port when none are detected) and baud rates **4800, 9600, 19200, 38400, 57600** and **115200**. **Show Hidden** reveals parity (**None, Odd, Even, Mark, Space**), stop bits (**None, One, OnePointFive, Two**), data bits (**5–8**), handshake (**None, XOnXOff, RequestToSend, RequestToSendXOnXOff**) and a timeout of **1–30 seconds**. Match these settings to the receiver rather than changing them experimentally. **Connect** reads a fix; the dialog displays NMEA type, latitude, longitude, altitude, GPS UTC, PC UTC and their difference when available. **Apply** copies the received location into the current working editor; **Cancel/Close** does not. Review the fix and save the editor. The time comparison does not set the computer clock.
+A site editor and a device's **Observatory Configuration** both have these panels.
 
-For **Cartes du Ciel**, enter its server address and port and open **Connect**. With CdC running, **Fetch** displays its latitude, longitude and altitude beside the local values. The left arrow sends the local location to CdC immediately; the right arrow copies the CdC location to the current editor and closes the dialog. Save the editor to retain a copied-in location; Cancel cannot undo a location already sent to CdC.
+**GPS** offers the serial ports it detects (or a text box when none are found) and baud rates **4800, 9600, 19200, 38400, 57600** and **115200**. **Show Hidden** adds parity (**None, Odd, Even, Mark, Space**), stop bits (**None, One, OnePointFive, Two**), data bits (5 to 8), handshake (**None, XOnXOff, RequestToSend, RequestToSendXOnXOff**) and a timeout of 1 to 30 seconds (5 by default). Match these to the receiver rather than experimenting. **Connect** reads a fix and shows the NMEA type, latitude, longitude, altitude, GPS UTC, PC UTC and their difference. **Apply** copies the location into the editor; **Cancel** does not. The time comparison does not set the computer's clock. **Save** the editor to keep the location.
 
-### 8.4 Server Configuration
+<!-- PLACEHOLDER: screenshot settings-gps-dialog.png - the GPS Connect dialog showing a received fix -->
 
-#### Alpaca Settings
+For **Cartes du Ciel**, enter the server address and port and open **Connect**. With Cartes du Ciel running, **Fetch** shows its latitude, longitude and altitude beside the local values. The left arrow sends the local location to Cartes du Ciel immediately; the right arrow copies the Cartes du Ciel location into the editor and closes the dialog. **Save** the editor to keep a copied location. Cancel cannot undo a location that was already sent.
 
-| Field | Purpose |
-| --- | --- |
-| **Server Name / Server Port** | Discovery name and listening TCP port (1–65535). Restart the server after changing the port. |
-| **Allow Remote Access** | Bind for remote network access; otherwise use localhost. The address panel shows available addresses or localhost. |
-| **Local Respond Only to Localhost** | Restrict responses to localhost-sourced discovery to the loopback adapter. |
-| **Allow Alpaca Discovery** | Advertise via Alpaca UDP discovery. |
-| **Run in Strict Alpaca Mode** | Reject non-compliant Alpaca requests. |
-| **Prevent Remote Disconnects** | Prevent remote clients from disconnecting devices. |
-| **Enable Swagger UI** | Expose the OpenAPI interface at `/swagger`. |
+---
 
-#### User Interface and Security
+### 8.5 Logging
 
-**User Interface** contains the server's default zoom for browsers without their own zoom, **Auto-start Browser**, and the browser-specific display controls: appearance, theme colour, Red Light brightness, zoom, display language and regional format. Browser preferences apply separately from the server working-copy Save; changing language or regional format navigates to apply the choice. See [Display Preferences](#53-display-preferences).
+Select **Logging** to open one combined panel. Device, Category, Type and Logging are rows in the panel, not separate groups in the tree.
 
-**Security** contains **Enable Authentication**, **User Name**, **Password** and **Repeat Password**. The credential inputs are disabled until authentication is enabled. Enter matching non-empty passwords, save, and verify access before relying on the setting. Editing the password fields to mismatching or empty values clears the working stored password; do not save until both match. HTTP Basic authentication is not transport encryption; restrict network exposure and use appropriate network protection. Do not share credentials or unreviewed exports.
-
-### 8.5 Logging Settings
-
-Select **Logging** to open one combined panel; Device, Category, Type and Logging are rows in that panel, not separate tree leaves.
+<!-- PLACEHOLDER: screenshot settings-logging.png - the combined Logging panel showing the four rows and Quick Set Actions -->
 
 | Row | Controls |
 | --- | --- |
@@ -1113,197 +1452,74 @@ Select **Logging** to open one combined panel; Device, Category, Type and Loggin
 | **Category** | Driver, Interface, Server, Mount and Alignment filters. |
 | **Type** | Information, Data, Warning, Error and Debug filters. |
 | **Logging** | Auto-start, Log Monitor, Log Session and Log Charting. Auto-start must be on for log files to be written. |
-| **Hidden** | **Fast Monitor** uses a 1,000-record ring buffer; it and Log Monitor are mutually exclusive. **Log Path** overrides the default directory when supplied. |
+| **Hidden** | **Fast Monitor** uses a 1,000-record buffer; it and Log Monitor cannot both be on. **Log Path** replaces the default folder when you enter one. |
 
-**Quick Set Actions** provides All Devices, All Categories, All Types and Clear All. Check the resulting boxes before saving. **Save** writes the logging working copy; **Reset** restores the last saved copy. Use the Monitor page to view records and, in Fast Monitor mode, write the buffer to a file. More filters and trace logging can increase volume and may reveal sensitive information.
+**Quick Set Actions** are **All Devices**, **All Categories**, **All Types** and **Clear All**. Presets and quick actions change the pending copy only; check the boxes, then **Save**. Use the [Monitor](#73-monitor) page to see records and, in Fast Monitor mode, to write the buffer to a file. More filters and trace logging increase the volume of logs and can reveal personal information.
 
-### 8.6 Telescope Device Settings
+---
 
-Each device has the following leaf groups. Groups marked *(hidden by default)* are only shown when the **Show Hidden** toggle is on.
+### 8.6 Server Configuration
 
-| Group | Description |
+These settings apply to the whole server, not to one device. Network settings are read when the server starts, so **restart the server** after changing them. If you are unsure whether another setting has taken effect, restart the server.
+
+#### 8.6.1 Alpaca Settings
+
+<!-- PLACEHOLDER: screenshot settings-alpaca.png - the Alpaca Settings editor -->
+
+| Setting | Meaning |
 | --- | --- |
-| **Mount Configuration** | Device name, enabled flag, mount type, alignment mode, polar primary side, coordinate type, serial port, baud rate, backlash, encoders, custom gearing |
-| **Observatory Configuration** | Per-device latitude, longitude, elevation, UTC offset, environmental inputs, GPS |
-| **Tracking & Guiding** | Sidereal/lunar/solar/king tracking rates, RA offset, pulse guiding parameters, ST4 guide rate |
-| **Home and Park** | Home axis positions (X/Y), auto-home positions, named park positions, active park selection |
-| **Limits** | Hardware axis limits, tracking-limit actions, horizon GOTO limit and sync limits; GEM-specific flip and horizon tracking settings |
-| **Voice** | Announcements, browser voice and volume |
-| **Optics** *(hidden)* | Aperture diameter, aperture area, focal length and eyepiece field of view |
-| **Performance & Tuning** *(hidden)* | Display refresh interval, GOTO precision, trace logging |
-| **PPEC** *(hidden)* | PPEC enable setting |
-| **Hand Controller** *(hidden)* | HC speed, mode, flip behaviour, anti-backlash |
+| **Server Name** and **Server Port** | The name used in discovery and the TCP port (1 to 65535). Restart after changing the port. |
+| **Allow Remote Access** | Listen for other computers on the network. When off, only this computer can connect. The address panel shows the available addresses. |
+| **Local Respond Only to Localhost** | Restrict responses to discovery requests from this computer. |
+| **Allow Alpaca Discovery** | Advertise the server using Alpaca UDP discovery. |
+| **Run in Strict Alpaca Mode** | Reject requests that do not follow the Alpaca standard. |
+| **Prevent Remote Disconnects** | Stop remote clients from disconnecting devices. |
+| **Enable Swagger UI** | Provide the API description page at `/swagger`. |
 
-![Example telescope limits settings](images/user-guide/settings-limits.png)
+#### 8.6.2 User Interface
 
-#### Understanding the device editors
+<!-- PLACEHOLDER: screenshot settings-user-interface.png - the User Interface editor -->
 
-| Editor | What to check |
+The server's default **zoom** (used by browsers without their own zoom) and **Auto-start Browser**, which takes effect the next time the server starts. The editor also has the browser's own display controls: appearance, theme colour, Red Light brightness, zoom, display language and regional format. Browser controls apply at once and are stored in the browser, separately from Save. Changing the language or regional format reloads the page. See [Display Preferences](#53-display-preferences).
+
+#### 8.6.3 Security
+
+<!-- PLACEHOLDER: screenshot settings-security.png - the Security editor -->
+
+| Setting | Meaning |
 | --- | --- |
-| **Mount Configuration** | Identity and geometry determine the device and coordinate mode. For SkyWatcher, select the correct serial port and baud rate. Hardware options include maximum slew rate, backlash, encoder and advanced-command settings; capabilities depend on the controller. Custom gearing is for known non-standard gearing, not routine tuning. |
-| **Observatory Configuration** | Latitude, longitude and elevation belong to this device. Copying an observatory copies values rather than creating a live link. The editor also has environmental/refraction, GPS and Cartes du Ciel connection panels; temperature is limited to **−50 to +60 °C**. Check the relevant connection and review any received coordinates before applying them. |
-| **Tracking & Guiding** | Select Sidereal for stars, Lunar for the Moon, Solar for the Sun or King when appropriate. Rate values are editable; avoid changing them without a specific reason. Track After Unpark controls whether tracking resumes after unparking. RA and Dec minimum pulse durations are **5–50 ms**; RA and Dec guide-rate percentages are **0–100% in 10% steps**. The hand-controller pulse table has a duration, interval and rate for each of its eight speed steps. |
-| **Home and Park** | The home and AutoHome axis values are displayed separately from the named park positions. The panel shows the active park name and the Track After Unpark option. Use the Control page's park manager to capture or update a position from the connected mount. |
-| **Limits** | Hardware limits specify axis travel values. Limits On enables the configured limit behaviour; the GEM flip angle and additional tracking allowance, horizon tracking threshold and horizon Go To limit have different purposes. Choose warning only, stop tracking or park as applicable, and select the park position when using a park action. Sync limits restrict sync operations independently. |
-| **Optics** | Aperture and focal-length values describe the attached optics; enter actual equipment values rather than using them as motion controls. |
-| **Performance & Tuning** | Display refresh interval, Go To precision and trace logging are diagnostic or advanced settings. Change them deliberately, as shorter intervals and extra logging can increase workload. |
-| **PPEC** | The editor exposes a PPEC enable setting. PPEC is mount-dependent correction for repeatable drive error; check support on Status and the mount's own documentation. The legacy desktop manual's training controls should not be assumed to exist here. |
-| **Voice** | Enable announcements, select a browser voice and set volume. |
-| **Hand Controller** | Configure speed, mode, direction reversals, anti-backlash, direction keys during Go To and one-click operation. The Control page provides the operating controls. |
+| **Enable Authentication** | Requires a user name and password. The three fields below stay disabled until it is ticked. |
+| **User Name** | The name to sign in with. |
+| **Password** and **Repeat Password** | Enter the same non-empty password in both. The password is stored as a hash, not as plain text. |
 
-#### Mount Configuration fields
-
-Expand **Device Information** for Enabled, device name and description, driver type (Simulator or SkyWatcher), alignment (GEM, Polar or Alt-Az), Polar primary side when applicable, and equatorial coordinate type (Other, Topocentric, J2000, J2050 or B1950). Choose the geometry and coordinate system to match the mount and clients.
-
-**Serial Connection** contains the COM port and baud rate; the baud choices are **9600, 19200, 38400, 57600, 115200** and **230400**. Show Hidden adds data bits (5–8), handshake, read timeout (ms), DTR and RTS. Match the physical connection. **Mount Hardware** contains advanced commands, encoders, maximum slew rate (degrees/second), RA and Dec backlash (motor steps), polar LED brightness (0–255) and full motor current. Availability depends on the hardware. Backlash compensates mechanical play; avoid stacking compensation blindly with the guiding application.
-
-The **Custom Gearing** panel is available within Mount Configuration; it is not one of the Show Hidden tree leaves. Its checkbox enables separate RA and Dec values for steps per revolution, worm teeth and tracking offset. The fields are disabled until enabled. Use measured, correct values only for modified gearing: incorrect gearing can produce unexpected motion. The legacy [GS Server manual](https://greenswamp.org/manual/main-window) explains the underlying concepts, but its desktop controls and defaults are not necessarily those of this server.
-
-#### Observatory Configuration fields
-
-**Location** has a saved-observatory selector and copy button, latitude, longitude and elevation; UTC offset appears with Show Hidden. Copying a site copies latitude, longitude, elevation, GPS and CdC connection values into the device working copy, but not UTC offset; it is not a continuing link. Save the device editor. **Environmental** contains refraction correction and temperature in °C. **GPS** and **Cartes du Ciel** have their own connection settings and dialogs as described in [Section 8.3](#83-observatory-settings).
-
-#### Tracking & Guiding fields
-
-**Tracking** has Track After Unpark, the Sidereal/Lunar/Solar/King selection and editable rates in arcseconds per second. Show Hidden adds RA tracking offset in steps and Alt-Az update interval in milliseconds. Use the relevant rate and avoid changing numerical values without understanding the mount and client.
-
-**Pulse Guiding** contains separate minimum RA and Dec pulse durations (5–50 ms), Dec Pulse → GoTo, Alternating PPEC, ST4 guide-rate divisor, and RA/Dec guiding rates (0–100% of sidereal). Rejected pulse corrections can be inspected on the Pulse Chart; coordinate changes with the guiding software rather than changing thresholds blindly. Alternating PPEC and Dec Pulse → GoTo are advanced, mount-dependent choices.
-
-**HC Pulse Guides** defines eight hand-controller speed rows. For each, enter Duration and Interval in milliseconds (minimum 1) and Rate (minimum 0.001, capped by maximum slew rate), then Save the device editor. These values govern the hand controller's Pulse mode, not the external guiding client's calibration. The Control page also has a pulse settings dialog; see [Mount Control](#63-control).
-
-#### Home, limits and safety
-
-**Home and Park → Home** displays the Home and AutoHome X/Y axis values. **Park** displays named park positions and their axes, and provides an active-park name and Track After Unpark checkbox. Create or update named positions from the connected mount using the Control page's park manager.
-
-**Limits → Hardware Limit Values** provides upper/lower Dec/Alt and RA/Az limits in degrees. **Tracking-Limit Actions** provides Limits On; the horizon Go To limit; and, for GEM, flip angle, tracking allowance after flip angle and horizon tracking limit. The primary trigger action is GEM meridian or hardware-limit tracking according to alignment. Choose Warning Only, Stop Tracking or Park, and select the primary park destination for Park. GEM also has a separate horizon trigger action and park destination. **Sync Limits** contains enable, maximum sync angle (0–60°) and No Sync Past Meridian.
-
-Review limits for your own mount and cables; the values in the illustration are not recommended settings for every installation. Hardware slew limits and tracking actions serve different purposes; warning-only is not an automatic stop. A park action requires a safe, reachable destination. Test settings while supervising the equipment.
-
-#### Voice and advanced leaves
-
-- **Voice:** enable announcements, select a browser-provided voice (or clear it for the default), refresh the voice list and set volume from 0 to 100. Available voices depend on the browser and language.
-- **Optics:** aperture diameter and focal length in metres, effective aperture area in square metres, and **Eyepiece FS** (eyepiece field of view) in arcminutes. Enter the actual optical configuration; these fields do not move the mount.
-- **Performance & Tuning:** display check interval in milliseconds (minimum 100), Go To precision in arcseconds and per-device trace logging. Tune deliberately; a shorter refresh interval or extra logging can increase workload.
-- **PPEC:** enable PPEC only where supported. It compensates for repeatable drive error; this leaf does not provide the legacy desktop training controls. The legacy [PPEC explanation](https://greenswamp.org/manual/ppec) describes training and playback on the desktop application; do not infer that the Alpaca Server UI exposes those controls. Consult the mount documentation.
-- **Hand Controller:** HC speed and mode, RA/Dec anti-backlash, E/W and N/S reversal, Disable Keys on GoTo and One Click Start. These are device settings; use the Control page for operation and its cog for the **Axis Settings** and **Pulse Guide Rates** tabs.
-
-### 8.7 Removing a Device
-
-1. Open **Settings Explorer** and select **Telescope Devices**.
-2. Find the device in the list and click the **Delete** (bin) icon on the right.
-3. Confirm in the dialog. The device and all its settings are permanently removed.
-
-> **Note:** Removing a device while an ASCOM client is connected to it will cause that client
-> to receive a disconnect error. Disconnect clients before removing a device.
-
-### 8.8 Device Settings Groups
-
-After adding a device, configure it fully before connecting a client. At minimum:
-
-1. **Mount Configuration** — Set the Mount Type (`SkyWatcher` or `Simulator`), Alignment Mode,
-   and for SkyWatcher devices, the serial Port and Baud Rate.
-2. **Observatory Configuration** — Set your site latitude, longitude and elevation so coordinate
-   transforms are accurate.
-3. **Limits** — Review hardware axis limits, tracking actions and any GEM-specific flip and horizon limits for your mount.
+Do not save until both password fields match: matching empty fields, or fields that do not match, clear the stored password. Sign in from another browser to check access before you rely on the setting. HTTP Basic authentication does not encrypt traffic, so keep the server on a network you trust. If you lock yourself out, start the server once with the `--reset-auth` option, which turns authentication off so that you can set a new password.
 
 ---
 
-## 9. Mount Type Configuration Detail
+### 8.7 Settings Files and Recovery
 
-### 9.1 German Equatorial Mount (GEM)
+Settings are stored as JSON files in a versioned folder. For an interactive Windows user the default is `%AppData%\GreenSwampAlpaca\{version}\`. Services and overrides use different roots. See [Appendix B](#appendix-b--file-and-directory-locations) for the file names and run modes.
 
-Select **Alignment Mode: German Equatorial (GEM)** in Mount Configuration.
-
-A GEM can point to the same region of sky from either side of the pier. A meridian flip changes its orientation to help maintain clearance as the sky moves.
-
-In **Limits**, review the GEM flip angle, tracking limit after the flip angle, horizon limits and the selected actions. The available action can be warning only, stop tracking or park; do not assume the mount will stop unless the selected configuration calls for it. Configure a safe park position before choosing a park action. Coordinate flip timing with your automation client, and supervise and test it on the actual equipment.
-
-The flip angle is expressed in degrees around the meridian, while the tracking allowance is an additional angular amount past that angle. As a rough planning aid, one degree corresponds to about four minutes of sidereal motion; this is not a clearance guarantee. Flip behaviour also depends on the mount's pointing and the client command. The legacy [flip explanation](https://greenswamp.org/manual/flips) provides background, but its suggested desktop settings are not universal settings for this application or your equipment.
-
-The Status page reports the current pier side alongside RA/Dec. Sync restrictions, including **No Sync Past Meridian**, are also available in Limits.
-
-### 9.2 Polar / Fork Equatorial Mount
-
-Select **Alignment Mode: Polar / Fork** in Mount Configuration.
-
-A polar or fork mount has equatorial axes, but its mechanical travel depends on the mount and installation. The **Polar Primary Side** setting (Left or Right) determines the default orientation. Review axis limits and cable clearance for your particular equipment; do not assume the axes can rotate freely.
-
-Review the hardware axis limits and their configured action in **Limits** for your polar mount.
-
-### 9.3 Alt-Azimuth Mount
-
-Select **Alignment Mode: Alt-Az** in Mount Configuration.
-
-Alt-Az mounts use azimuth and altitude axes. Tracking a celestial target requires movement of both axes; the field can rotate during imaging without a field de-rotator. Review hardware limits, the horizon GOTO limit and the selected limit action for the actual mount. Pay particular attention to azimuth cable wrap and altitude clearance. GEM-specific flip-angle controls are not shown for Alt-Az devices.
-
----
-
-## 10. SkyWatcher Driver Configuration
-
-To connect a physical SkyWatcher mount:
-
-1. Connect the mount to the PC via a serial or USB-to-serial cable.
-2. Note the COM port number assigned by Windows (e.g. `COM3`).
-3. In Settings Explorer, navigate to the device's **Mount Configuration**.
-4. Set **Mount Type** to `SkyWatcher`.
-5. Set **Port** to the COM port (e.g. `COM3`).
-6. Set **Baud Rate**. The available choices are **9600, 19200, 38400, 57600, 115200** and **230400**; use the rate required by your mount and connection. The legacy [GS Server manual](https://greenswamp.org/manual/main-window) describes older hardware defaults, which are not a substitute for checking the current device documentation.
-7. Leave other serial settings (Data Bits, Handshake, DTR/RTS) at their defaults unless you
-   have a specific reason to change them.
-8. Save and connect from your ASCOM client.
-
-**Hardware settings** (Mount Hardware panel within Mount Configuration):
-
-| Setting | Notes |
+| What | How it works |
 | --- | --- |
-| Allow Advanced Commands | Enables extended SkyWatcher command set for additional features |
-| Encoders Enabled | Activates absolute encoder feedback if your mount supports it |
-| Max Slew Rate (°/s) | Cap on the maximum slew speed sent to the hardware |
-| RA / Dec Backlash (steps) | Compensation steps applied when reversing direction |
+| **Saving** | A file is written to a temporary file and then swapped into place, so a failed save does not leave a half-written file. |
+| **Updates** | After an update the server creates a new version folder and copies in the settings from the newest earlier version. New settings are added with their default values. |
+| **Backups** | For a backup, stop the server and copy the whole versioned folder. The server also writes a backup archive of the settings at start-up; its path is recorded in the server log. |
+| **Export** | The **Export** button downloads an archive of the settings files and the `Documents/GreenSwamp` folder. Nothing is removed from it, so it may contain your location and other personal details. Check it before sharing. |
+| **Browser preferences** | Theme, zoom and language are stored in the browser, not in this folder. |
 
-**Custom Gearing** (within Mount Configuration):
-For modified or non-standard gearing ratios — step counts per revolution and worm-wheel tooth counts for both axes. Leave at defaults for standard SkyWatcher mounts. The panel is available without Show Hidden; its input fields remain disabled until Custom Gearing is enabled.
+#### Recovering settings
 
----
+1. Stop the server.
+2. Copy the current versioned folder somewhere safe.
+3. To go back to an earlier state, copy the files you need from a backup or from an earlier version folder into the active folder.
+4. Start the server.
 
-## 11. Simulator Mode
-
-The simulator is activated by setting **Mount Type** to `Simulator` in Mount Configuration (no serial port is required). It is available for all three alignment modes.
-
-**What the simulator does:**
-
-- Responds to all standard Alpaca Telescope commands (slew, track, park, unpark, pulse guide,
-  sync, abort, etc.)
-- Simulates realistic motion — a slew takes time proportional to the angular distance
-- Tracks at sidereal rate while tracking is enabled
-- Respects configured limits (axis limits, hour angle limit, horizontal axis limit)
-- Reports realistic position coordinates based on the observatory location
-
-**Typical uses:**
-
-| Use case | How |
-| --- | --- |
-| Testing a new planetarium or automation script | Create a simulator device and point the script at it |
-| Learning the settings explorer | Explore and change settings without risk to hardware |
-| Developing or debugging this application | All UI features work identically with a simulator device |
-| Running multiple virtual devices | Add several simulator devices with different alignment modes |
-
-The default configuration ships with one Simulator (GEM) device (Device 0) so the application is
-immediately functional without any hardware or configuration change.
+A damaged **server configuration** file does not stop the server: it starts with the standard server settings (port, remote access, authentication and display defaults). To reset the server configuration deliberately, start the server with `--reset`. Your devices and observatories are not changed by it.
 
 ---
 
-## 12. Settings Files and Persistence
-
-Settings are stored in several JSON files in a versioned folder. For an interactive Windows user the default folder is `%AppData%\GreenSwampAlpaca\{version}\`; services and overrides use different roots. **Check Settings** shows the active folder. See [Appendix B](#appendix-b--file-and-directory-locations) for the file names and other run modes.
-
-Changes in Settings Explorer require **Save**; other actions, such as creating a device or changing chart display options, save as part of their own workflow. Some display preferences are stored in the browser rather than the server's settings folder.
-
-For a backup, stop the server and copy the entire active versioned folder to a safe location. The **Export** button also downloads an archive of settings and logs; treat the archive as sensitive and verify its contents before sharing or relying on it for recovery.
-
----
-
-## 13. ASCOM Client Compatibility
+## 9. ASCOM Client Compatibility
 
 The server reports ASCOM Telescope interface version 4. It has been designed for use with Alpaca-compatible clients, including:
 
@@ -1323,7 +1539,7 @@ to connect via the Alpaca Chooser in the ASCOM Platform.
 
 ---
 
-## 14. Troubleshooting
+## 10. Troubleshooting
 
 ### The browser does not open automatically on startup
 
@@ -1347,9 +1563,8 @@ Check the browser auto-start option under **Settings Explorer** → **Server Con
 
 ### Settings appear to have been reset or lost
 
-- Open **Check Settings** and revalidate. Read the reported issue and suggested resolution.
-- Check the settings folder shown on that page; its location depends on how the server runs.
-- Back up the current folder before attempting recovery. Restore a known-good versioned folder if necessary, with the server stopped.
+- Check which settings folder the server is using; its location depends on how the server runs. See [Appendix B](#appendix-b--file-and-directory-locations).
+- Back up the current folder before attempting recovery. Restore a known-good versioned folder if necessary, with the server stopped. See [Settings Files and Recovery](#87-settings-files-and-recovery).
 
 ### The Status page shows stale or zero position data
 
@@ -1361,7 +1576,7 @@ Check the browser auto-start option under **Settings Explorer** → **Server Con
 
 - Confirm you clicked **Save** after making the change. Unsaved changes are shown with an amber
   dot on the tree node.
-- Some server settings (e.g. port number) require a server restart to take effect.
+- Some server settings (e.g. port number) require a server restart to take effect. See [When a saved setting takes effect](#when-a-saved-setting-takes-effect).
 
 ### A chart or 3D window does not open
 
@@ -1389,6 +1604,10 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 
 ### A.1 Terms
 
+**Active clients** — The ASCOM programs currently connected to a device. Shown on the Mount Status page.
+
+**Actual and App axis position** — Two views of where each mount axis is. *Actual* is the angle the axis has physically turned to, read from the mount. *App* is the same angle converted into the server's working coordinate system, allowing for mount type, hemisphere and pier side. Sky coordinates are calculated from the App values.
+
 **Alignment mode** — The type of mount geometry a device uses: German equatorial (`GermanPolar`), polar or fork equatorial (`Polar`) or alt-azimuth (`AltAz`). See [A.2 Mount types](#a2-mount-types).
 
 **Alpaca** — See *ASCOM Alpaca*.
@@ -1407,17 +1626,23 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 
 **Backlash** — The small amount of free play in a mount's gears. When an axis reverses direction, the motor turns a little before the telescope starts to move. Backlash compensation adds a few motor steps to take up that slack. Guiding software may also compensate, so avoid stacking both without care.
 
+**Baud rate** — The speed of a serial connection, in bits per second. The server and the mount must use the same baud rate.
+
+**Capabilities** — A code the SkyWatcher controller reports to say which features it supports. It is shown as received and is mainly useful when asking for support.
+
 **Celestial pole** — The point in the sky around which the stars appear to turn. An equatorial mount's right ascension axis is aligned with it.
 
 **Client** — Any program that connects to the server to control a mount, such as a planetarium, imaging or automation application. Several clients can connect to the same device at once.
 
-**Custom gearing** — A setting for mounts whose gears have been replaced or changed. You enter the total motor steps for one turn of each axis and the number of teeth on each worm gear, and the server uses them instead of the mount's standard values. Leave it off unless you have changed the gearing. See *Steps per revolution* and *Worm steps per revolution*.
+**Custom gearing** — Lets you enter new gear details if you have replaced gears or changed the ratio. Enter the total steps for RA and Dec, and the total worm steps for each axis; the total steps divided by the total worm steps gives the number of teeth on the worm wheel. Use whole numbers only, and round down if the result has a fraction. Leave it off unless you have changed the gearing. See *Steps per revolution*, *Worm steps per revolution* and *Tracking offset*.
 
 **Declination (Dec)** — How far an object is north or south of the celestial equator, in degrees. It is the sky's equivalent of latitude: +90° at the north celestial pole and −90° at the south.
 
 **Device number** — The whole number (0, 1, 2, …) that identifies each telescope on the server. Clients use it to choose which mount to control.
 
-**Frequency (timer frequency)** — The speed of the clock inside the mount's motor controller, shown for each axis on the Mount Status page. The server uses it to turn a wanted speed into the step timing the controller needs. It is reported by the controller and is for diagnosis only; you do not set it.
+**Encoders** — Position sensors on the mount axes. When fitted, the mount can report where it is actually pointing rather than where it was told to go.
+
+**Frequency (timer frequency)** — The speed of the clock in the motor controller that times the motor steps. It is reported by the controller for each axis and you do not set it.
 
 **Guide pulse (pulse guiding)** — A very short movement command sent by guiding software to correct small tracking errors. It is measured in milliseconds and sent to the right ascension or declination axis.
 
@@ -1425,15 +1650,21 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 
 **Home** — A known reference position of the mount, used as a starting point when the mount is not sure where it is pointing. On a German equatorial mount it is counterweight down with the declination axis pointing at the celestial pole. On a polar mount it is azimuth pointing south (north in the southern hemisphere) with the tube 5° above horizontal. On an alt-az mount it is azimuth pointing north with the tube horizontal. Home is not the same as a park position, even if the coordinates match.
 
+**Home sensor** — A switch or sensor on the mount that lets it find its home position by itself, used by AutoHome. Not every mount has one.
+
 **Horizon limit** — The lowest altitude the mount is allowed to track or Go To. The server can stop tracking, park, or do nothing when it is reached.
 
 **Hour angle (LHA)** — How far an object is east or west of the local meridian, measured as a time or angle. The local hour angle (LHA) is shown on the status pages.
+
+**Limit warning** — An indication that an axis is at, or close to, one of its limits. It is a prompt to act; it does not by itself stop the mount.
 
 **Local sidereal time (LST)** — The right ascension that is crossing the local meridian right now. It is the sky's clock for your location.
 
 **Meridian** — The imaginary line in the sky running from north to south through the point directly overhead. Objects are highest in the sky when they cross it.
 
 **Meridian flip** — On a German equatorial mount, swinging the telescope from one side of the pier to the other as an object crosses the meridian. This keeps the counterweight below the telescope and avoids collisions with the pier.
+
+**Minimum pulse** — The shortest guiding pulse, in milliseconds, that the mount will carry out for each axis. Shorter pulses are rejected because they are too small to move the mount reliably.
 
 **One Click Start** — A hand controller option: click a direction once to start moving and click again to stop, instead of holding the button.
 
@@ -1442,6 +1673,10 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 **PEC / PPEC** — Periodic error correction. A mount's gearing has small repeating errors. PEC (or PPEC, its programmable form) records and corrects them on mounts that support it. Check the mount's own documentation before changing these settings.
 
 **Pier side** — Which side of the pier a German equatorial mount's telescope is on (east or west). A meridian flip changes it.
+
+**Power event** — A report from the SkyWatcher controller that its supply voltage dropped too low. Shown on the Mount Status page.
+
+**Refraction** — The bending of light as it passes through the atmosphere, which makes objects look slightly higher than they are. When refraction correction is on, the server adjusts coordinates to allow for it, using the temperature and elevation you have set.
 
 **ReSync** — Telling the mount that it is at Home or at a named park position, without moving it. Unlike *Sync*, it uses a reference position rather than sky coordinates.
 
@@ -1461,7 +1696,9 @@ This glossary explains the astronomy and telescope terms used in this guide. Mor
 
 **Tracking limit** — How far past the meridian a mount may keep tracking before the server stops it, parks it or does nothing.
 
-**Worm steps per revolution** — The number of motor steps needed to turn an axis's worm screw once. Dividing the axis's steps per revolution by this number gives the number of teeth on the worm wheel. It is reported for each axis on the Mount Status page and is also used with *Custom gearing*.
+**Tracking offset** — A small percentage of sidereal speed added to the tracking rate to cancel steady drift. Leave it at zero until a drift test shows an offset is needed. It is applied only while tracking is below twice sidereal speed. Shown as Custom OffsetOk  RA / Dec on the Mount Status page.
+
+**Worm steps per revolution** — The number of motor steps for one full turn of the worm gear on an axis. Dividing the axis's steps per revolution by this gives the number of teeth on the worm wheel.
 
 **Zenith** — The point in the sky directly overhead (altitude 90°).
 
@@ -1553,7 +1790,7 @@ The service runs as the dedicated system account **greenswamp**.
 
 ### B.2 User Configuration Files
 
-The server places settings in a version subfolder under its settings root. **Check Settings** displays the active folder. Typical files include:
+The server places settings in a version subfolder under its settings root. Typical files include:
 
 | File | Contents |
 | --- | --- |
@@ -1592,4 +1829,4 @@ The Linux systemd unit also sends standard output and errors to the journal. The
 
 ---
 
-*Green Swamp Alpaca Server — User Guide — 2026-11-29 17:03*
+*Green Swamp Alpaca Server — User Guide — 2026-11-29 18:09*
