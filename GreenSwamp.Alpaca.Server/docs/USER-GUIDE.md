@@ -203,6 +203,7 @@ The server is built on .NET 10 and is published as a self-contained package, so 
 
 - Windows Server 2012 or later (x64) can also be used.
 - The smallest supported computer is a **Raspberry Pi 4**. Use the arm64 package with a 64-bit Raspberry Pi OS; the 32-bit arm package is for 32-bit systems.
+- **macOS hardware:** the server runs on any Mac that can run macOS 15, but the 3D telescope view needs WebGL in the browser. Hardware WebGL needs a Mac with a Metal-capable GPU that macOS 15 supports officially, in practice Apple silicon or an Intel Mac from 2018 or later. An older Mac upgraded with OpenCore Legacy Patcher (for example a 2014 Mac mini) runs the server, but its browser reports WebGL as unavailable and the 3D view shows a warning. Edge and Chrome can be started with software WebGL, which is slower: `open -a "Microsoft Edge" --args --enable-webgl --ignore-gpu-blocklist --use-gl=angle --use-angle=swiftshader`.
 
 ### What else you need
 

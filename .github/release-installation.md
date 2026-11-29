@@ -89,7 +89,7 @@ If a USB-serial adapter is not accessible, confirm that the account running the 
 
 ### macOS
 
-Requires macOS 15 or later.
+Requires macOS 15 or later. The 3D telescope view also needs browser WebGL, which in practice means Apple silicon or an Intel Mac from 2018 or later. Older Macs upgraded with OpenCore Legacy Patcher run the server, but the 3D view shows a warning unless the browser is started with software WebGL (see the User Guide, System Requirements).
 
 1. Open the DMG and copy the **entire folder** (the application together with *Configure Background Startup*) into **Applications**, or into your personal Applications folder. Do not run it from the disk image.
 2. Start **GreenSwamp Alpaca Server** from Applications. This runs it as a user-launched application. The application is signed and notarized, so macOS may ask you to confirm that you want to open an application downloaded from the internet.
