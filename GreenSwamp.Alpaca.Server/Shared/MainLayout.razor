@@ -15,6 +15,7 @@
 @inject BrowserCultureService BrowserCultureService
 @inject BrowserTtsService BrowserTtsService
 @inject IThemeService ThemeService
+@inject IBrowserSettingsService BrowserSettings
 
 <HeadContent>
     <style>
@@ -31,8 +32,6 @@
 <MudLayout>
     <MudAppBar Elevation="0" Dense="true"
                Style="background-color:var(--gs-bg-sidebar); border-bottom:1px solid var(--gs-divider);">
-        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit"
-                       Edge="Edge.Start" OnClick="ToggleDrawer" />
         <MudText Typo="Typo.h5" Class="gs-brand">
             <span style="font-weight:700; color:var(--gs-accent);">GS</span>Alpaca
         </MudText>
@@ -49,15 +48,21 @@
         </MudButton>
     </MudAppBar>
 
-    <MudDrawer @bind-Open="_drawerOpen" Elevation="0" Variant="DrawerVariant.Responsive"
-               Breakpoint="Breakpoint.LgAndDown"
+    <MudDrawer @bind-Open="_drawerOpen" Elevation="0" Variant="DrawerVariant.Mini" OpenMiniOnHover="false"
                ClipMode="DrawerClipMode.Always"
                Width="12.5rem"
                Style="background-color:var(--gs-bg-sidebar); border-right:1px solid var(--gs-divider);">
-        <NavMenu />
-        <MudText Typo="Typo.caption" Class="mt-auto pa-3">
-            @Loc["Layout_Version", ServerConfig.GetVersion()]
-        </MudText>
+        <div class="d-flex @(_drawerOpen ? "justify-end" : "justify-center") pa-1">
+            <MudIconButton Icon="@(_drawerOpen ? Icons.Material.Filled.KeyboardDoubleArrowLeft : Icons.Material.Filled.KeyboardDoubleArrowRight)"
+                           Color="Color.Inherit" Size="Size.Small" OnClick="ToggleDrawer" />
+        </div>
+        <NavMenu Collapsed="@(!_drawerOpen)" />
+        @if (_drawerOpen)
+        {
+            <MudText Typo="Typo.caption" Class="mt-auto pa-3">
+                @Loc["Layout_Version", ServerConfig.GetVersion()]
+            </MudText>
+        }
     </MudDrawer>
 
         <MudMainContent>
@@ -71,14 +76,21 @@
 <PersistentFloatingWindow />
 
 @code {
-    private bool _drawerOpen = true;
+    private const string DrawerStorageKey = "gs.navDrawer";
+    private sealed class DrawerPreference { public bool Expanded { get; set; } }
+
+    private bool _drawerOpen;
     private double _fontScale = GsZoom.DefaultScale;
 
     private double EffectiveFontScale => ThemeService.ZoomPercent is { } percent ? percent / 100.0 : _fontScale;
 
     private string RootFontSizeStyle => GsZoom.BuildRootStyle(EffectiveFontScale);
 
-    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+    private async Task ToggleDrawer()
+    {
+        _drawerOpen = !_drawerOpen;
+        await BrowserSettings.SetAsync(DrawerStorageKey, new DrawerPreference { Expanded = _drawerOpen });
+    }
 
     private void OnThemeChanged() => _ = InvokeAsync(StateHasChanged);
 
@@ -119,6 +131,13 @@
         if (firstRender)
         {
             await ThemeService.InitializeAsync();
+
+            var pref = await BrowserSettings.GetAsync(DrawerStorageKey, new DrawerPreference());
+            if (pref.Expanded != _drawerOpen)
+            {
+                _drawerOpen = pref.Expanded;
+                StateHasChanged();
+            }
         }
 
         if (!firstRender || await BrowserCultureService.HasCulturePreferenceAsync())

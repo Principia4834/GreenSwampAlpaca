@@ -5,33 +5,55 @@
 
 <MudNavMenu>
     @* Mount actions*@
-    <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@Loc["Nav_Home"]</MudNavLink>
+    <MudTooltip Text="@Loc["Nav_Home"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Filled.Home">@Loc["Nav_Home"]</MudNavLink>
+    </MudTooltip>
 
-    <MudNavLink Href="/mount-control" Icon="@Icons.Material.Filled.Navigation">@Loc["Nav_Control"]</MudNavLink>
-    <MudNavLink Href="/mount-status" Icon="@Icons.Material.Filled.DisplaySettings">@Loc["Nav_Status"]</MudNavLink>
-    <MudNavLink Href="/mount-configuration" Icon="@Icons.Material.Filled.TravelExplore">@Loc["Nav_Configuration"]</MudNavLink>
-    <MudNavLink Href="/monitor" Icon="@Icons.Material.Filled.ListAlt">@Loc["Nav_Monitor"]</MudNavLink>
+    <MudTooltip Text="@Loc["Nav_Control"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="/mount-control" Icon="@Icons.Material.Filled.Navigation">@Loc["Nav_Control"]</MudNavLink>
+    </MudTooltip>
+    <MudTooltip Text="@Loc["Nav_Status"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="/mount-status" Icon="@Icons.Material.Filled.DisplaySettings">@Loc["Nav_Status"]</MudNavLink>
+    </MudTooltip>
+    <MudTooltip Text="@Loc["Nav_Configuration"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="/mount-configuration" Icon="@Icons.Material.Filled.TravelExplore">@Loc["Nav_Configuration"]</MudNavLink>
+    </MudTooltip>
+    <MudTooltip Text="@Loc["Nav_Monitor"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="/monitor" Icon="@Icons.Material.Filled.ListAlt">@Loc["Nav_Monitor"]</MudNavLink>
+    </MudTooltip>
 
     <MudDivider Class="my-2" />
 
     @* Settings actions *@
-    <MudNavLink Icon="@Icons.Material.Filled.AddCircleOutline" OnClick="OpenAddTelescopeAsync">@Loc["TW_Title"]</MudNavLink>
-    <MudNavLink Href="/settings-explorer" Icon="@Icons.Material.Filled.AccountTree">@Loc["Nav_SettingsExplorer"]</MudNavLink>
-    <MudNavLink Href="/check-settings" Icon="@Icons.Material.Filled.MonitorHeart">@Loc["Nav_CheckSettings"]</MudNavLink>
-    <MudNavLink Icon="@Icons.Material.Filled.Palette"
+    <MudTooltip Text="@Loc["TW_Title"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Icon="@Icons.Material.Filled.AddCircleOutline" OnClick="OpenAddTelescopeAsync">@Loc["TW_Title"]</MudNavLink>
+    </MudTooltip>
+    <MudTooltip Text="@Loc["Nav_SettingsExplorer"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="/settings-explorer" Icon="@Icons.Material.Filled.AccountTree">@Loc["Nav_SettingsExplorer"]</MudNavLink>
+    </MudTooltip>
+    <MudTooltip Text="@Loc["Nav_CheckSettings"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Href="/check-settings" Icon="@Icons.Material.Filled.MonitorHeart">@Loc["Nav_CheckSettings"]</MudNavLink>
+    </MudTooltip>
+    <MudTooltip Text="@Loc["Nav_DisplayPreferences"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Icon="@Icons.Material.Filled.Palette"
                 OnClick="OpenDisplayPreferencesDialogAsync">@Loc["Nav_DisplayPreferences"]</MudNavLink>
+    </MudTooltip>
 
     <MudDivider Class="my-2" />
 
     @* Shutdown action *@
-    <MudNavLink Icon="@Icons.Material.Filled.PowerSettingsNew"
+    <MudTooltip Text="@Loc["Nav_Shutdown"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Icon="@Icons.Material.Filled.PowerSettingsNew"
                 IconColor="Color.Error"
                 Class="shutdown-nav-link"
                 OnClick="OpenShutdownDialogAsync">@Loc["Nav_Shutdown"]</MudNavLink>
+    </MudTooltip>
 
 </MudNavMenu>
 
 @code {
+    [Parameter] public bool Collapsed { get; set; }
+
     [Inject] private IDialogService DialogService { get; set; } = default!;
 
     private async Task OpenAddTelescopeAsync()
