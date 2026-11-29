@@ -11,6 +11,18 @@
     <base href="~/" />
     <script>@Html.Raw(GsThemeCss.BootScript)</script>
     <style>@Html.Raw(GsThemeCss.Critical)</style>
+    <style>
+        #components-reconnect-modal { display: none; position: fixed; inset: 0; z-index: 100000; align-items: center; justify-content: center; text-align: center; background: rgba(0,0,0,.8); color: #fff; }
+        #components-reconnect-modal.components-reconnect-show,
+        #components-reconnect-modal.components-reconnect-retrying,
+        #components-reconnect-modal.components-reconnect-failed,
+        #components-reconnect-modal.components-reconnect-rejected { display: flex; }
+        #components-reconnect-modal > div > div { display: none; }
+        #components-reconnect-modal button { margin-top: .75rem; padding: .4rem 1.2rem; cursor: pointer; }
+        .components-reconnect-show .gs-rc-show, .components-reconnect-retrying .gs-rc-show,
+        .components-reconnect-failed .gs-rc-failed, .components-reconnect-rejected .gs-rc-rejected { display: block !important; }
+        .components-reconnect-failed .gs-rc-show, .components-reconnect-rejected .gs-rc-show { display: none !important; }
+    </style>
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
     <link rel="stylesheet" href="css/fonts.css" />
     <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
@@ -20,6 +32,20 @@
 <body>
     <div id="gs-dim" aria-hidden="true"></div>
     @RenderBody()
+
+    <div id="components-reconnect-modal">
+        <div>
+            <div class="gs-rc-show">Connection to the server lost. Trying to reconnect&hellip;</div>
+            <div class="gs-rc-failed">
+                The server is not responding - it may have stopped. You can close this tab.<br />
+                <button type="button" onclick="Blazor.reconnect()">Retry</button>
+            </div>
+            <div class="gs-rc-rejected">
+                The server was restarted.<br />
+                <button type="button" onclick="location.reload()">Reload</button>
+            </div>
+        </div>
+    </div>
 
     <div id="blazor-error-ui">
         <environment include="Staging,Production">
@@ -33,7 +59,12 @@
     </div>
 
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
-    <script src="_framework/blazor.server.js"></script>
+    <script src="_framework/blazor.server.js" autostart="false"></script>
+    <script>
+        // Give up reconnecting after ~20 s so the failed message appears quickly when the server has stopped.
+        Blazor.start({ circuit: { reconnectionOptions: { maxRetries: 10, retryIntervalMilliseconds: 2000 } } });
+    </script>
+    <script src="js/gsShutdown.js" asp-append-version="true"></script>
     <script src="js/profileUtils.js" asp-append-version="true"></script>
     <script src="js/floatingWindow.js" asp-append-version="true"></script>
     <script src="js/chartWindowInterop.js" asp-append-version="true"></script>

@@ -87,6 +87,22 @@ namespace GreenSwamp.Alpaca.Server
 
         internal static IHostApplicationLifetime? Lifetime;
 
+        // Self-contained page (nothing to fetch once the server is gone). Reuses the app's theme boot script and
+        // critical CSS so it follows the stored light, dark or night-red theme, including the red dimming overlay.
+        private static readonly string StoppedPageHtml = $$"""
+            <!DOCTYPE html><html><head><meta charset="utf-8"><title>Green Swamp Alpaca - Stopped</title>
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <script>{{GreenSwamp.Alpaca.Server.Theme.GsThemeCss.BootScript}}</script>
+            <style>{{GreenSwamp.Alpaca.Server.Theme.GsThemeCss.Critical}}
+            html,body{height:100%;margin:0}
+            body{display:flex;align-items:center;justify-content:center;font-family:Segoe UI,Roboto,sans-serif;text-align:center}
+            h1{font-weight:400;font-size:1.75rem;margin:0 0 .5rem}p{margin:0;opacity:.7}</style></head>
+            <body><div id="gs-dim" aria-hidden="true"></div>
+            <div><h1>Green Swamp Alpaca Server is stopping</h1>
+            <p>The server has shut down. You can now close this tab.</p></div>
+            <script>window.gsTheme && window.gsTheme.ready();</script></body></html>
+            """;
+
         /// <summary>Bootstrap server configuration read before the DI container is built.</summary>
         internal static ServerConfig BootstrapConfig { get; private set; } = new ServerConfig();
 
@@ -359,6 +375,9 @@ namespace GreenSwamp.Alpaca.Server
             // Add services to the container.
             builder.Services.AddRazorPages();
             builder.Services.AddServerSideBlazor();
+
+            // Kestrel waits for open WebSockets (circuits, chart hubs) to drain; keep the wait short.
+            builder.Services.Configure<HostOptions>(o => o.ShutdownTimeout = TimeSpan.FromSeconds(8));
             builder.Services.AddMudServices();
             builder.Services.AddMudTranslations();
             builder.Services.AddLocalization();
@@ -667,6 +686,31 @@ namespace GreenSwamp.Alpaca.Server
             app.MapControllers();
 
             app.MapGet("/culture/set", SetCultureCookie);
+
+            // Static stopping page (no Blazor/SignalR). GET is side-effect free; other tabs are sent here on shutdown.
+            app.MapGet("/stopped", () => Results.Content(StoppedPageHtml, "text/html"));
+
+            // Browser posts here after closing its child windows; the response is the stopping page,
+            // and the host stops shortly after so that other tabs can load /stopped first.
+            app.MapPost("/shutdown", (HttpContext ctx, IHostApplicationLifetime life) =>
+            {
+                // Reject cross-site posts (browsers send Origin on POST)
+                var origin = ctx.Request.Headers.Origin.ToString();
+                if (origin.Length > 0 &&
+                    !(Uri.TryCreate(origin, UriKind.Absolute, out var o) &&
+                      string.Equals(o.Authority, ctx.Request.Host.Value, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return Results.StatusCode(StatusCodes.Status403Forbidden);
+                }
+
+                Logger?.LogInformation("Shutdown requested from browser.");
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(1000);
+                    life.StopApplication();
+                });
+                return Results.Content(StoppedPageHtml, "text/html");
+            });
 
             app.MapFallbackToPage("/_Host");
 

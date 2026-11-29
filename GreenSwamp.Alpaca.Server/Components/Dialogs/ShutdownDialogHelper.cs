@@ -1,6 +1,22 @@
-﻿using GreenSwamp.Alpaca.MountControl;
+﻿/* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published
+   by the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+using GreenSwamp.Alpaca.MountControl;
 using GreenSwamp.Alpaca.Server.Components.Dialogs;
 using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace GreenSwamp.Alpaca.Server.Components.Dialogs
@@ -15,13 +31,13 @@ namespace GreenSwamp.Alpaca.Server.Components.Dialogs
         /// </summary>
         /// <param name="dialogService">The dialog service used to show the confirmation dialog.</param>
         /// <param name="snackbar">The snackbar service used to show notifications.</param>
-        /// <param name="lifetime">The application lifetime used to stop the application.</param>
+        /// <param name="js">The JS runtime used to close child windows and navigate to the static stopping page, which then stops the host.</param>
         /// <param name="loc">The localizer used for dialog and notification text.</param>
         /// <returns>A task that represents the asynchronous operation.</returns>
         public static async Task ShowShutdownDialogAsync(
             IDialogService dialogService,
             ISnackbar snackbar,
-            IHostApplicationLifetime? lifetime,
+            IJSRuntime js,
             IStringLocalizer loc)
         {
             var contextText = loc["Shutdown_Question"].Value;
@@ -41,7 +57,7 @@ namespace GreenSwamp.Alpaca.Server.Components.Dialogs
 
             try
             {
-                lifetime?.StopApplication();
+                await js.InvokeVoidAsync("gsShutdown.begin");
             }
             catch (Exception ex)
             {
