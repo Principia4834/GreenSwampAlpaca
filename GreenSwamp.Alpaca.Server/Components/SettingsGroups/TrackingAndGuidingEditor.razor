@@ -6,10 +6,6 @@
 
     <MudExpansionPanel Text="@Loc["Trk_Tracking"]" Icon="@Icons.Material.Filled.Speed" Expanded="false">
         <MudStack Spacing="3">
-            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["HomePark_TrackAfterUnpark_Tip"]" Placement="Placement.Right" Arrow="true">
-                <MudCheckBox @bind-Value="Device!.TrackAfterUnpark" @bind-Value:after="NotifyChanged"
-                             Label="@Loc["HomePark_TrackAfterUnpark"]" Color="Color.Primary" />
-            </MudTooltip>
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Trk_Rate_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudSelect T="string" @bind-Value="Device!.TrackingRate" @bind-Value:after="NotifyChanged"
                            Label="@Loc["Trk_Rate"]">

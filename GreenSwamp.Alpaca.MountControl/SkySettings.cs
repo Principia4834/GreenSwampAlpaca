@@ -65,7 +65,7 @@ namespace GreenSwamp.Alpaca.MountControl
         private Parity _gpsParity = Parity.None;
         private StopBits _gpsStopBits = StopBits.One;
         private int _gpsDataBits = 8;
-        private int _gpsTimeout = 2000;
+        private int _gpsTimeout = 5;
         private Handshake _gpsHandshake = Handshake.None;
         private string _cdcAddress = "127.0.0.1";
         private int _cdcPort = 3292;
@@ -1786,7 +1786,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 _gpsParity = Enum.TryParse<Parity>(settings.GpsParity, true, out var gpsPar) ? gpsPar : Parity.None;
                 _gpsStopBits = Enum.TryParse<StopBits>(settings.GpsStopBits, true, out var gpsStop) ? gpsStop : StopBits.One;
                 _gpsDataBits = settings.GpsDataBits > 0 ? settings.GpsDataBits : 8;
-                _gpsTimeout = settings.GpsTimeout > 0 ? settings.GpsTimeout : 2000;
+                _gpsTimeout = settings.GpsTimeout > 0 ? settings.GpsTimeout : 5;
                 _gpsHandshake = Enum.TryParse<Handshake>(settings.GpsHandshake, true, out var gpsHs) ? gpsHs : Handshake.None;
                 _cdcAddress = settings.CdcAddress;
                 _cdcPort = settings.CdcPort;

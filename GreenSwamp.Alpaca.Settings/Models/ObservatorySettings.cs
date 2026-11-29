@@ -57,7 +57,7 @@ namespace GreenSwamp.Alpaca.Settings.Models
         public int GpsDataBits { get; set; } = 8;
 
         /// <summary>Read timeout in milliseconds for the GPS receiver serial port.</summary>
-        public int GpsTimeout { get; set; } = 2000;
+        public int GpsTimeout { get; set; } = 5;
 
         /// <summary>Handshake for the GPS receiver serial port (None, XOnXOff, RequestToSend, RequestToSendXOnXOff).</summary>
         public string GpsHandshake { get; set; } = "None";
