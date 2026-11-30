@@ -26,7 +26,9 @@
 	<!-- Install directory structure -->
 	<StandardDirectory Id="ProgramFiles6432Folder">
 		<Directory Id="MANUFACTURERDIR" Name="GreenSwamp">
-			<Directory Id="INSTALLDIR" Name="Alpaca Server" />
+			<Directory Id="INSTALLDIR" Name="Alpaca Server">
+				<Directory Id="DOCDIR" Name="docs" />
+			</Directory>
 		</Directory>
 	</StandardDirectory>
 
@@ -61,8 +63,36 @@
 			  <RegistryValue Root="HKCU" Key="Software\GreenSwamp\AlpacaServer" Name="BrowserShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
 		  </Component>
 
+		  <!-- Documentation sub-menu -->
+		  <Directory Id="DOCMENUFOLDER" Name="Documentation">
+			  <Component Id="UserGuideShortcutComponent" Guid="D1A4B5C6-7E8F-4A9B-8C0D-1E2F3A4B5C61">
+				  <Shortcut Id="UserGuideShortcut"
+							Name="User Guide"
+							Description="GreenSwamp Alpaca Server User Guide (PDF)"
+							Target="[DOCDIR]User Guide.pdf" />
+				  <RemoveFolder Id="RemoveDocMenuForUserGuide" Directory="DOCMENUFOLDER" On="uninstall" />
+				  <RegistryValue Root="HKCU" Key="Software\GreenSwamp\AlpacaServer" Name="UserGuideShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
+			  </Component>
+			  <Component Id="QuickStartShortcutComponent" Guid="E2B5C6D7-8F90-4BAC-9D1E-2F3A4B5C6D72">
+				  <Shortcut Id="QuickStartShortcut"
+							Name="Quick Start"
+							Description="GreenSwamp Alpaca Server Quick Start (PDF)"
+							Target="[DOCDIR]Quick Start.pdf" />
+				  <RemoveFolder Id="RemoveDocMenuForQuickStart" Directory="DOCMENUFOLDER" On="uninstall" />
+				  <RegistryValue Root="HKCU" Key="Software\GreenSwamp\AlpacaServer" Name="QuickStartShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
+			  </Component>
+		  </Directory>
+
 		</Directory>
 	</StandardDirectory>
+
+	<!-- Documentation PDFs, installed under INSTALLDIR\docs -->
+	<Component Id="UserGuidePdfComponent" Directory="DOCDIR">
+		<File Id="UserGuidePdf" Name="User Guide.pdf" Source="$(var.DocsDir)User Guide.pdf" KeyPath="yes" />
+	</Component>
+	<Component Id="QuickStartPdfComponent" Directory="DOCDIR">
+		<File Id="QuickStartPdf" Name="Quick Start.pdf" Source="$(var.DocsDir)Quick Start.pdf" KeyPath="yes" />
+	</Component>
 
 	<!-- Firewall exception for the Alpaca server port -->
 	<!-- Explicit GUID required: no file KeyPath (WIX0230) -->
@@ -140,6 +170,10 @@
 	  <ComponentRef Id="StartMenuFolderCleanup"/>
 	  <ComponentRef Id="AppShortcutComponent"/>
 	  <ComponentRef Id="BrowserShortcutComponent"/>
+	  <ComponentRef Id="UserGuidePdfComponent"/>
+	  <ComponentRef Id="QuickStartPdfComponent"/>
+	  <ComponentRef Id="UserGuideShortcutComponent"/>
+	  <ComponentRef Id="QuickStartShortcutComponent"/>
 	</Feature>
 
 </Package>

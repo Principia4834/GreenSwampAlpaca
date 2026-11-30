@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+﻿#!/usr/bin/env bash
 # -----------------------------------------------------------------------------
 # build-deb.sh — Build a .deb package for one RID
 # -----------------------------------------------------------------------------
@@ -33,13 +33,14 @@ DEBIAN_DIR="${PKG_ROOT}/DEBIAN"
 SYSTEMD_DIR="${PKG_ROOT}/lib/systemd/system"
 DIRECTORIES_DIR="${PKG_ROOT}/usr/share/desktop-directories"
 APPLICATIONS_DIR="${PKG_ROOT}/usr/share/applications"
+DOC_DIR="${PKG_ROOT}/usr/share/doc/greenswamp-alpaca-server"
 ICONS_DIR="${PKG_ROOT}/usr/share/icons/hicolor/256x256/apps"
 MENUS_DIR="${PKG_ROOT}/etc/xdg/menus/applications-merged"
 
 echo "==> Building ${PKG_NAME}.deb ..."
 rm -rf "${PKG_ROOT}"
 
-mkdir -p "${INSTALL_DIR}" "${DEBIAN_DIR}" "${SYSTEMD_DIR}" "${DIRECTORIES_DIR}" "${APPLICATIONS_DIR}" "${ICONS_DIR}" "${MENUS_DIR}"
+mkdir -p "${INSTALL_DIR}" "${DEBIAN_DIR}" "${SYSTEMD_DIR}" "${DIRECTORIES_DIR}" "${APPLICATIONS_DIR}" "${DOC_DIR}" "${ICONS_DIR}" "${MENUS_DIR}"
 
 # Stage publish output
 cp -r "publish/${RID}/." "${INSTALL_DIR}/"
@@ -52,8 +53,16 @@ cp "${SCRIPT_DIR}/systemd/greenswamp-alpaca.service" "${SYSTEMD_DIR}/"
 cp "${SCRIPT_DIR}/greenswamp-alpaca-server.desktop" "${APPLICATIONS_DIR}/"
 cp "${SCRIPT_DIR}/greenswamp-alpaca.desktop" "${APPLICATIONS_DIR}/"
 
-# Stage the Astronomy submenu without replacing the desktop's main menu.
+# Stage documentation PDFs (hyphenated names) and their Documentation submenu entries
+REPO_DOCS="${SCRIPT_DIR}/../../GreenSwamp.Alpaca.Server/docs"
+cp "${REPO_DOCS}/User Guide.pdf" "${DOC_DIR}/User-Guide.pdf"
+cp "${REPO_DOCS}/Quick Start.pdf" "${DOC_DIR}/Quick-Start.pdf"
+cp "${SCRIPT_DIR}/greenswamp-alpaca-userguide.desktop" "${APPLICATIONS_DIR}/"
+cp "${SCRIPT_DIR}/greenswamp-alpaca-quickstart.desktop" "${APPLICATIONS_DIR}/"
+
+# Stage the Astronomy submenu (with nested Documentation submenu) without replacing the desktop's main menu.
 cp "${SCRIPT_DIR}/astronomy.directory" "${DIRECTORIES_DIR}/greenswamp-astronomy.directory"
+cp "${SCRIPT_DIR}/documentation.directory" "${DIRECTORIES_DIR}/greenswamp-documentation.directory"
 cp "${SCRIPT_DIR}/greenswamp-alpaca.menu" "${MENUS_DIR}/"
 
 # Stage application icon for desktop environments

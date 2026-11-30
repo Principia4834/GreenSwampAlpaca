@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Quick Start
+Comment=GreenSwamp Alpaca Server Quick Start (PDF)
+Exec=xdg-open /usr/share/doc/greenswamp-alpaca-server/Quick-Start.pdf
+Icon=application-pdf
+Terminal=false
+Categories=Documentation;
+Keywords=alpaca;ascom;telescope;manual;documentation;

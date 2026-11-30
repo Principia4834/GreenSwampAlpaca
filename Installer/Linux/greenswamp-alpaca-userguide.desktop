@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=User Guide
+Comment=GreenSwamp Alpaca Server User Guide (PDF)
+Exec=xdg-open /usr/share/doc/greenswamp-alpaca-server/User-Guide.pdf
+Icon=application-pdf
+Terminal=false
+Categories=Documentation;
+Keywords=alpaca;ascom;telescope;manual;documentation;

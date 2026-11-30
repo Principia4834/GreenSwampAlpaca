@@ -52,7 +52,8 @@
        MSI version must be 3-part (Major.Minor.Patch). -->
   <PropertyGroup>
     <AppVersion Condition="'$(AppVersion)' == ''">1.0.0</AppVersion>
-    <DefineConstants>$(DefineConstants);MinVerPatch=$(MinVerPatch);Version=$(AppVersion);UpgradeCode=$(UpgradeCode);PublishDir=$(PublishDir);Manufacturer=$(Manufacturer);</DefineConstants>
+    <DocsDir Condition="'$(DocsDir)' == ''">$(MSBuildProjectDirectory)\..\GreenSwamp.Alpaca.Server\docs\</DocsDir>
+    <DefineConstants>$(DefineConstants);DocsDir=$(DocsDir);MinVerPatch=$(MinVerPatch);Version=$(AppVersion);UpgradeCode=$(UpgradeCode);PublishDir=$(PublishDir);Manufacturer=$(Manufacturer);</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Resources\Banner.jpg" />

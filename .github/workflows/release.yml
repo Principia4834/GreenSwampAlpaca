@@ -486,6 +486,8 @@ jobs:
           mkdir -p "$STAGE_DIR/${APP_NAME}"
           cp -R "$APP_PATH" "$STAGE_DIR/${APP_NAME}/"
           cp -R "dist/Configure Background Startup.app" "$STAGE_DIR/${APP_NAME}/"
+          mkdir -p "$STAGE_DIR/${APP_NAME}/Documentation"
+          cp "GreenSwamp.Alpaca.Server/docs/User Guide.pdf" "GreenSwamp.Alpaca.Server/docs/Quick Start.pdf" "$STAGE_DIR/${APP_NAME}/Documentation/"
           ln -s /Applications "$STAGE_DIR/Applications"
 
           # Custom Finder icon for the folder users drag to Applications (stored as a hidden Icon file plus a
