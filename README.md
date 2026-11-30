@@ -69,6 +69,8 @@ The **[Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)** walks throug
 - [Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)
 - [User Guide](GreenSwamp.Alpaca.Server/docs/USER-GUIDE.md), also available [on the wiki](https://github.com/Principia4834/GreenSwampAlpaca/wiki) as one page per section
 - [Releases and installers](https://github.com/Principia4834/GreenSwampAlpaca/releases)
+- PDF copies: [Quick Start (PDF)](https://principia4834.github.io/GreenSwampAlpaca/Quick-Start.pdf) and [User Guide (PDF)](https://principia4834.github.io/GreenSwampAlpaca/User-Guide.pdf)
+- [Project website](https://principia4834.github.io/GreenSwampAlpaca/)
 
 ## Licence
 

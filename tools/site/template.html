@@ -1,0 +1,50 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$pagetitle$</title>
+<meta name="description" content="Green Swamp Alpaca Server: control your SkyWatcher telescope mount from any computer with ASCOM Alpaca astronomy software.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="$pageclass$">
+<nav class="topnav">
+  <a class="brand" href="index.html">&#9733; Green Swamp Alpaca Server</a>
+  <span class="links">
+    <a href="index.html">Home</a>
+    <a href="quick-start.html">Quick Start</a>
+    <a href="user-guide.html">User Guide</a>
+    <a href="https://github.com/Principia4834/GreenSwampAlpaca/releases/latest">Download</a>
+    <a href="https://github.com/Principia4834/GreenSwampAlpaca">GitHub</a>
+  </span>
+</nav>
+$if(home)$
+<header class="hero">
+  <h1>Green Swamp Alpaca Server</h1>
+  <p class="tagline">Control your telescope mount from any computer, with the astronomy software you already use.</p>
+  <p class="buttons">
+    <a class="btn primary" href="https://github.com/Principia4834/GreenSwampAlpaca/releases/latest">&#11015; Download the latest release</a>
+    <a class="btn" href="quick-start.html">&#128640; Quick Start</a>
+    <a class="btn" href="user-guide.html">&#128214; User Guide</a>
+  </p>
+  <p class="buttons small">
+    <a class="btn ghost" href="Quick-Start.pdf">Quick Start (PDF)</a>
+    <a class="btn ghost" href="User-Guide.pdf">User Guide (PDF)</a>
+    <a class="btn ghost" href="https://github.com/Principia4834/GreenSwampAlpaca/wiki">Wiki</a>
+    <a class="btn ghost" href="https://github.com/Principia4834/GreenSwampAlpaca/releases">All releases</a>
+  </p>
+  <img class="heroimg" src="images/user-guide/mount-control-overview.png" alt="The Control page: live coordinates, GoTo and Slew, hand controller and mount information">
+</header>
+$endif$
+<main>
+$if(doc)$
+<p class="docbar"><a href="Quick-Start.pdf" class="qs-pdf">Quick Start (PDF)</a> <a href="User-Guide.pdf" class="ug-pdf">User Guide (PDF)</a></p>
+$endif$
+$body$
+</main>
+<footer>
+  <p>Green Swamp Alpaca Server is free software under the <a href="https://github.com/Principia4834/GreenSwampAlpaca/blob/master/LICENSE.txt">GNU General Public License v3</a>.
+  <a href="https://github.com/Principia4834/GreenSwampAlpaca">Source on GitHub</a></p>
+</footer>
+</body>
+</html>

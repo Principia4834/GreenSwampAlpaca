@@ -1,0 +1,53 @@
+﻿name: Publish website
+
+# Builds the landing page (README), Quick Start, User Guide and their PDFs,
+# and publishes them to https://principia4834.github.io/GreenSwampAlpaca/
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'README.md'
+      - 'GreenSwamp.Alpaca.Server/docs/USER-GUIDE.md'
+      - 'GreenSwamp.Alpaca.Server/docs/QUICK-START.md'
+      - 'GreenSwamp.Alpaca.Server/docs/images/user-guide/**'
+      - 'tools/site/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pandoc
+        run: sudo apt-get update && sudo apt-get install -y pandoc
+
+      - name: Build site and PDFs
+        run: python3 tools/site/build_site.py _site
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
