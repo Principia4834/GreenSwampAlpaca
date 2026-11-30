@@ -1094,9 +1094,7 @@ This section describes every page of the Settings Explorer. Read [8.1 Overview](
 
 The Settings Explorer is where you change how the server and each mount behave. It lists every group of settings as a tree on the left. Select a group to open its editor on the right.
 
-<!-- PLACEHOLDER: screenshot settings-explorer-overview.png - the full page with the tree on the left, an editor on the right, and the toolbar showing Search, Show Hidden and Export -->
-
-![Settings Explorer showing its settings tree and selected editor](images/user-guide/settings-explorer.png)
+![Settings Explorer full page with the tree on the left, an editor on the right, and the toolbar showing Search, Show Hidden and Export](images/user-guide/settings-explorer.png)
 
 #### What you can change here
 
@@ -1116,7 +1114,8 @@ The editors work on a **working copy** of the settings. Nothing is stored until 
 - **Reset** throws away your pending changes and restores the last saved values. It is not a factory reset.
 - If you select another group while changes are pending, you are asked to **Discard** them or **Stay** and save.
 
-<!-- PLACEHOLDER: screenshot settings-pending-changes.png - a group with the amber pending-changes dot and the Save and Reset buttons enabled -->
+![Settings Explorer showing a group with the amber pending-changes dot and the Save and Reset buttons enabled](images/user-guide/settings-pending-changes.png)
+
 
 #### Other ways a setting can change
 
@@ -1185,7 +1184,7 @@ Server Configuration
 
 Select **Telescope Devices** to open the device manager. It lists every device with its number and name.
 
-<!-- PLACEHOLDER: screenshot settings-device-manager.png - the device manager list with Add Device, a delete icon on each row, and the Apply Changes button -->
+![The device manager list with Add Device, a delete icon on each row, and the Apply Changes button](images/user-guide/settings-device-manager.png)
 
 #### Adding, deleting and applying
 
@@ -1205,7 +1204,7 @@ Expand a device to see its groups. Each group is described below, in tree order.
 
 This group identifies the device and tells the server how to talk to the mount. It has 27 settings in four panels.
 
-<!-- PLACEHOLDER: screenshot settings-mount-configuration.png - the Mount Configuration editor with the Device Information panel expanded -->
+![The Mount Configuration editor with the Device Information panel expanded](images/user-guide/settings-mount-configuration.png)
 
 ##### 8.3.1.1 Device Information
 
@@ -1296,7 +1295,7 @@ The standard configuration includes one Simulator (GEM) device, device 0, so the
 
 This group holds this device's own location and environment.
 
-<!-- PLACEHOLDER: screenshot settings-observatory-configuration.png - the Observatory Configuration editor showing Location, Environmental, GPS and Cartes du Ciel panels -->
+![The Observatory Configuration editor showing Location, Environmental, GPS and Cartes du Ciel panels](images/user-guide/settings-observatory-configuration.png)
 
 | Panel | Settings |
 | --- | --- |
@@ -1309,7 +1308,7 @@ Copying a saved observatory copies its latitude, longitude, elevation and GPS an
 
 #### 8.3.3 Tracking & Guiding
 
-<!-- PLACEHOLDER: screenshot settings-tracking-guiding.png - the Tracking & Guiding editor with the Tracking and Pulse Guiding panels expanded -->
+![The Tracking & Guiding editor with the Tracking and Pulse Guiding panels expanded](images/user-guide/settings-tracking-guiding.png)
 
 **Tracking**
 
@@ -1335,7 +1334,7 @@ Where tracking starts again after unparking is set in [Home and Park](#834-home-
 
 #### 8.3.4 Home and Park
 
-<!-- PLACEHOLDER: screenshot settings-home-park.png - the Home and Park editor showing the Home panel and the Park panel -->
+![The Home and Park editor showing the Home panel and the Park panel](images/user-guide/settings-home-park.png)
 
 | Item | Meaning |
 | --- | --- |
@@ -1361,7 +1360,7 @@ Check the limits for your own mount and cables. The values in the picture are no
 
 #### 8.3.6 Voice
 
-<!-- PLACEHOLDER: screenshot settings-voice.png - the Voice editor -->
+![The Voice editor](images/user-guide/settings-voice.png)
 
 | Setting | Meaning |
 | --- | --- |
@@ -1413,7 +1412,7 @@ Use the Control page to operate the hand controller; see [Hand Controller panel]
 
 Select **Observatories** for the list of sites. Select a named site to edit it.
 
-<!-- PLACEHOLDER: screenshot settings-observatories.png - the Observatories list with Add Observatory and delete icons, and one site editor open -->
+![The Observatories list with Add Observatory and delete icons, and one site editor open](images/user-guide/settings-observatories.png)
 
 - **Add Observatory** opens a dialog for a unique name, latitude, longitude, elevation and UTC offset.
 - **Delete** asks for confirmation. The last site cannot be deleted.
@@ -1435,7 +1434,7 @@ A site editor and a device's **Observatory Configuration** both have these panel
 
 **GPS** offers the serial ports it detects (or a text box when none are found) and baud rates **4800, 9600, 19200, 38400, 57600** and **115200**. **Show Hidden** adds parity (**None, Odd, Even, Mark, Space**), stop bits (**None, One, OnePointFive, Two**), data bits (5 to 8), handshake (**None, XOnXOff, RequestToSend, RequestToSendXOnXOff**) and a timeout of 1 to 30 seconds (5 by default). Match these to the receiver rather than experimenting. **Connect** reads a fix and shows the NMEA type, latitude, longitude, altitude, GPS UTC, PC UTC and their difference. **Apply** copies the location into the editor; **Cancel** does not. The time comparison does not set the computer's clock. **Save** the editor to keep the location.
 
-<!-- PLACEHOLDER: screenshot settings-gps-dialog.png - the GPS Connect dialog showing a received fix -->
+![The GPS Connect dialog showing a received fix](images/user-guide/settings-gps-dialog.png)
 
 For **Cartes du Ciel**, enter the server address and port and open **Connect**. With Cartes du Ciel running, **Fetch** shows its latitude, longitude and altitude beside the local values. The left arrow sends the local location to Cartes du Ciel immediately; the right arrow copies the Cartes du Ciel location into the editor and closes the dialog. **Save** the editor to keep a copied location. Cancel cannot undo a location that was already sent.
 
@@ -1445,7 +1444,7 @@ For **Cartes du Ciel**, enter the server address and port and open **Connect**. 
 
 Select **Logging** to open one combined panel. Device, Category, Type and Logging are rows in the panel, not separate groups in the tree.
 
-<!-- PLACEHOLDER: screenshot settings-logging.png - the combined Logging panel showing the four rows and Quick Set Actions -->
+![The combined Logging panel showing the four rows and Quick Set Actions](images/user-guide/settings-logging.png)
 
 | Row | Controls |
 | --- | --- |
@@ -1465,7 +1464,7 @@ These settings apply to the whole server, not to one device. Network settings ar
 
 #### 8.6.1 Alpaca Settings
 
-<!-- PLACEHOLDER: screenshot settings-alpaca.png - the Alpaca Settings editor -->
+![The Alpaca Settings editor](images/user-guide/settings-alpaca.png)
 
 | Setting | Meaning |
 | --- | --- |
@@ -1479,13 +1478,13 @@ These settings apply to the whole server, not to one device. Network settings ar
 
 #### 8.6.2 User Interface
 
-<!-- PLACEHOLDER: screenshot settings-user-interface.png - the User Interface editor -->
+![The User Interface editor](images/user-guide/settings-user-interface.png)
 
 The server's default **zoom** (used by browsers without their own zoom) and **Auto-start Browser**, which takes effect the next time the server starts. The editor also has the browser's own display controls: appearance, theme colour, Red Light brightness, zoom, display language and regional format. Browser controls apply at once and are stored in the browser, separately from Save. Changing the language or regional format reloads the page. See [Display Preferences](#53-display-preferences).
 
 #### 8.6.3 Security
 
-<!-- PLACEHOLDER: screenshot settings-security.png - the Security editor -->
+![The Security editor](images/user-guide/settings-security.png)
 
 | Setting | Meaning |
 | --- | --- |
