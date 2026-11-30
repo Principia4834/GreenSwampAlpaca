@@ -1,45 +1,86 @@
-﻿# GreenSwamp Alpaca
+﻿# Green Swamp Alpaca Server
 
-**ASCOM Alpaca Server for Telescope Mount Control**
-
-A modern .NET 10 Blazor-based ASCOM Alpaca server that provides remote control of astronomical telescope mounts via a RESTful HTTP API. Supports both simulated mounts and physical SkyWatcher/Orion mounts.
+### Control your telescope mount from any computer, with the astronomy software you already use.
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![.NET](https://img.shields.io/badge/.NET-8.0-512BD4)](https://dotnet.microsoft.com/download)
+[![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/download)
 [![ASCOM Alpaca](https://img.shields.io/badge/ASCOM-Alpaca-00A4EF)](https://ascom-standards.org/)
+[![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/Principia4834/GreenSwampAlpaca/releases)
+
+**[⬇ Download the latest release](https://github.com/Principia4834/GreenSwampAlpaca/releases/latest)** · **[🚀 Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)** · [📖 User Guide](https://github.com/Principia4834/GreenSwampAlpaca/wiki) · [🗂 All releases](https://github.com/Principia4834/GreenSwampAlpaca/releases)
+
+![The Control page: live coordinates, GoTo and Slew, hand controller and mount information](GreenSwamp.Alpaca.Server/docs/images/user-guide/mount-control-overview.png)
 
 ---
 
+## What it does for you
+
+Green Swamp Alpaca Server sits between your **SkyWatcher mount** and your **astronomy software**. It talks to the mount, and your planetarium, imaging and guiding programs talk to it using [ASCOM Alpaca](https://ascom-standards.org), the open standard for astronomy equipment on a network. There is no COM-port juggling and no driver to install on the computers running your software.
+
+- 🔭 **One mount, many programs.** Cartes du Ciel, N.I.N.A., Sequence Generator Pro, PHD2 and other Alpaca programs can find the server automatically and share the mount at the same time.
+- 🌐 **Run it where the mount is.** Put the server on a small computer in the observatory, even a Raspberry Pi, and control everything from a laptop in the warm.
+- 🖥️ **Control it from a web browser.** Move the mount, watch live position and status, change settings and read the log from any device on your network. Nothing extra to install.
+- 🧪 **Practise on a cloudy night.** A built-in simulator behaves like a real mount, so you can learn the controls or test your software without any hardware.
+
+## Works on your computer
+
+| | |
+| --- | --- |
+| **Windows** | 10 and 11, x64 and x86, MSI installer |
+| **Linux** | x64, arm64 and arm, DEB package, including Raspberry Pi 4 and later |
+| **macOS** | Intel and Apple silicon, macOS 15 or later, signed and notarized DMG |
+
+The server runs on any of these, and you can use it from a browser on any other Windows, macOS or Linux computer, tablet or phone that can reach it. Run it as a background service that starts with the computer, or start it yourself when you need it.
+
+## Works with your mounts
+
+- **SkyWatcher and Orion mounts** over USB, serial, EQ Direct cable or SkyWatcher Wi-Fi: EQ8, EQ6-R Pro, NEQ6, HEQ5, EQ5, AZ-EQ6, AZ-EQ5, AZ-GTi, Star Discovery, HDX110, Wave and more.
+- **German equatorial, polar or fork, and alt-azimuth** mounts, with a meridian flip for German equatorial mounts.
+- **More than one mount at a time.** Each telescope is its own Alpaca device with its own settings, and you can mix real mounts and simulators on one server.
+
 ## Features
 
-### 🔭 **Mount Support**
-- **SkyWatcher/Orion Mounts** - Full support for SkyWatcher protocol mounts via serial/USB connection
-- **Built-in Simulator** - Test and develop without physical hardware
-- **Multiple Mount Types** - Supports German Equatorial (GEM), Alt-Az, and Polar mounts
+- **GoTo and slewing** in RA/Dec or Alt/Az, with sync and a hand controller panel.
+- **Tracking** at sidereal, lunar, solar and King rates, with custom rate offsets.
+- **Pulse guiding** for PHD2 and other autoguiders.
+- **Park, Home and AutoHome**, with several named park positions.
+- **Safety limits** for tracking past the meridian and for the horizon.
+- **Live charts and a 3D telescope view** showing what the mount is doing.
+- **Mount Status and Mount Configuration pages** that show the controller, gearing and settings in plain terms.
+- **Settings Explorer** for every setting, with a simple *Add Telescope* wizard to get started.
+- **Alpaca discovery**, several simultaneous clients, and optional password protection.
+- **Voice announcements** and a live log monitor.
 
-### 🌐 **ASCOM Alpaca Compliance**
-- **ASCOM Alpaca v1 API** - Full ITelescopeV4 interface implementation
-- **RESTful HTTP API** - Industry-standard JSON-based communication
-- **Discovery Protocol** - Automatic device discovery on local network
-- **Multi-client Support** - Connect multiple astronomy applications simultaneously
+![The 3D telescope view](GreenSwamp.Alpaca.Server/docs/images/user-guide/telescope-3d-view.png)
 
-### 🎯 **Advanced Features**
-- **Precision GOTO** - Multi-stage slewing with sub-arcsecond precision
-- **Pulse Guiding** - Full support for autoguiding applications (PHD2, MetaGuide)
-- **Tracking Modes** - Sidereal, Lunar, Solar, and King rates
-- **Park Positions** - Multiple configurable park positions
-- **Auto Home** - Automated homing using mount sensors
-- **Coordinate Systems** - J2000, JNOW, topocentric conversions
-- **Rate Offsets** - Custom tracking rate offsets for RA and Dec
+## Get started in ten minutes
 
-### 🖥️ **Modern Web UI**
-- **Blazor Server Interface** - Real-time responsive web interface
-- **Mount Control Panel** - Manual slewing, GOTO, parking controls
-- **Position Display** - Live RA/Dec, Alt/Az, and status information
-- **Configuration Management** - Web-based settings and calibration
-- **Monitoring & Logging** - Real-time operation logs and diagnostics
+1. **[Download the installer](https://github.com/Principia4834/GreenSwampAlpaca/releases/latest)** for your computer.
+2. Install it and open `http://localhost:31416` in a browser.
+3. Connect to the built-in simulator and slew somewhere.
+4. Point your astronomy software at the server, then add your real mount when you are ready.
 
-## Launching the application
+The **[Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)** walks through each step, and the [User Guide](https://github.com/Principia4834/GreenSwampAlpaca/wiki) covers everything else.
+
+> **A word of caution.** In its standard settings the server accepts connections from your network and password protection is off, so anyone who can reach it could move your mount. Use it only on a network you trust, never expose it to the internet, and supervise your first moves with a real mount. The User Guide explains how to switch on authentication.
+
+## Documentation
+
+- [Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)
+- [User Guide](GreenSwamp.Alpaca.Server/docs/USER-GUIDE.md), also available [on the wiki](https://github.com/Principia4834/GreenSwampAlpaca/wiki) as one page per section
+- [Releases and installers](https://github.com/Principia4834/GreenSwampAlpaca/releases)
+
+## Licence
+
+Green Swamp Alpaca Server is free software, released under the [GNU General Public License v3](LICENSE.txt).
+
+---
+
+<details>
+<summary><strong>Installing and launching, platform by platform</strong></summary>
+
+
+## Installing and launching, platform by platform
 
 ### Windows Start menu
 
@@ -80,3 +121,4 @@ Service settings use `~/GreenSwampServer`, with version subfolders, and applicat
 
 If startup fails, the helper reports an error rather than claiming success. Once registration has occurred, the agent remains enabled until you choose **Disable**. Check **Status** and the launch logs; if you configured a different port, open that address instead of the default used by the helper's checks.
 
+</details>

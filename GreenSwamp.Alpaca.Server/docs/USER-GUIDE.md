@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-11-30 09:46**
+**2026-11-30 09:53**
 
 ---
 
@@ -159,7 +159,6 @@ Here is what you can do with it:
 - **Run more than one mount.** If you have several telescopes, each one appears as its own device, and each keeps its own settings.
 - **Practise without any equipment.** A built-in simulator behaves like a real mount, so you can learn the controls, try your software or test a new setup on a cloudy night. It works with all three kinds of mount: German equatorial, polar or fork equatorial, and alt-azimuth.
 - **Manage everything from your web browser.** The server has its own web pages where you can move the mount, watch live position and status, change settings, view charts and a 3D picture of the telescope, and see a running log of what the server is doing. You don't install anything extra to use them. Just open the address `http://localhost:31416` in a browser on the server computer, or use the server computer's address from another device on your network.
-- **Catch settings mistakes.** The server checks its settings and can repair many problems automatically, so a bad entry is less likely to stop you getting started.
 
 ### How the pieces fit together
 
@@ -1844,4 +1843,4 @@ The Linux systemd unit also sends standard output and errors to the journal. On 
 
 ---
 
-*Green Swamp Alpaca Server — User Guide — 2026-11-30 09:46*
+*Green Swamp Alpaca Server — User Guide — 2026-11-30 09:53*
