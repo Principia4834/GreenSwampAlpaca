@@ -442,15 +442,15 @@ Use the left-side navigation drawer to move between pages and open dialogs.
 
 | Entry | Purpose |
 | --- | --- |
-| **Home** | Welcome page, carousel and device tiles |
-| **Control** | Connect and operate a selected telescope |
-| **Status** | Live mount telemetry |
-| **Configuration** | Per-device configuration overview |
-| **Monitor** | Live log records and logging filters |
-| **Add Telescope** | Create a simulator or SkyWatcher device |
-| **Settings Explorer** | Edit application and telescope settings |
-| **Display Preferences** | Change this browser's appearance, zoom and language preferences |
-| **Shutdown** | Open the shutdown confirmation |
+| <img src="images/user-guide/icons/nav-home.png" width="23" alt="Home"> **Home** | Welcome page, carousel and device tiles |
+| <img src="images/user-guide/icons/nav-control.png" width="23" alt="Control"> **Control** | Connect and operate a selected telescope |
+| <img src="images/user-guide/icons/nav-status.png" width="23" alt="Status"> **Status** | Live mount telemetry |
+| <img src="images/user-guide/icons/nav-configuration.png" width="23" alt="Configuration"> **Configuration** | Per-device configuration overview |
+| <img src="images/user-guide/icons/nav-monitor.png" width="23" alt="Monitor"> **Monitor** | Live log records and logging filters |
+| <img src="images/user-guide/icons/nav-add-telescope.png" width="23" alt="Add Telescope"> **Add Telescope** | Create a simulator or SkyWatcher device |
+| <img src="images/user-guide/icons/nav-settings-explorer.png" width="23" alt="Settings Explorer"> **Settings Explorer** | Edit application and telescope settings |
+| <img src="images/user-guide/icons/nav-display-preferences.png" width="23" alt="Display Preferences"> **Display Preferences** | Change this browser's appearance, zoom and language preferences |
+| <img src="images/user-guide/icons/power.png" width="23" alt="Shutdown"> **Shutdown** | Open the shutdown confirmation |
 
 ![Navigation drawer showing the application pages and actions](images/user-guide/navigation-menu.png)
 
@@ -460,7 +460,7 @@ To open the **Axis Chart**, **Pulse Chart** or **3D View**, go to **Control**, s
 
 Click on the Help button on any page to show the information panel
 
-![Information panel, about, credits, license, online help and Alpaca reference](images/user-guide/help-info.png)
+<img src="images/user-guide/help-info.png" alt="Information panel, about, credits, license, online help and Alpaca reference" width="548">
 
 1. **About** – provides a short description of the application
 2. **Credits** – lists the primary authors, technologies and libraries used and credits members of the astronomical community who have contributed both directly or indirectly
@@ -477,7 +477,7 @@ Open **Display Preferences** from the navigation menu to change how the applicat
 - **User Interface Zoom:** 75% to 150%.
 - **Display Language** and **Regional Format:** changing either one reloads the page to apply the choice.
 
-![Display preferences showing appearance and regional options](images/user-guide/display-preferences.png)
+<img src="images/user-guide/display-preferences.png" alt="Display preferences showing appearance and regional options" width="545">
 
 ---
 
@@ -507,13 +507,13 @@ The Add Telescope wizard creates a new telescope device. Run it first when you s
 
 The wizard presents identity, geometry, location, connection and review steps. These examples show the identity, location, review and activation screens:
 
-![Add Telescope wizard identity step](images/user-guide/add-telescope-identity.png)
+<img src="images/user-guide/add-telescope-identity.png" alt="Add Telescope wizard identity step" width="552">
 
-![Add Telescope wizard location step](images/user-guide/add-telescope-location.png)
+<img src="images/user-guide/add-telescope-location.png" alt="Add Telescope wizard location step" width="546">
 
-![Add Telescope wizard review step](images/user-guide/add-telescope-review.png)
+<img src="images/user-guide/add-telescope-review.png" alt="Add Telescope wizard review step" width="548">
 
-![Add Telescope wizard activation and hot reload choice](images/user-guide/add-telescope-reload.png)
+<img src="images/user-guide/add-telescope-reload.png" alt="Add Telescope wizard activation and hot reload choice" width="552">
 
 #### Mount limits
 
@@ -551,7 +551,7 @@ Each device tile has four controls:
 | <img src="images/user-guide/icons/status-link.png" width="23" alt="Connected"> <img src="images/user-guide/icons/status-link-off.png" width="23" alt="Not connected"> **Link icon** | Green when the server is connected to the mount, grey when it is not. It refreshes every two seconds. |
 | <img src="images/user-guide/icons/settings.png" width="23" alt="Settings"> **Settings cog** | Opens the device's [Mount Configuration](#72-mount-configuration) page. |
 
-![The device information dialog for a SkyWatcher device](images/user-guide/home-device-info.png)
+<img src="images/user-guide/home-device-info.png" alt="The device information dialog for a SkyWatcher device" width="548">
 
 #### How to shut down
 
@@ -560,7 +560,7 @@ Each device tile has four controls:
 3. Read the confirmation message. If any mounts are connected, it starts by telling you how many ("There is 1 mount connected."). Confirm to continue or cancel to leave the server running.
 4. The server closes any chart or 3D windows, stops, and the browser shows a "stopped" page. Other browser tabs showing the application close or show the same page.
 
-![The shutdown confirmation dialog with one mount connected](images/user-guide/shutdown-confirm.png)
+<img src="images/user-guide/shutdown-confirm.png" alt="The shutdown confirmation dialog with one mount connected" width="414">
 
 To use the server again, start it the way you normally do (see [3.2 Choose how the server will run](#32-choose-how-the-server-will-run)).
 
@@ -715,7 +715,7 @@ Choose your position in the **Park Positions** list and select **Save** before y
 
 ##### Flip Side of Pier dialog
 
-![The Flip Side of Pier dialog](images/user-guide/goto-flip-dialog.png)
+<img src="images/user-guide/goto-flip-dialog.png" alt="The Flip Side of Pier dialog" width="547">
 
 Moves a German equatorial mount to the other side of the pier while pointing at the same part of the sky. The telescope must be within the flip angle limits.
 
@@ -726,7 +726,7 @@ On other mount types, Flip moves the mount to the alternative position: an alt-a
 
 ##### ReSync dialog
 
-![The ReSync dialog with Home selected](images/user-guide/goto-resync-dialog.png)
+<img src="images/user-guide/goto-resync-dialog.png" alt="The ReSync dialog with Home selected" width="547">
 
 ReSync resets the mount's axis positions to a known reference without moving the mount. Use it when the mount lost its position but you know where it is, for example after you moved it by hand.
 
@@ -738,7 +738,7 @@ ReSync does not move the mount. If the mount is not really at that position, the
 
 ##### AutoHome dialog
 
-![The AutoHome dialog for a German equatorial mount, with the sensor position fields visible](images/user-guide/goto-autohome-dialog.png)
+<img src="images/user-guide/goto-autohome-dialog.png" alt="The AutoHome dialog for a German equatorial mount, with the sensor position fields visible" width="545">
 
 AutoHome helps recover when the mount starts in an unknown position, for example after a power loss. It moves each axis in small steps towards its home sensor. Use it only if your mount has home sensors.
 
@@ -788,7 +788,7 @@ Open the settings with the cog <img src="images/user-guide/icons/settings.png" w
 
 ##### HC Settings – Axis Settings
 
-![The HC Settings dialog on the Axis Settings tab](images/user-guide/hc-settings-axis.png)
+<img src="images/user-guide/hc-settings-axis.png" alt="The HC Settings dialog on the Axis Settings tab" width="548">
 
 | Setting | Meaning |
 | --- | --- |
@@ -800,7 +800,7 @@ These four switches apply and are saved straight away; closing the dialog does n
 
 ##### HC Settings – Pulse Guide Rates
 
-![The HC Settings dialog on the Pulse Guide Rates tab showing the table of eight speeds](images/user-guide/hc-settings-pulse.png)
+<img src="images/user-guide/hc-settings-pulse.png" alt="The HC Settings dialog on the Pulse Guide Rates tab showing the table of eight speeds" width="544">
 
 The table has one row for each of the eight speed steps and is used in Pulse mode.
 
