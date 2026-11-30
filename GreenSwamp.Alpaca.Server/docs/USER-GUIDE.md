@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-11-29 18:26**
+**2026-11-30 09:46**
 
 ---
 
@@ -138,7 +138,7 @@
 
 ### Where to start
 
-If you are new to the application, follow this path. Each step points to the part of the guide that covers it.
+If you are new to the application, the [Quick Start](QUICK-START.md) takes you from download to your first slew in about ten minutes. Or follow this path, where each step points to the part of the guide that covers it.
 
 1. Check that your computer and mount are supported: [System Requirements](#2-system-requirements).
 2. Install the server: [Installation](#3-installation).
@@ -1844,4 +1844,4 @@ The Linux systemd unit also sends standard output and errors to the journal. On 
 
 ---
 
-*Green Swamp Alpaca Server — User Guide — 2026-11-29 18:26*
+*Green Swamp Alpaca Server — User Guide — 2026-11-30 09:46*
