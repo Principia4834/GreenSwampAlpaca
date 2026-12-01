@@ -36,12 +36,6 @@ namespace GreenSwamp.Alpaca.Server.Components
         private string? _azSmartError;
         private string? _altSmartError;
         private bool IsParkSelectorDisabled => !IsUiClientConnected || !(_mount?.Settings.CanPark ?? false);
-        private string EffectiveParkPositionName =>
-            (State.ParkPositionNames.Count > 0 && State.ParkPositionNames.Contains(State.ParkSelectedName))
-                ? State.ParkSelectedName!
-                : State.ParkPositionNames.FirstOrDefault(p => string.Equals(p, "Default", StringComparison.OrdinalIgnoreCase))
-                    ?? State.ParkPositionNames.FirstOrDefault()
-                    ?? "—";
         private GoToSettingsViewModel Settings { get; set; } = default!;
 
         protected override void OnInitialized()
@@ -142,7 +136,7 @@ namespace GreenSwamp.Alpaca.Server.Components
             }
         }
 
-        private void OpenSettingsPanel() => Settings.Open(EffectiveParkPositionName, State.VoiceActive);
+        private void OpenSettingsPanel() => Settings.Open(State);
 
         private void CloseSettingsPanelWithoutSave() => Settings.Close();
 

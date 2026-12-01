@@ -374,6 +374,10 @@
   <data name="HandCtl_PulseGuidesTitle" xml:space="preserve"><value>HC Pulse Guides</value></data>
   <data name="Gamepad_Enable" xml:space="preserve"><value>Enable gamepad</value></data>
   <data name="Gamepad_Disable" xml:space="preserve"><value>Disable gamepad</value></data>
+  <data name="Gamepad_Connected" xml:space="preserve"><value>Gamepad connected - click to disable</value></data>
+  <data name="Gamepad_Waiting" xml:space="preserve"><value>Gamepad enabled - press a button on the controller (click to disable)</value></data>
+  <data name="Gamepad_StatusConnected" xml:space="preserve"><value>Gamepad connected</value></data>
+  <data name="Gamepad_StatusWaiting" xml:space="preserve"><value>Gamepad: press a button</value></data>
   <data name="Gamepad_Mapping" xml:space="preserve"><value>Gamepad button mapping</value></data>
   <data name="Gamepad_Button" xml:space="preserve"><value>Button</value></data>
   <data name="Gamepad_Function" xml:space="preserve"><value>Function</value></data>
@@ -876,6 +880,9 @@
   <data name="MCtl_Lha" xml:space="preserve"><value>LHA</value></data>
   <data name="MCtl_Lst" xml:space="preserve"><value>LST</value></data>
   <data name="MCtl_HandController" xml:space="preserve"><value>Hand Controller</value></data>
+  <data name="PopOut_Tooltip" xml:space="preserve"><value>Open in separate window</value></data>
+  <data name="PopOut_Blocked" xml:space="preserve"><value>The window was blocked. Please allow pop-ups for this site.</value></data>
+  <data name="PopOut_SettingsOpenInMain" xml:space="preserve"><value>Settings are open in the main window.</value></data>
   <data name="MCtl_MountInfo" xml:space="preserve"><value>Mount Info</value></data>
   <data name="MCtl_ShutdownTip" xml:space="preserve"><value>Gracefully stops the server process. Use only when all mounts are parked and disconnected.</value></data>
   <data name="MCtl_Connecting" xml:space="preserve"><value>Connecting…</value></data>

@@ -141,7 +141,13 @@ else
                     </MudPaper>
 
                     <MudPaper Elevation="1" Class="pa-3">
-                        <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["MCtl_HandController"]</MudText>
+                        <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                            <MudText Typo="Typo.h5" Class="gs-panel-heading">@Loc["MCtl_HandController"]</MudText>
+                            <MudSpacer />
+                            <PopOutButton Url="@($"/popout/hand/{dn}")"
+                                          WindowKey="@($"gs-popout-hand-{dn}")"
+                                          Width="460" Height="600" />
+                        </MudStack>
                         <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
                     </MudPaper>
 

@@ -66,6 +66,38 @@ window.chartWindowInterop = {
         }, 1000);
     },
 
+    // Closes this (pop-out) window when the window that opened it is closed or gone.
+    closeWithOpener: () => {
+        if (window.__gsOpenerWatch) return;
+        window.__gsOpenerWatch = setInterval(() => {
+            if (!window.opener || window.opener.closed) {
+                clearInterval(window.__gsOpenerWatch);
+                window.close();
+            }
+        }, 1000);
+    },
+
+    // Resizes this (pop-out) window to exactly fit the element with the given id.
+    fitToContent: (id) => {
+        const el = document.getElementById(id);
+        if (!el || window.__gsFitObserver) return;
+        let last = '';
+        const apply = () => {
+            const r = el.getBoundingClientRect();
+            const w = Math.ceil(r.right + r.left);
+            const h = Math.ceil(r.bottom + 4);
+            const key = w + 'x' + h;
+            if (key === last) return;
+            last = key;
+            const dw = window.outerWidth - window.innerWidth;
+            const dh = window.outerHeight - window.innerHeight;
+            window.resizeTo(w + dw, h + dh);
+        };
+        window.__gsFitObserver = new ResizeObserver(apply);
+        window.__gsFitObserver.observe(el);
+        apply();
+    },
+
     // Returns true if the named window is currently open.
     isOpen: (windowKey) => {
         const win = window.gsChartWindows[windowKey];

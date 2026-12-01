@@ -10,7 +10,13 @@
 <fieldset disabled="@(!IsUiClientConnected)" style="border:none;padding:0;margin:0">
     <MudPaper Elevation="0" Class="gs-goto-overlay-host">
         <MudStack Spacing="0" Class="@(Settings.IsOpen ? "gs-goto-content-hidden" : null)">
-            <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["GoTo_PanelTitle"]</MudText>
+            <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+                <MudText Typo="Typo.h5" Class="gs-panel-heading">@Loc["GoTo_PanelTitle"]</MudText>
+                <MudSpacer />
+                <PopOutButton Url="@($"/popout/actions/{DeviceNumber}")"
+                              WindowKey="@($"gs-popout-actions-{DeviceNumber}")"
+                              Width="260" Height="520" />
+            </MudStack>
             <MudStack Spacing="3" Class="mt-1">
                 @* Mount control buttons: Park, Home, Tracking etc *@
                 <MountButtonBar State="@State"

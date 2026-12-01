@@ -8,30 +8,55 @@ namespace GreenSwamp.Alpaca.Server.Components
     {
         private IJSObjectReference? _gamepadModule;
         private IJSObjectReference? _gamepadClient;
-        private bool _gamepadEnabled;
+        private bool _gamepadRunning;
+        private readonly SemaphoreSlim _gamepadLock = new(1, 1);
 
+        // Cache-busting suffix: bump when gamepadController.js changes so browsers do not reuse a stale module
+        private const string GamepadModuleUrl = "./js/gamepadController.js?v=6";
+
+        // Enabling is shared via the view-model, so every window for the device shows the same state
         private async Task ToggleGamepadAsync()
         {
+            Vm.GamepadEnabled = !Vm.GamepadEnabled;
+            await SyncGamepadAsync();
+        }
+
+        // Starts or stops this window's local poller to match the shared state (serialised: renders can overlap)
+        private async Task SyncGamepadAsync()
+        {
+            await _gamepadLock.WaitAsync();
             try
             {
-                if (_gamepadEnabled)
+                var wanted = Vm.GamepadEnabled && IsEnabled && IsActive && _dotNetRef != null;
+                if (wanted == _gamepadRunning) return;
+
+                if (!wanted)
                 {
-                    _gamepadEnabled = false;
+                    _gamepadRunning = false;
                     if (_gamepadClient != null) await _gamepadClient.InvokeVoidAsync("stop");
+                    Vm.SetGamepadSeen(_ownerId, false);
                     return;
                 }
 
-                _gamepadModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "./js/gamepadController.js");
+                _gamepadModule ??= await JS.InvokeAsync<IJSObjectReference>("import", GamepadModuleUrl);
                 _gamepadClient ??= await _gamepadModule.InvokeAsync<IJSObjectReference>("create", _dotNetRef);
                 await _gamepadClient.InvokeVoidAsync("start");
-                _gamepadEnabled = true;
+                _gamepadRunning = true;
             }
             catch (Exception ex)
             {
-                _gamepadEnabled = false;
+                _gamepadRunning = false;
+                Vm.GamepadEnabled = false;
                 Vm.StatusMessage = $"Error: {ex.Message}";
             }
+            finally
+            {
+                _gamepadLock.Release();
+            }
         }
+
+        [JSInvokable]
+        public void OnGamepadStatus(bool connected) => Vm.SetGamepadSeen(_ownerId, connected);
 
         [JSInvokable]
         public async Task GamepadAction(string action)
@@ -68,6 +93,7 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         private async ValueTask DisposeGamepadAsync()
         {
+            Vm.SetGamepadSeen(_ownerId, false);
             try
             {
                 if (_gamepadClient != null)

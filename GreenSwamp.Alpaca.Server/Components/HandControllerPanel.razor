@@ -5,6 +5,7 @@
 @using MudBlazor
 @inject IJSRuntime JS
 @inject GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels Panels
+@inject GreenSwamp.Alpaca.Server.Services.CircuitConnectionWatch ConnectionWatch
 @inject IDialogService DialogService
 @implements IAsyncDisposable
 
@@ -108,11 +109,11 @@
                     <MudToggleItem Value="@HcMode.Pulse" Text="@Loc["HandCtl_Pulse"]" Class="mud-width-full rounded-0" />
             </MudTooltip>
             </MudToggleGroup>
-            <MudTooltip Text="@Loc[_gamepadEnabled ? "Gamepad_Disable" : "Gamepad_Enable"]">
+            <MudTooltip Text="@Loc[!Vm.GamepadEnabled ? "Gamepad_Enable" : Vm.GamepadConnected ? "Gamepad_Connected" : "Gamepad_Waiting"]">
                 <MudIconButton Icon="@Icons.Material.Filled.SportsEsports"
-                               Color="@(_gamepadEnabled ? Color.Success : Color.Default)"
+                               Color="@(!Vm.GamepadEnabled ? Color.Default : Vm.GamepadConnected ? Color.Success : Color.Warning)"
                                Variant="Variant.Outlined" Size="Size.Large"
-                               aria-label="@Loc[_gamepadEnabled ? "Gamepad_Disable" : "Gamepad_Enable"]"
+                               aria-label="@Loc[Vm.GamepadEnabled ? "Gamepad_Disable" : "Gamepad_Enable"]"
                                Disabled="@(!IsEnabled || !IsActive)" OnClick="ToggleGamepadAsync" />
             </MudTooltip>
             <MudTooltip Placement="Placement.Right" Arrow="true">

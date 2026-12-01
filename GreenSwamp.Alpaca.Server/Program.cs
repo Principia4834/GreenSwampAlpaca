@@ -367,6 +367,11 @@ namespace GreenSwamp.Alpaca.Server
             // Shared per-device panel view-models (MVVM): one authoritative instance per device and panel
             builder.Services.AddSingleton<GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels>();
 
+            // Per-circuit connection watch so pop-out/in-page views release held motion when their browser drops
+            builder.Services.AddScoped<GreenSwamp.Alpaca.Server.Services.CircuitConnectionWatch>();
+            builder.Services.AddScoped<Microsoft.AspNetCore.Components.Server.Circuits.CircuitHandler>(
+                sp => sp.GetRequiredService<GreenSwamp.Alpaca.Server.Services.CircuitConnectionWatch>());
+
             // Add Text To Speech browser service
             builder.Services.AddScoped<GreenSwamp.Alpaca.Server.Services.BrowserTtsService>();
             builder.Services.AddScoped<GreenSwamp.Alpaca.Server.Services.BrowserCultureService>();
@@ -808,6 +813,8 @@ namespace GreenSwamp.Alpaca.Server
             Lifetime.ApplicationStopping.Register(() =>
             {
                 Logger.LogInformation($"{ServerName} Stopping");
+                try { app.Services.GetRequiredService<GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels>().ReleaseAllHeldMotion(); }
+                catch (Exception ex) { Logger.LogWarning(ex, "Failed to release hand controller motion at shutdown."); }
                 _trayIcon?.Dispose();
                 _trayIconImage?.Dispose();
             });

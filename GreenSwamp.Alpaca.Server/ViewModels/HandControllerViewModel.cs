@@ -41,7 +41,8 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
 
         private readonly IVersionedSettingsService _settingsService;
         private readonly object _sync = new();
-        private readonly HashSet<string> _heldDirections = new();
+        // direction -> views currently holding it; a direction is only stopped when the last holder lets go
+        private readonly Dictionary<string, HashSet<string>> _held = new();
 
         public HandControllerViewModel(int deviceNumber, IVersionedSettingsService settingsService)
         {
@@ -58,6 +59,33 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
         [ObservableProperty] private bool _disableKeysOnGoTo;
         [ObservableProperty] private string? _activeOneClickDir;
         [ObservableProperty] private string _statusMessage = string.Empty;
+
+        // Shared by every window showing this device; the focused window supplies the input
+        [ObservableProperty] private bool _gamepadEnabled;
+        [ObservableProperty] private bool _gamepadConnected;
+
+        // Windows that currently see a pad; connected means any window sees one, so a new window
+        // that has not received pad data yet cannot flip the shared status
+        private readonly HashSet<string> _padSeenBy = new();
+
+        public void SetGamepadSeen(string ownerId, bool seen)
+        {
+            lock (_padSeenBy)
+            {
+                if (seen) _padSeenBy.Add(ownerId); else _padSeenBy.Remove(ownerId);
+                GamepadConnected = _padSeenBy.Count > 0;
+            }
+        }
+
+        partial void OnGamepadEnabledChanged(bool value)
+        {
+            if (value) return;
+            lock (_padSeenBy)
+            {
+                _padSeenBy.Clear();
+                GamepadConnected = false;
+            }
+        }
 
         private MountInstance? Mount => MountRegistry.GetInstance(DeviceNumber);
 
@@ -78,7 +106,7 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
 
         // ---- Motion commands -------------------------------------------------
 
-        public void PressDirection(string direction)
+        public void PressDirection(string direction, string ownerId = "")
         {
             var mount = Mount;
             if (mount == null || !DirectionMap.TryGetValue(direction, out var slewDir)) return;
@@ -109,7 +137,9 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
                     else
                     {
                         mount.HcMoves(speed, slewDir);
-                        _heldDirections.Add(direction);
+                        if (!_held.TryGetValue(direction, out var owners))
+                            _held[direction] = owners = new HashSet<string>();
+                        owners.Add(ownerId);
                         StatusMessage = $"Moving {direction} at speed {Speed}";
                     }
                 }
@@ -120,7 +150,7 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
             }
         }
 
-        public void ReleaseDirection(string direction)
+        public void ReleaseDirection(string direction, string ownerId = "")
         {
             var mount = Mount;
             if (mount == null || OneClickStart) return;
@@ -129,7 +159,13 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
             {
                 try
                 {
-                    _heldDirections.Remove(direction);
+                    if (_held.TryGetValue(direction, out var owners))
+                    {
+                        owners.Remove(ownerId);
+                        if (owners.Count > 0) return;
+                        _held.Remove(direction);
+                    }
+
                     StopDirection(mount, direction);
                     StatusMessage = "Stopped";
                 }
@@ -150,7 +186,7 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
                 try
                 {
                     mount.AbortSlew(speak: false);
-                    _heldDirections.Clear();
+                    _held.Clear();
                     ActiveOneClickDir = null;
                     StatusMessage = "Emergency stop";
                 }
@@ -161,24 +197,46 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
             }
         }
 
-        /// <summary>Stops every press-and-hold direction still held (e.g. the owning view went away).</summary>
-        public void ReleaseHeld()
+        /// <summary>Stops the press-and-hold directions held by one view (it went away or lost its connection).</summary>
+        public void ReleaseHeld(string ownerId)
         {
             var mount = Mount;
             lock (_sync)
             {
-                if (_heldDirections.Count == 0) return;
-                var held = _heldDirections.ToArray();
-                _heldDirections.Clear();
-                if (mount == null) return;
-
-                foreach (var direction in held)
+                var released = new List<string>();
+                foreach (var (direction, owners) in _held)
                 {
-                    try { StopDirection(mount, direction); }
-                    catch (Exception ex) { StatusMessage = $"Error: {ex.Message}"; }
+                    if (owners.Remove(ownerId) && owners.Count == 0)
+                        released.Add(direction);
                 }
-                StatusMessage = "Stopped";
+
+                StopDirections(mount, released);
             }
+        }
+
+        /// <summary>Stops every press-and-hold direction regardless of owner (shutdown).</summary>
+        public void ReleaseAllHeld()
+        {
+            var mount = Mount;
+            lock (_sync)
+            {
+                StopDirections(mount, _held.Keys.ToList());
+            }
+        }
+
+        private void StopDirections(MountInstance? mount, List<string> directions)
+        {
+            foreach (var direction in directions)
+                _held.Remove(direction);
+
+            if (mount == null || directions.Count == 0) return;
+
+            foreach (var direction in directions)
+            {
+                try { StopDirection(mount, direction); }
+                catch (Exception ex) { StatusMessage = $"Error: {ex.Message}"; }
+            }
+            StatusMessage = "Stopped";
         }
 
         // ---- Option commands (persist to mount settings and settings file) ------

@@ -8,7 +8,7 @@
     const actions = [[1, 'stop'], [4, 'slower'], [5, 'faster'], [0, 'tracking'], [2, 'home'], [3, 'park']];
 
     function call(method, ...args) {
-        dotNet.invokeMethodAsync(method, ...args).catch(error => console.error('Gamepad call failed', error));
+        dotNet.invokeMethodAsync(method, ...args).catch(error => console.error('Gamepad call failed', method, error));
     }
 
     function direction(buttons) {
@@ -24,9 +24,25 @@
         previousDirection = null;
     }
 
+    let reported = null;
+    function report(connected) {
+        if (reported === connected) return;
+        reported = connected;
+        call('OnGamepadStatus', connected);
+    }
+
     function poll() {
         if (!running) return;
-        const pad = Array.from(navigator.getGamepads()).find(p => p && p.connected && p.mapping === 'standard');
+        try { pollOnce(); } catch (e) { console.error('Gamepad poll failed', e); }
+        frame = requestAnimationFrame(poll);
+    }
+
+    function pollOnce() {
+        const seen = Array.from(navigator.getGamepads()).find(p => p && p.connected && p.mapping === 'standard');
+        // Only a focused window may report "no pad"; an unfocused one is simply not given data by the browser
+        if (seen || document.hasFocus()) report(!!seen);
+        // Only the focused window acts on input, so two open windows never apply one press twice
+        const pad = document.hasFocus() ? seen : null;
         if (!pad) {
             if (hadPad) safetyStop();
             hadPad = false;
@@ -47,12 +63,12 @@
             }
             previousButtons = pad.buttons.map(b => b.pressed);
         }
-        frame = requestAnimationFrame(poll);
     }
 
     function start() {
         if (!navigator.getGamepads) throw new Error('Gamepad API unavailable');
         stop();
+        reported = null;
         running = true;
         frame = requestAnimationFrame(poll);
     }

@@ -1,0 +1,49 @@
+﻿@page "/popout/actions/{DeviceNumber:int}"
+@layout ChartWindowLayout
+@using GreenSwamp.Alpaca.Server.Components.ButtonBar
+@using GreenSwamp.Alpaca.Server.Pages.Charts
+@using GreenSwamp.Alpaca.Server.ViewModels
+@inject DevicePanelViewModels Panels
+@inject GreenSwamp.Alpaca.Server.Services.TelescopeStateService StateService
+@implements IDisposable
+
+<PageTitle>@Loc["GoTo_PanelTitle"] @DeviceNumber</PageTitle>
+
+<PopOutShell DeviceNumber="@DeviceNumber">
+    <MudText Typo="Typo.h6" Class="gs-panel-heading mb-2">@Loc["GoTo_PanelTitle"]</MudText>
+    <MountButtonBar State="@context.State"
+                    DeviceNumber="@DeviceNumber"
+                    IsConnected="@context.IsConnected"
+                    Vertical="true"
+                    ShowPrimaryButtons="true"
+                    ShowStopButton="false"
+                    OnSettingsClick="OpenSettings" />
+    @if (_settings.IsOpen)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mt-2">@Loc["PopOut_SettingsOpenInMain"]</MudAlert>
+    }
+</PopOutShell>
+
+@code {
+    [Parameter] public int DeviceNumber { get; set; }
+
+    private GoToSettingsViewModel _settings = default!;
+
+    protected override void OnInitialized()
+    {
+        _settings = Panels.GoToSettings(DeviceNumber);
+        _settings.PropertyChanged += OnSettingsChanged;
+    }
+
+    // The settings session is the shared one shown in the main window's GoTo panel,
+    // so only one settings panel can ever be open.
+    private void OpenSettings()
+    {
+        _settings.Open(StateService.GetCurrentState(DeviceNumber));
+    }
+
+    private void OnSettingsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e) =>
+        _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => _settings.PropertyChanged -= OnSettingsChanged;
+}

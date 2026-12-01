@@ -27,7 +27,7 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
         public void ReleaseAllHeldMotion()
         {
             foreach (var vm in _handControllers.Values)
-                vm.ReleaseHeld();
+                vm.ReleaseAllHeld();
         }
     }
 }

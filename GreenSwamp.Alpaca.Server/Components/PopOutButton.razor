@@ -1,0 +1,47 @@
+﻿@implements IDisposable
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<MudTooltip Text="@Loc["PopOut_Tooltip"]" Placement="Placement.Left" Arrow="true">
+    <MudIconButton Icon="@PopOutIcon"
+                   Size="Size.Small"
+                   Color="Color.Default"
+                   aria-label="@Loc["PopOut_Tooltip"]"
+                   OnClick="OpenAsync" />
+</MudTooltip>
+
+@code {
+    /// <summary>Route of the pop-out page, e.g. "/popout/hand/0".</summary>
+    [Parameter, EditorRequired] public string Url { get; set; } = string.Empty;
+
+    /// <summary>Unique window name so a second click focuses the existing window.</summary>
+    [Parameter, EditorRequired] public string WindowKey { get; set; } = string.Empty;
+
+    [Parameter] public int Width { get; set; } = 420;
+    [Parameter] public int Height { get; set; } = 520;
+
+    private DotNetObjectReference<PopOutButton>? _dotNetRef;
+
+    // Square with an up-right arrow (24x24 native coordinates)
+    private const string PopOutIcon =
+        "<path d=\"M0 0h24v24H0z\" fill=\"none\"/>" +
+        "<path d=\"M14 4h6v6M20 4l-9 9M18 14v6H4V6h6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>";
+
+    private async Task OpenAsync()
+    {
+        _dotNetRef ??= DotNetObjectReference.Create(this);
+        await JS.InvokeVoidAsync("chartWindowInterop.open", _dotNetRef, Url, WindowKey, Width, Height);
+    }
+
+    [JSInvokable]
+    public void OnPopupBlocked(string url) =>
+        _ = InvokeAsync(() => Snackbar.Add(Loc["PopOut_Blocked"], Severity.Warning));
+
+    [JSInvokable]
+    public void OnChartWindowClosed(string windowKey)
+    {
+        // Pop-out closed externally - nothing to update; state lives in the shared view-models.
+    }
+
+    public void Dispose() => _dotNetRef?.Dispose();
+}

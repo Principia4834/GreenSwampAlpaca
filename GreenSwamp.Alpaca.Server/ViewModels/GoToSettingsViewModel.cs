@@ -1,5 +1,6 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using GreenSwamp.Alpaca.MountControl;
+using GreenSwamp.Alpaca.Server.Models;
 using MountInstance = GreenSwamp.Alpaca.MountControl.Mount;
 
 namespace GreenSwamp.Alpaca.Server.ViewModels
@@ -59,6 +60,18 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
         partial void OnWorkingTrackingLimitAfterFlipAngleChanged(double value) => UpdateDirty();
         partial void OnWorkingHorizonTrackingLimitChanged(double value) => UpdateDirty();
         partial void OnWorkingHorizonGoToLimitChanged(double value) => UpdateDirty();
+
+        /// <summary>Starts an edit session from the current mount settings and the live telescope state.</summary>
+        public void Open(TelescopeStateModel state)
+        {
+            var names = state.ParkPositionNames;
+            var parkName = (names.Count > 0 && names.Contains(state.ParkSelectedName))
+                ? state.ParkSelectedName!
+                : names.FirstOrDefault(p => string.Equals(p, "Default", StringComparison.OrdinalIgnoreCase))
+                    ?? names.FirstOrDefault()
+                    ?? "—";
+            Open(parkName, state.VoiceActive);
+        }
 
         /// <summary>Starts an edit session from the current mount settings. No-op if one is already open.</summary>
         public void Open(string effectiveParkPositionName, bool voiceActive)

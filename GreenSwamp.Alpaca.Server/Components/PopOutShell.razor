@@ -1,0 +1,75 @@
+﻿@using GreenSwamp.Alpaca.MountControl
+@implements IDisposable
+@inject TelescopeStateService StateService
+@inject ActiveDeviceViewRegistry ActiveViews
+@inject IJSRuntime JS
+
+@if (MountRegistry.GetInstance(DeviceNumber) is null)
+{
+    <MudAlert Severity="Severity.Warning" Class="ma-2">@Loc["Common_MountNotFound", DeviceNumber]</MudAlert>
+}
+else
+{
+    <div id="gs-popout-content" class="pa-2" style="width:max-content">
+        @ChildContent?.Invoke(new PopOutContext(StateService.GetCurrentState(DeviceNumber), IsUiClientConnected))
+    </div>
+}
+
+@code {
+    public sealed record PopOutContext(TelescopeStateModel State, bool IsConnected);
+
+    [Parameter, EditorRequired] public int DeviceNumber { get; set; }
+    [Parameter] public RenderFragment<PopOutContext>? ChildContent { get; set; }
+
+    private readonly string _viewSessionId = Guid.NewGuid().ToString("N");
+    private PeriodicTimer? _heartbeat;
+    private CancellationTokenSource? _hbCts;
+
+    private bool IsUiClientConnected =>
+        MountRegistry.GetInstance(DeviceNumber)?.IsClientConnected(GreenSwamp.Alpaca.MountControl.Mount.UiInternalClientId) ?? false;
+
+    protected override void OnInitialized()
+    {
+        StateService.StateChanged += OnStateChanged;
+        ActiveViews.Touch(_viewSessionId, DeviceNumber);
+
+        // Keep the device's state loop alive while this window is open
+        _hbCts = new CancellationTokenSource();
+        _heartbeat = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        var token = _hbCts.Token;
+        var timer = _heartbeat;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                    ActiveViews.Touch(_viewSessionId, DeviceNumber);
+            }
+            catch (OperationCanceledException) { }
+        }, token);
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Pop-outs close when the main window that opened them closes
+        if (firstRender)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("chartWindowInterop.closeWithOpener");
+                await JS.InvokeVoidAsync("chartWindowInterop.fitToContent", "gs-popout-content");
+            }
+            catch { /* circuit may already be closing */ }
+        }
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e) => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        StateService.StateChanged -= OnStateChanged;
+        _hbCts?.Cancel();
+        _heartbeat?.Dispose();
+        ActiveViews.Remove(_viewSessionId);
+    }
+}

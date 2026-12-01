@@ -23,12 +23,18 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         private HandControllerViewModel Vm { get; set; } = default!;
 
+        // Identifies this view as the holder of press-and-hold motion in the shared view-model
+        private readonly string _ownerId = Guid.NewGuid().ToString("N");
+
         protected override void OnInitialized()
         {
             Vm = Panels.HandController(DeviceNumber);
             Vm.LoadFromSettings();
             Vm.PropertyChanged += OnVmPropertyChanged;
+            ConnectionWatch.Lost += OnConnectionLost;
         }
+
+        private void OnConnectionLost() => Vm.ReleaseHeld(_ownerId);
 
         private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e) =>
             _ = InvokeAsync(StateHasChanged);
@@ -50,20 +56,22 @@ namespace GreenSwamp.Alpaca.Server.Components
                     Vm.StatusMessage = $"Failed to initialize controller: {ex.Message}";
                 }
             }
+
+            if (_dotNetRef != null) await SyncGamepadAsync();
         }
 
         [JSInvokable]
         public void OnButtonDown(string direction)
         {
             if (!IsEnabled) return;
-            Vm.PressDirection(direction);
+            Vm.PressDirection(direction, _ownerId);
         }
 
         [JSInvokable]
         public void OnButtonUp(string direction)
         {
             if (!IsEnabled) return;
-            Vm.ReleaseDirection(direction);
+            Vm.ReleaseDirection(direction, _ownerId);
         }
 
         [JSInvokable]
@@ -91,9 +99,10 @@ namespace GreenSwamp.Alpaca.Server.Components
         public async ValueTask DisposeAsync()
         {
             Vm.PropertyChanged -= OnVmPropertyChanged;
+            ConnectionWatch.Lost -= OnConnectionLost;
 
             // A held direction must not outlive the view that issued it
-            Vm.ReleaseHeld();
+            Vm.ReleaseHeld(_ownerId);
 
             await DisposeGamepadAsync();
             if (_jsModule != null)

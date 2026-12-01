@@ -1,0 +1,14 @@
+﻿@page "/popout/hand/{DeviceNumber:int}"
+@layout ChartWindowLayout
+@using GreenSwamp.Alpaca.Server.Pages.Charts
+
+<PageTitle>@Loc["MCtl_HandController"] @DeviceNumber</PageTitle>
+
+<PopOutShell DeviceNumber="@DeviceNumber">
+    <MudText Typo="Typo.h6" Class="gs-panel-heading mb-2">@Loc["MCtl_HandController"]</MudText>
+    <HandControllerPanel DeviceNumber="@DeviceNumber" IsEnabled="@context.IsConnected" IsActive="true" />
+</PopOutShell>
+
+@code {
+    [Parameter] public int DeviceNumber { get; set; }
+}
