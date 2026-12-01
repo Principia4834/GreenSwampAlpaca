@@ -1,4 +1,5 @@
 ﻿using ASCOM.Alpaca;
+using GreenSwamp.Alpaca.MountControl;
 using Microsoft.JSInterop;
 
 namespace GreenSwamp.Alpaca.Server.Components
@@ -28,22 +29,21 @@ namespace GreenSwamp.Alpaca.Server.Components
             catch (Exception ex)
             {
                 _gamepadEnabled = false;
-                _statusMessage = $"Error: {ex.Message}";
+                Vm.StatusMessage = $"Error: {ex.Message}";
             }
         }
 
         [JSInvokable]
         public async Task GamepadAction(string action)
         {
-            if (!IsEnabled || _mount == null) return;
+            var mount = MountRegistry.GetInstance(DeviceNumber);
+            if (!IsEnabled || mount == null) return;
 
             try
             {
                 if (action is "slower" or "faster")
                 {
-                    _speed = Math.Clamp(_speed + (action == "faster" ? 1 : -1), 1, 8);
-                    await OnSpeedChanged();
-                    StateHasChanged();
+                    await Vm.SetSpeedAsync(Vm.Speed + (action == "faster" ? 1 : -1));
                     return;
                 }
 
@@ -54,7 +54,7 @@ namespace GreenSwamp.Alpaca.Server.Components
                     {
                         case "home": telescope.FindHome(); break;
                         case "park":
-                            if (_mount.AtPark) telescope.Unpark(); else telescope.Park();
+                            if (mount.AtPark) telescope.Unpark(); else telescope.Park();
                             break;
                         case "tracking": telescope.Tracking = !telescope.Tracking; break;
                     }
@@ -62,8 +62,7 @@ namespace GreenSwamp.Alpaca.Server.Components
             }
             catch (Exception ex)
             {
-                _statusMessage = $"Error: {ex.Message}";
-                StateHasChanged();
+                Vm.StatusMessage = $"Error: {ex.Message}";
             }
         }
 

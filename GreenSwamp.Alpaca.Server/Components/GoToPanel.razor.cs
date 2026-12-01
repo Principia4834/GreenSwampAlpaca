@@ -1,4 +1,6 @@
 ﻿using ASCOM;
+using System.ComponentModel;
+using GreenSwamp.Alpaca.Server.ViewModels;
 using GreenSwamp.Alpaca.MountControl;
 using GreenSwamp.Alpaca.Principles;
 using GreenSwamp.Alpaca.Server.Components.Dialogs;
@@ -19,9 +21,8 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         private GreenSwamp.Alpaca.MountControl.Mount? _mount;
         private bool _isMountRunning;
-        private double _horizonLimit;
-        private int _altDMin;
-        private bool _canSync;
+        private double _horizonLimit => _mount?.Settings.HorizonLimit ?? 0.0;
+        private bool _canSync => _mount?.Settings.CanSync ?? false;
 
         private CoordMode _coordMode = CoordMode.RaDec;
 
@@ -34,23 +35,6 @@ namespace GreenSwamp.Alpaca.Server.Components
         private string? _decSmartError;
         private string? _azSmartError;
         private string? _altSmartError;
-        private bool _isSettingsPanelOpen;
-        private bool _isSettingsDirty;
-        private bool _showTrackingLimitSettings;
-        private bool _showHorizonLimitSettings;
-        private string _initialParkPositionName = "—";
-        private bool _initialVoiceActive;
-        private LimitAction _initialHorizonTrackingAction;
-        private LimitAction _initialMeridianTrackingAction;
-        private double _initialFlipAngle;
-        private double _initialTrackingLimitAfterFlipAngle;
-        private double _initialHorizonTrackingLimit;
-        private double _initialHorizonGoToLimit;
-        private string _workingParkPositionName = "—";
-        private double _workingFlipAngle;
-        private double _workingTrackingLimitAfterFlipAngle;
-        private double _workingHorizonTrackingLimit;
-        private double _workingHorizonGoToLimit;
         private bool IsParkSelectorDisabled => !IsUiClientConnected || !(_mount?.Settings.CanPark ?? false);
         private string EffectiveParkPositionName =>
             (State.ParkPositionNames.Count > 0 && State.ParkPositionNames.Contains(State.ParkSelectedName))
@@ -58,22 +42,20 @@ namespace GreenSwamp.Alpaca.Server.Components
                 : State.ParkPositionNames.FirstOrDefault(p => string.Equals(p, "Default", StringComparison.OrdinalIgnoreCase))
                     ?? State.ParkPositionNames.FirstOrDefault()
                     ?? "—";
-        private LimitAction _workingMeridianTrackingAction;
-        private LimitAction _workingHorizonTrackingAction;
-        private bool _workingSyncLimitOn;
-
-        private bool _workingVoiceActive;
+        private GoToSettingsViewModel Settings { get; set; } = default!;
 
         protected override void OnInitialized()
         {
             _mount = MountRegistry.GetInstance(DeviceNumber);
             _isMountRunning = _mount?.IsMountRunning ?? false;
-            _horizonLimit = _mount?.Settings.HorizonLimit ?? 0.0;
-            _altDMin = (int)Math.Floor(_horizonLimit);
-            _canSync = _mount?.Settings.CanSync ?? false;
-            _initialHorizonTrackingAction = _mount?.Settings.HorizonTrackingAction ?? LimitAction.None;
-            _initialMeridianTrackingAction = _mount?.Settings.MeridianTrackingAction ?? LimitAction.None;
+            Settings = Panels.GoToSettings(DeviceNumber);
+            Settings.PropertyChanged += OnSettingsPropertyChanged;
         }
+
+        private void OnSettingsPropertyChanged(object? sender, PropertyChangedEventArgs e) =>
+            _ = InvokeAsync(StateHasChanged);
+
+        public void Dispose() => Settings.PropertyChanged -= OnSettingsPropertyChanged;
 
         private async Task OnGoTo()
         {
@@ -160,131 +142,31 @@ namespace GreenSwamp.Alpaca.Server.Components
             }
         }
 
-        private void OpenSettingsPanel()
-        {
-            _initialParkPositionName = EffectiveParkPositionName;
-            _initialVoiceActive = State.VoiceActive;
-            _initialHorizonTrackingAction = _mount.Settings?.HorizonTrackingAction ?? LimitAction.None;
-            _initialMeridianTrackingAction = _mount.Settings?.MeridianTrackingAction ?? LimitAction.None;
-            _initialFlipAngle = _mount.Settings?.HourAngleLimit ?? 0;
-            _initialTrackingLimitAfterFlipAngle = _mount.Settings?.AxisTrackingLimit ?? 0;
-            _initialHorizonTrackingLimit = _mount.Settings?.AxisHzTrackingLimit ?? 0;
-            _initialHorizonGoToLimit = _mount.Settings?.HorizonLimit ?? 0;
+        private void OpenSettingsPanel() => Settings.Open(EffectiveParkPositionName, State.VoiceActive);
 
-            _workingParkPositionName = _initialParkPositionName;
-            _workingVoiceActive = _initialVoiceActive;
-            _workingMeridianTrackingAction = _initialMeridianTrackingAction;
-            _workingHorizonTrackingAction = _initialHorizonTrackingAction;
-            _workingFlipAngle = _initialFlipAngle;
-            _workingTrackingLimitAfterFlipAngle = _initialTrackingLimitAfterFlipAngle;
-            _workingHorizonTrackingLimit = _initialHorizonTrackingLimit;
-            _workingHorizonGoToLimit = _initialHorizonGoToLimit;
-            _workingSyncLimitOn = _mount.Settings?.SyncLimitOn ?? false;
-            _showTrackingLimitSettings = false;
-            _showHorizonLimitSettings = false;
+        private void CloseSettingsPanelWithoutSave() => Settings.Close();
 
-            _isSettingsDirty = false;
-            _isSettingsPanelOpen = true;
-        }
-
-        private void CloseSettingsPanelWithoutSave()
-        {
-            _isSettingsPanelOpen = false;
-        }
-
-        private void CancelSettingsChanges()
-        {
-            _workingParkPositionName = _initialParkPositionName;
-            _workingVoiceActive = _initialVoiceActive;
-            _workingMeridianTrackingAction = _initialMeridianTrackingAction;
-            _workingHorizonTrackingAction = _initialHorizonTrackingAction;
-            _workingFlipAngle = _initialFlipAngle;
-            _workingTrackingLimitAfterFlipAngle = _initialTrackingLimitAfterFlipAngle;
-            _workingHorizonTrackingLimit = _initialHorizonTrackingLimit;
-            _workingHorizonGoToLimit = _initialHorizonGoToLimit;
-            _showTrackingLimitSettings = false;
-            _showHorizonLimitSettings = false;
-            _isSettingsDirty = false;
-            _isSettingsPanelOpen = false;
-        }
+        private void CancelSettingsChanges() => Settings.Cancel();
 
         private Task SaveSettingsChangesAsync()
         {
-            if (_mount == null)
+            var parkName = Settings.WorkingParkPositionName;
+            switch (Settings.Save())
             {
-                Snackbar.Add(Loc["Common_MountNotFound", DeviceNumber], Severity.Error);
-                return Task.CompletedTask;
+                case GoToSettingsSaveResult.MountNotFound:
+                    Snackbar.Add(Loc["Common_MountNotFound", DeviceNumber], Severity.Error);
+                    break;
+                case GoToSettingsSaveResult.ParkPositionNotFound:
+                    Snackbar.Add(Loc["GoTo_ParkNotFound", parkName], Severity.Warning);
+                    break;
+                default:
+                    Snackbar.Add(Loc["GoTo_SettingsSaved"], Severity.Success);
+                    break;
             }
-
-            if (!string.Equals(_workingParkPositionName, _initialParkPositionName, StringComparison.Ordinal))
-            {
-                var selectedPosition = _mount.Settings.ParkPositions?.Find(p => p.Name == _workingParkPositionName);
-                if (selectedPosition == null)
-                {
-                    Snackbar.Add(Loc["GoTo_ParkNotFound", _workingParkPositionName], Severity.Warning);
-                    return Task.CompletedTask;
-                }
-
-                _mount.ParkSelected = selectedPosition;
-            }
-
-            if (_workingVoiceActive != _initialVoiceActive)
-            {
-                _mount.Settings.VoiceActive = _workingVoiceActive;
-            }
-
-            if (_workingMeridianTrackingAction != _initialMeridianTrackingAction)
-            {
-                _mount.Settings.MeridianTrackingAction = _workingMeridianTrackingAction;
-            }
-
-            if (_workingHorizonTrackingAction != _initialHorizonTrackingAction)
-            {
-                _mount.Settings.HorizonTrackingAction = _workingHorizonTrackingAction;
-            }
-
-            if (!NearlyEqual(_workingFlipAngle, _initialFlipAngle))
-            {
-                _mount.Settings.HourAngleLimit = _workingFlipAngle;
-            }
-
-            if (!NearlyEqual(_workingTrackingLimitAfterFlipAngle, _initialTrackingLimitAfterFlipAngle))
-            {
-                _mount.Settings.AxisTrackingLimit = _workingTrackingLimitAfterFlipAngle;
-            }
-
-            if (!NearlyEqual(_workingHorizonTrackingLimit, _initialHorizonTrackingLimit))
-            {
-                _mount.Settings.AxisHzTrackingLimit = _workingHorizonTrackingLimit;
-            }
-
-            if (!NearlyEqual(_workingHorizonGoToLimit, _initialHorizonGoToLimit))
-            {
-                _mount.Settings.HorizonLimit = _workingHorizonGoToLimit;
-                _horizonLimit = _workingHorizonGoToLimit;
-            }
-
-            _initialParkPositionName = _workingParkPositionName;
-            _initialVoiceActive = _workingVoiceActive;
-            _initialMeridianTrackingAction = _workingMeridianTrackingAction;
-            _initialHorizonTrackingAction = _workingHorizonTrackingAction;
-            _initialFlipAngle = _workingFlipAngle;
-            _initialTrackingLimitAfterFlipAngle = _workingTrackingLimitAfterFlipAngle;
-            _initialHorizonTrackingLimit = _workingHorizonTrackingLimit;
-            _initialHorizonGoToLimit = _workingHorizonGoToLimit;
-            _showTrackingLimitSettings = false;
-            _showHorizonLimitSettings = false;
-            _isSettingsDirty = false;
-            _isSettingsPanelOpen = false;
-            Snackbar.Add(Loc["GoTo_SettingsSaved"], Severity.Success);
             return Task.CompletedTask;
         }
 
-        private void OnParkPositionDraftSelected(string positionName)
-        {
-            _workingParkPositionName = positionName;
-            UpdateSettingsDirtyState();
-        }
+        private void OnParkPositionDraftSelected(string positionName) => Settings.WorkingParkPositionName = positionName;
 
         private async Task OpenManageParkPositionsDialogFromPanelAsync()
         {
@@ -304,86 +186,67 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         private Task UpdateVoiceActive(bool value)
         {
-            _workingVoiceActive = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingVoiceActive = value;
             return Task.CompletedTask;
         }
 
         private Task ToggleTrackingLimitSettings()
         {
-            _showTrackingLimitSettings = !_showTrackingLimitSettings;
+            Settings.ToggleTrackingLimitSettings();
             return Task.CompletedTask;
         }
 
         private Task ToggleHorizonLimitSettings()
         {
-            _showHorizonLimitSettings = !_showHorizonLimitSettings;
+            Settings.ToggleHorizonLimitSettings();
             return Task.CompletedTask;
         }
 
         private Task UpdateMeridianLimitAction(LimitAction value)
         {
-            _workingMeridianTrackingAction = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingMeridianTrackingAction = value;
             return Task.CompletedTask;
         }
 
         private Task UpdateHorizonLimitAction(LimitAction value)
         {
-            _workingHorizonTrackingAction = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingHorizonTrackingAction = value;
             return Task.CompletedTask;
         }
 
         private Task OnFlipAngleChanged(double value)
         {
-            _workingFlipAngle = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingFlipAngle = value;
             return Task.CompletedTask;
         }
 
         private Task OnTrackingLimitAfterFlipAngleChanged(double value)
         {
-            _workingTrackingLimitAfterFlipAngle = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingTrackingLimitAfterFlipAngle = value;
             return Task.CompletedTask;
         }
 
         private Task OnHorizonTrackingLimitChanged(double value)
         {
-            _workingHorizonTrackingLimit = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingHorizonTrackingLimit = value;
             return Task.CompletedTask;
         }
 
         private Task OnHorizonGoToLimitChanged(double value)
         {
-            _workingHorizonGoToLimit = value;
-            UpdateSettingsDirtyState();
+            Settings.WorkingHorizonGoToLimit = value;
             return Task.CompletedTask;
         }
 
         private Task OnSettingsPrimaryActionClicked()
         {
-            if (_isSettingsDirty)
+            if (Settings.IsDirty)
             {
                 return SaveSettingsChangesAsync();
             }
 
             CloseSettingsPanelWithoutSave();
             return Task.CompletedTask;
-        }
-
-        private void UpdateSettingsDirtyState()
-        {
-            _isSettingsDirty = !string.Equals(_workingParkPositionName, _initialParkPositionName, StringComparison.Ordinal)
-                || _workingVoiceActive != _initialVoiceActive
-                || _initialHorizonTrackingAction != _workingHorizonTrackingAction
-                || _initialMeridianTrackingAction != _workingMeridianTrackingAction
-                || !NearlyEqual(_workingFlipAngle, _initialFlipAngle)
-                || !NearlyEqual(_workingTrackingLimitAfterFlipAngle, _initialTrackingLimitAfterFlipAngle)
-                || !NearlyEqual(_workingHorizonTrackingLimit, _initialHorizonTrackingLimit)
-                || !NearlyEqual(_workingHorizonGoToLimit, _initialHorizonGoToLimit);
         }
 
         /// <summary>

@@ -141,12 +141,12 @@ else
                     </MudPaper>
 
                     <MudPaper Elevation="1" Class="pa-3">
-                        <MudText Typo="Typo.overline" Class="gs-panel-heading mb-2">@Loc["MCtl_HandController"]</MudText>
+                        <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["MCtl_HandController"]</MudText>
                         <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
                     </MudPaper>
 
                     <MudPaper Elevation="1" Class="pa-3">
-                        <MudText Typo="Typo.overline" Class="gs-panel-heading mb-2">@Loc["MCtl_MountInfo"]</MudText>
+                        <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["MCtl_MountInfo"]</MudText>
                         <MountInfo State="@s"
                                    DeviceNumber="@dn"
                                    IsConnected="@isUiClientConnected"

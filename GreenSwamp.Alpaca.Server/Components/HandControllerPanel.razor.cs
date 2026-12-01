@@ -1,12 +1,16 @@
-﻿using GreenSwamp.Alpaca.MountControl;
+﻿using System.ComponentModel;
+using GreenSwamp.Alpaca.MountControl;
 using GreenSwamp.Alpaca.Server.Components.Dialogs;
-using GreenSwamp.Alpaca.Settings.Services;
+using GreenSwamp.Alpaca.Server.ViewModels;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 using MudBlazor;
 
 namespace GreenSwamp.Alpaca.Server.Components
 {
+    /// <summary>
+    /// Thin view over <see cref="HandControllerViewModel"/>: owns only JS interop and rendering.
+    /// </summary>
     public partial class HandControllerPanel
     {
         [Parameter] public int DeviceNumber { get; set; }
@@ -17,57 +21,19 @@ namespace GreenSwamp.Alpaca.Server.Components
         private IJSObjectReference? _jsModule;
         private DotNetObjectReference<HandControllerPanel>? _dotNetRef;
 
-        private GreenSwamp.Alpaca.MountControl.Mount? _mount;
-        private int _speed = 4;
-        private HcMode _mode = HcMode.Axes;
-        private string _statusMessage = string.Empty;
-        private bool _oneClickStart;
-        private bool _disableKeysOnGoTo;
-        private string? _activeOneClickDir;
-
-        // Diagonal direction mappings
-        private static readonly Dictionary<string, (SlewDirection RaStop, SlewDirection DecStop)> DiagonalStops = new()
-        {
-            ["NorthWest"] = (SlewDirection.SlewNoneRa, SlewDirection.SlewNoneDec),
-            ["NorthEast"] = (SlewDirection.SlewNoneRa, SlewDirection.SlewNoneDec),
-            ["SouthWest"] = (SlewDirection.SlewNoneRa, SlewDirection.SlewNoneDec),
-            ["SouthEast"] = (SlewDirection.SlewNoneRa, SlewDirection.SlewNoneDec)
-        };
-
-        // Cardinal direction mappings
-        private static readonly Dictionary<string, SlewDirection> CardinalStops = new()
-        {
-            ["North"] = SlewDirection.SlewNoneDec,
-            ["South"] = SlewDirection.SlewNoneDec,
-            ["East"] = SlewDirection.SlewNoneRa,
-            ["West"] = SlewDirection.SlewNoneRa
-        };
-
-        // Direction name to SlewDirection enum mapping
-        private static readonly Dictionary<string, SlewDirection> DirectionMap = new()
-        {
-            ["North"] = SlewDirection.SlewNorth,
-            ["South"] = SlewDirection.SlewSouth,
-            ["East"] = SlewDirection.SlewEast,
-            ["West"] = SlewDirection.SlewWest,
-            ["NorthEast"] = SlewDirection.SlewNorthEast,
-            ["NorthWest"] = SlewDirection.SlewNorthWest,
-            ["SouthEast"] = SlewDirection.SlewSouthEast,
-            ["SouthWest"] = SlewDirection.SlewSouthWest
-        };
+        private HandControllerViewModel Vm { get; set; } = default!;
 
         protected override void OnInitialized()
         {
-            _mount = MountRegistry.GetInstance(DeviceNumber);
-
-            if (_mount?.Settings != null)
-            {
-                _speed = (int)_mount.Settings.HcSpeed;
-                _mode = _mount.Settings.HcMode;
-                _oneClickStart = _mount.Settings.HcOneClickStart;
-                _disableKeysOnGoTo = _mount.Settings.DisableKeysOnGoTo;
-            }
+            Vm = Panels.HandController(DeviceNumber);
+            Vm.LoadFromSettings();
+            Vm.PropertyChanged += OnVmPropertyChanged;
         }
+
+        private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e) =>
+            _ = InvokeAsync(StateHasChanged);
+
+        private string GetButtonClass(string direction) => Vm.GetButtonClass(direction);
 
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
@@ -81,8 +47,7 @@ namespace GreenSwamp.Alpaca.Server.Components
                 }
                 catch (Exception ex)
                 {
-                    _statusMessage = $"Failed to initialize controller: {ex.Message}";
-                    StateHasChanged();
+                    Vm.StatusMessage = $"Failed to initialize controller: {ex.Message}";
                 }
             }
         }
@@ -90,175 +55,28 @@ namespace GreenSwamp.Alpaca.Server.Components
         [JSInvokable]
         public void OnButtonDown(string direction)
         {
-            if (!IsEnabled || _mount == null || !DirectionMap.TryGetValue(direction, out var slewDir))
-                return;
-
-            try
-            {
-                var speed = (SlewSpeed)_speed;
-
-                if (_oneClickStart)
-                {
-                    if (_activeOneClickDir == direction)
-                    {
-                        StopDirection(direction);
-                        _activeOneClickDir = null;
-                        _statusMessage = "Stopped";
-                    }
-                    else
-                    {
-                        if (_activeOneClickDir != null)
-                            StopDirection(_activeOneClickDir);
-                        _mount.HcMoves(speed, slewDir);
-                        _activeOneClickDir = direction;
-                        _statusMessage = $"Moving {direction} at speed {_speed}";
-                    }
-                }
-                else
-                {
-                    _mount.HcMoves(speed, slewDir);
-                    _statusMessage = $"Moving {direction} at speed {_speed}";
-                }
-
-                StateHasChanged();
-            }
-            catch (Exception ex)
-            {
-                _statusMessage = $"Error: {ex.Message}";
-                StateHasChanged();
-            }
+            if (!IsEnabled) return;
+            Vm.PressDirection(direction);
         }
 
         [JSInvokable]
         public void OnButtonUp(string direction)
         {
-            if (!IsEnabled || _mount == null)
-                return;
-
-            if (_oneClickStart)
-                return;
-
-            try
-            {
-                var speed = (SlewSpeed)_speed;
-
-                if (DiagonalStops.TryGetValue(direction, out var stops))
-                {
-                    _mount.HcMoves(speed, stops.RaStop);
-                    _mount.HcMoves(speed, stops.DecStop);
-                    _statusMessage = "Stopped";
-                }
-                else if (CardinalStops.TryGetValue(direction, out var stop))
-                {
-                    _mount.HcMoves(speed, stop);
-                    _statusMessage = "Stopped";
-                }
-
-                StateHasChanged();
-            }
-            catch (Exception ex)
-            {
-                _statusMessage = $"Error: {ex.Message}";
-                StateHasChanged();
-            }
+            if (!IsEnabled) return;
+            Vm.ReleaseDirection(direction);
         }
 
         [JSInvokable]
         public void OnStopPressed()
         {
-            if (!IsEnabled || _mount == null)
-                return;
-
-            try
-            {
-                _mount.AbortSlew(speak: false);
-                _activeOneClickDir = null;
-                _statusMessage = "Emergency stop";
-                StateHasChanged();
-            }
-            catch (Exception ex)
-            {
-                _statusMessage = $"Error: {ex.Message}";
-                StateHasChanged();
-            }
+            if (!IsEnabled) return;
+            Vm.Stop();
         }
-
-        private async Task OnSpeedChanged()
-        {
-            _mount?.Settings.HcSpeed = (SlewSpeed)_speed;
-
-            var persisted = SettingsService.GetDeviceSettings(DeviceNumber);
-            if (persisted != null)
-            {
-                persisted.HcSpeed = ((SlewSpeed)_speed).ToString();
-                await SettingsService.SaveDeviceSettingsAsync(DeviceNumber, persisted);
-            }
-        }
-
-        private async Task OnModeChanged()
-        {
-            _mount?.Settings.HcMode = _mode;
-
-            var persisted = SettingsService.GetDeviceSettings(DeviceNumber);
-            if (persisted != null)
-            {
-                persisted.HcMode = _mode.ToString();
-                await SettingsService.SaveDeviceSettingsAsync(DeviceNumber, persisted);
-            }
-        }
-
-        private async Task OnOneClickStartChanged()
-        {
-            if (!_oneClickStart && _activeOneClickDir != null)
-            {
-                StopDirection(_activeOneClickDir);
-                _activeOneClickDir = null;
-            }
-
-            _mount?.Settings.HcOneClickStart = _oneClickStart;
-
-            var persisted = SettingsService.GetDeviceSettings(DeviceNumber);
-            if (persisted != null)
-            {
-                persisted.HcOneClickStart = _oneClickStart;
-                await SettingsService.SaveDeviceSettingsAsync(DeviceNumber, persisted);
-            }
-        }
-
-        private async Task OnDisableKeysOnGoToChanged()
-        {
-            _mount?.Settings.DisableKeysOnGoTo = _disableKeysOnGoTo;
-
-            var persisted = SettingsService.GetDeviceSettings(DeviceNumber);
-            if (persisted != null)
-            {
-                persisted.DisableKeysOnGoTo = _disableKeysOnGoTo;
-                await SettingsService.SaveDeviceSettingsAsync(DeviceNumber, persisted);
-            }
-        }
-
-        private void StopDirection(string direction)
-        {
-            if (_mount == null) return;
-            var speed = (SlewSpeed)_speed;
-            if (DiagonalStops.TryGetValue(direction, out var stops))
-            {
-                _mount.HcMoves(speed, stops.RaStop);
-                _mount.HcMoves(speed, stops.DecStop);
-            }
-            else if (CardinalStops.TryGetValue(direction, out var stop))
-            {
-                _mount.HcMoves(speed, stop);
-            }
-        }
-
-        private string GetButtonClass(string direction) =>
-            _oneClickStart && _activeOneClickDir == direction ? "hc-btn hc-active" : "hc-btn";
 
         /// <summary>Opens the HC Pulse Guides editor dialog for this device.</summary>
         private async Task OpenHcPulseGuidesDialogAsync()
         {
-            var maxRate = _mount?.Settings?.MaxSlewRate ?? 3.5;
+            var maxRate = MountRegistry.GetInstance(DeviceNumber)?.Settings?.MaxSlewRate ?? 3.5;
 
             var parameters = new DialogParameters<HcPulseGuidesDialog>
             {
@@ -272,6 +90,11 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         public async ValueTask DisposeAsync()
         {
+            Vm.PropertyChanged -= OnVmPropertyChanged;
+
+            // A held direction must not outlive the view that issued it
+            Vm.ReleaseHeld();
+
             await DisposeGamepadAsync();
             if (_jsModule != null)
             {

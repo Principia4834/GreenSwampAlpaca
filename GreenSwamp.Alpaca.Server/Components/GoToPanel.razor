@@ -4,11 +4,13 @@
 @inject TelescopeStateService StateService
 @inject IDialogService DialogService
 @inject IJSRuntime JSRuntime
+@inject GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels Panels
+@implements IDisposable
 
 <fieldset disabled="@(!IsUiClientConnected)" style="border:none;padding:0;margin:0">
     <MudPaper Elevation="0" Class="gs-goto-overlay-host">
-        <MudStack Spacing="0" Class="@(_isSettingsPanelOpen ? "gs-goto-content-hidden" : null)">
-            <MudText Typo="Typo.overline" Class="gs-panel-heading mb-2">@Loc["GoTo_PanelTitle"]</MudText>
+        <MudStack Spacing="0" Class="@(Settings.IsOpen ? "gs-goto-content-hidden" : null)">
+            <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["GoTo_PanelTitle"]</MudText>
             <MudStack Spacing="3" Class="mt-1">
                 @* Mount control buttons: Park, Home, Tracking etc *@
                 <MountButtonBar State="@State"
@@ -127,7 +129,7 @@
         </MudStack>
 
         @* Settings panel for GoTo and Slew *@
-        @if (_isSettingsPanelOpen)
+        @if (Settings.IsOpen)
         {
             <MudPaper Elevation="0" Class="gs-goto-settings-overlay pa-2">
                 <MudStack Spacing="2" Style="height:100%">
@@ -138,7 +140,7 @@
                                 <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0">
                                     <MudText Typo="Typo.subtitle1" Color="Color.Default"
                                              Style="padding: 0 8px; white-space: nowrap;">
-                                        @_workingParkPositionName
+                                        @Settings.WorkingParkPositionName
                                     </MudText>
                                     <MudTooltip Text="@Loc["GoTo_SelectParkPosition"]" Placement="Placement.Top" Arrow="true">
                                         <MudMenu Disabled="@IsParkSelectorDisabled">
@@ -178,7 +180,7 @@
                         <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_TrackingLimits"]" Gutters="false" Dense="true">
                             <MudStack AlignItems="AlignItems.Start" Spacing="1">
                                 <MudRadioGroup T="GreenSwamp.Alpaca.MountControl.LimitAction"
-                                               Value="@_workingMeridianTrackingAction"
+                                               Value="@Settings.WorkingMeridianTrackingAction"
                                                ValueChanged="UpdateMeridianLimitAction">
                                     <ChildContent>
                                         <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
@@ -195,11 +197,11 @@
                                         </MudStack>
                                     </ChildContent>
                                 </MudRadioGroup>
-                                @if (_showTrackingLimitSettings)
+                                @if (Settings.ShowTrackingLimitSettings)
                                 {
                                     <MudStack Spacing="1">
                                         <MudNumericField T="double"
-                                                         Value="@_workingFlipAngle"
+                                                         Value="@Settings.WorkingFlipAngle"
                                                          ValueChanged="OnFlipAngleChanged"
                                                          Label="@Loc["GoTo_FlipAngle"]"
                                                          Min="0"
@@ -208,7 +210,7 @@
                                                          Converter="@(NumericFieldConverter.Localized("F2"))"
                                                          Format="F2" />
                                         <MudNumericField T="double"
-                                                         Value="@_workingTrackingLimitAfterFlipAngle"
+                                                         Value="@Settings.WorkingTrackingLimitAfterFlipAngle"
                                                          ValueChanged="OnTrackingLimitAfterFlipAngleChanged"
                                                          Label="@Loc["GoTo_TrackingLimitAfterFlip"]"
                                                          Min="0"
@@ -223,7 +225,7 @@
                         <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_HorizonLimits"]" Gutters="false" Dense="true">
                             <MudStack AlignItems="AlignItems.Start" Spacing="1">
                                 <MudRadioGroup T="GreenSwamp.Alpaca.MountControl.LimitAction"
-                                               Value="@_workingHorizonTrackingAction"
+                                               Value="@Settings.WorkingHorizonTrackingAction"
                                                ValueChanged="UpdateHorizonLimitAction">
                                     <ChildContent>
                                         <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
@@ -240,18 +242,18 @@
                                         </MudStack>
                                     </ChildContent>
                                 </MudRadioGroup>
-                                @if (_showHorizonLimitSettings)
+                                @if (Settings.ShowHorizonLimitSettings)
                                 {
                                     <MudStack Spacing="1">
                                         <MudNumericField T="double"
-                                                         Value="@_workingHorizonTrackingLimit"
+                                                         Value="@Settings.WorkingHorizonTrackingLimit"
                                                          ValueChanged="OnHorizonTrackingLimitChanged"
                                                          Label="@Loc["GoTo_HorizonTrackingLimit"]"
                                                          Immediate="true"
                                                          Converter="@(NumericFieldConverter.Localized("F2"))"
                                                          Format="F2" />
                                         <MudNumericField T="double"
-                                                         Value="@_workingHorizonGoToLimit"
+                                                         Value="@Settings.WorkingHorizonGoToLimit"
                                                          ValueChanged="OnHorizonGoToLimitChanged"
                                                          Label="@Loc["GoTo_HorizonGoToLimit"]"
                                                          Min="-20"
@@ -265,12 +267,12 @@
                         </MudExpansionPanel>
                     </MudExpansionPanels>
                     <MudStack Class="ml-n2">
-                        <MudTooltip Text="@(!_workingVoiceActive ? Loc["GoTo_VoiceEnable"].Value : Loc["GoTo_VoiceDisable"].Value)"
+                        <MudTooltip Text="@(!Settings.WorkingVoiceActive ? Loc["GoTo_VoiceEnable"].Value : Loc["GoTo_VoiceDisable"].Value)"
                                     Placement="Placement.Top" Arrow="true">
                             <MudSwitch T="bool"
                                        Label="@Loc["GoTo_Voice"]"
                                        LabelPlacement="Placement.Right"
-                                       Value="@_workingVoiceActive"
+                                       Value="@Settings.WorkingVoiceActive"
                                        ValueChanged="UpdateVoiceActive"
                                        Color="Color.Primary"
                                        Disabled="@(!IsUiClientConnected)" />
@@ -279,7 +281,7 @@
                     <MudSpacer />
 
                     <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="justify-end">
-                        @if (_isSettingsDirty)
+                        @if (Settings.IsDirty)
                         {
                             <MudButton Variant="Variant.Outlined"
                                        Color="Color.Default"
@@ -288,7 +290,7 @@
                         <MudButton Variant="Variant.Filled"
                                    Color="Color.Primary"
                                    OnClick="OnSettingsPrimaryActionClicked">
-                            @(_isSettingsDirty ? Loc["Common_Save"].Value : Loc["Common_Close"].Value)
+                            @(Settings.IsDirty ? Loc["Common_Save"].Value : Loc["Common_Close"].Value)
                         </MudButton>
                     </MudStack>
                 </MudStack>

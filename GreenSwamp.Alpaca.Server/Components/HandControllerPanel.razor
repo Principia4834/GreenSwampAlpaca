@@ -4,7 +4,7 @@
 @using Microsoft.JSInterop
 @using MudBlazor
 @inject IJSRuntime JS
-@inject IVersionedSettingsService SettingsService
+@inject GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels Panels
 @inject IDialogService DialogService
 @implements IAsyncDisposable
 
@@ -54,10 +54,10 @@
                               Spacing="0"
                               AlignItems="AlignItems.Center"
                               Justify="Justify.SpaceBetween">
-                        <MudText Typo="Typo.body1" Align="Align.Center" Class="hc-speed-label">@Loc["HandCtl_Speed", _speed]</MudText>
+                        <MudText Typo="Typo.body1" Align="Align.Center" Class="hc-speed-label">@Loc["HandCtl_Speed", Vm.Speed]</MudText>
                         <div class="hc-speed-slider-slot">
-                            <MudSlider @bind-Value="_speed"
-                                       @bind-Value:after="OnSpeedChanged"
+                            <MudSlider Value="Vm.Speed"
+                                       ValueChanged="Vm.SetSpeedAsync"
                                        T="int" Min="1" Max="8" Step="1" TickMarks="true" Size="Size.Large"
                                        Vertical="true"
                                        Disabled="@(!IsEnabled)"
@@ -70,10 +70,10 @@
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Start" Class="hc-secondary-controls">
                 <MudStack Spacing="1" Class="hc-secondary-options">
                     <MudTooltip Text="@Loc["HandCtl_OneClickTooltip"]">
-                        <MudCheckBox @bind-Value="_oneClickStart" @bind-Value:after="OnOneClickStartChanged" T="bool" Dense="true" Label="@Loc["HandCtl_OneClickStart"]" Disabled="@(!IsEnabled)" />
+                        <MudCheckBox Value="Vm.OneClickStart" ValueChanged="Vm.SetOneClickStartAsync" T="bool" Dense="true" Label="@Loc["HandCtl_OneClickStart"]" Disabled="@(!IsEnabled)" />
                     </MudTooltip>
                     <MudTooltip Text="@Loc["HandCtl_KeysOffTooltip"]">
-                        <MudCheckBox @bind-Value="_disableKeysOnGoTo" @bind-Value:after="OnDisableKeysOnGoToChanged" T="bool" Dense="true" Label="@Loc["HandCtl_KeysOff"]" Disabled="@(!IsEnabled)" />
+                        <MudCheckBox Value="Vm.DisableKeysOnGoTo" ValueChanged="Vm.SetDisableKeysOnGoToAsync" T="bool" Dense="true" Label="@Loc["HandCtl_KeysOff"]" Disabled="@(!IsEnabled)" />
                     </MudTooltip>
                 </MudStack>
                 <div class="hc-secondary-settings">
@@ -91,8 +91,9 @@
 
         @* Mode Selector + Pulse Guides gear button on one row *@
         <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-3">
-            <MudToggleGroup @bind-Value="_mode"
-                            @bind-Value:after="OnModeChanged"
+            <MudToggleGroup T="HcMode"
+                            Value="Vm.Mode"
+                            ValueChanged="Vm.SetModeAsync"
                             Color="Color.Primary"
                             Size="Size.Small"
                             SelectionMode="SelectionMode.SingleSelection"

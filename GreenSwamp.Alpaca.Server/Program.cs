@@ -364,6 +364,9 @@ namespace GreenSwamp.Alpaca.Server
             // Register ActiveDeviceViewRegistry as singleton for DI injection
             builder.Services.AddSingleton<ActiveDeviceViewRegistry>();
 
+            // Shared per-device panel view-models (MVVM): one authoritative instance per device and panel
+            builder.Services.AddSingleton<GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels>();
+
             // Add Text To Speech browser service
             builder.Services.AddScoped<GreenSwamp.Alpaca.Server.Services.BrowserTtsService>();
             builder.Services.AddScoped<GreenSwamp.Alpaca.Server.Services.BrowserCultureService>();
