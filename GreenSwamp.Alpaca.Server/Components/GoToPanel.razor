@@ -33,30 +33,30 @@
 
                 @* Left column: GoTo / Copy / Sync *@
                 <MudStack Spacing="4" Style="min-width:4.5rem">
-                    <MudTooltip Text="@Loc["GoTo_GoToTooltip"]">
+                    <HideOnClickTooltip Text="@Loc["GoTo_GoToTooltip"]">
                         <MudButton Variant="Variant.Outlined"
                                    Color="Color.Primary"
                                    Size="Size.Small"
                                    FullWidth="true"
                                    Disabled="@(!IsUiClientConnected)"
                                    OnClick="OnGoTo">@Loc["GoTo_GoToButton"]</MudButton>
-                    </MudTooltip>
-                    <MudTooltip Text="@Loc["GoTo_CopyTooltip"]">
+                    </HideOnClickTooltip>
+                    <HideOnClickTooltip Text="@Loc["GoTo_CopyTooltip"]">
                         <MudButton Variant="Variant.Outlined"
                                    Color="Color.Primary"
                                    Size="Size.Small"
                                    FullWidth="true"
                                    Disabled="@(!IsUiClientConnected)"
                                    OnClick="OnCopy">@Loc["GoTo_CopyButton"]</MudButton>
-                    </MudTooltip>
-                    <MudTooltip Text="@Loc["GoTo_SyncTooltip"]">
+                    </HideOnClickTooltip>
+                    <HideOnClickTooltip Text="@Loc["GoTo_SyncTooltip"]">
                         <MudButton Variant="Variant.Outlined"
                                    Color="Color.Primary"
                                    Size="Size.Small"
                                    FullWidth="true"
                                    Disabled="@(!IsUiClientConnected|| _coordMode != CoordMode.RaDec || !_canSync)"
                                    OnClick="OnSync">@Loc["GoTo_SyncButton"]</MudButton>
-                    </MudTooltip>
+                    </HideOnClickTooltip>
                 </MudStack>
 
                 @* Right: coordinate entry fields *@
@@ -173,13 +173,13 @@
                                         </MudMenu>
                                     </MudTooltip>
                                     <MudSpacer/>
-                                    <MudTooltip Text="@Loc["GoTo_ManageParkTooltip"]" Placement="Placement.Top" Arrow="true">
+                                    <HideOnClickTooltip Text="@Loc["GoTo_ManageParkTooltip"]" Placement="Placement.Top" Arrow="true">
                                         <MudIconButton Icon="@Icons.Material.Filled.Settings"
                                                        Size="Size.Small"
                                                        Color="Color.Primary"
                                                        Disabled="@(!IsUiClientConnected)"
                                                        OnClick="OpenManageParkPositionsDialogFromPanelAsync" />
-                                    </MudTooltip>
+                                    </HideOnClickTooltip>
                                 </MudStack>
                             </MudStack>
                         </MudExpansionPanel>

@@ -386,6 +386,11 @@
   <data name="Gamepad_Left" xml:space="preserve"><value>X - Bouton frontal gauche</value></data>
   <data name="Gamepad_Top" xml:space="preserve"><value>Y - Bouton frontal supérieur</value></data>
   <data name="Gamepad_Right" xml:space="preserve"><value>B - Bouton frontal droit</value></data>
+  <data name="Gamepad_Connected" xml:space="preserve"><value>Manette connectée - cliquer pour désactiver</value></data>
+  <data name="Gamepad_Waiting" xml:space="preserve"><value>Manette activée - appuyez sur un bouton de la manette (cliquer pour désactiver)</value></data>
+  <data name="PopOut_Tooltip" xml:space="preserve"><value>Ouvrir dans une fenêtre séparée</value></data>
+  <data name="PopOut_Blocked" xml:space="preserve"><value>La fenêtre a été bloquée. Veuillez autoriser les fenêtres contextuelles pour ce site.</value></data>
+  <data name="PopOut_SettingsOpenInMain" xml:space="preserve"><value>Les paramètres sont ouverts dans la fenêtre principale.</value></data>
   <data name="GoTo_PanelTitle" xml:space="preserve"><value>GoTo et déplacement</value></data>
   <data name="GoTo_SettingsTitle" xml:space="preserve"><value>Paramètres GoTo et déplacement</value></data>
   <data name="GoTo_GoToTooltip" xml:space="preserve"><value>Pointer vers les coordonnées</value></data>

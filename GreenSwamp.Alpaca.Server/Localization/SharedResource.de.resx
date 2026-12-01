@@ -386,6 +386,11 @@
   <data name="Gamepad_Left" xml:space="preserve"><value>X - Linke Aktionstaste</value></data>
   <data name="Gamepad_Top" xml:space="preserve"><value>Y - Obere Aktionstaste</value></data>
   <data name="Gamepad_Right" xml:space="preserve"><value>B - Rechte Aktionstaste</value></data>
+  <data name="Gamepad_Connected" xml:space="preserve"><value>Gamepad verbunden - zum Deaktivieren klicken</value></data>
+  <data name="Gamepad_Waiting" xml:space="preserve"><value>Gamepad aktiviert - Taste am Controller drücken (zum Deaktivieren klicken)</value></data>
+  <data name="PopOut_Tooltip" xml:space="preserve"><value>In separatem Fenster öffnen</value></data>
+  <data name="PopOut_Blocked" xml:space="preserve"><value>Das Fenster wurde blockiert. Bitte Pop-ups für diese Website zulassen.</value></data>
+  <data name="PopOut_SettingsOpenInMain" xml:space="preserve"><value>Die Einstellungen sind im Hauptfenster geöffnet.</value></data>
   <data name="GoTo_PanelTitle" xml:space="preserve"><value>GoTo &amp; Schwenken</value></data>
   <data name="GoTo_SettingsTitle" xml:space="preserve"><value>GoTo- &amp; Schwenk-Einstellungen</value></data>
   <data name="GoTo_GoToTooltip" xml:space="preserve"><value>GoTo zu den Koordinaten</value></data>

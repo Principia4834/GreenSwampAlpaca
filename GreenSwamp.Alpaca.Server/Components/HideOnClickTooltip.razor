@@ -1,0 +1,66 @@
+﻿@* MudTooltip that also hides when its content is pressed or clicked.
+   MudTooltip only hides on pointerleave/focusout; when the click opens a dialog or re-renders
+   the element, that event can be lost and the tooltip stays open. Supports Text, Placement and Arrow only;
+   typed parameters are needed so LocalizedString converts to string. *@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<span style="display:contents" @onpointerdown="Hide" @onclick="Hide" @onfocusin="OnFocusInAsync" @onfocusout="OnFocusOut">
+    <MudTooltip Text="@Text" Placement="Placement" Arrow="Arrow" ShowOnFocus="false" Visible="_visible" VisibleChanged="OnVisibleChanged">
+        @ChildContent
+    </MudTooltip>
+</span>
+
+@code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    [Parameter] public string? Text { get; set; }
+
+    [Parameter] public Placement Placement { get; set; } = Placement.Bottom;
+
+    [Parameter] public bool Arrow { get; set; }
+
+    private bool _visible;
+    private int _focusVersion;
+    private IJSObjectReference? _module;
+
+    private void OnVisibleChanged(bool value) => _visible = value;
+
+    private void Hide() => _visible = false;
+
+    // MudTooltip's own focus-open is disabled: after a dialog closes, focus is restored by script and
+    // MudTooltip can treat it as keyboard focus. Here focus opens the tooltip only if the last input was a key press.
+    private async Task OnFocusInAsync()
+    {
+        if (_visible || _module is null) return;
+        var version = ++_focusVersion;
+        bool keyboard;
+        try { keyboard = await _module.InvokeAsync<bool>("isKeyboardInput"); }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException) { return; }
+        if (keyboard && version == _focusVersion)
+        {
+            _visible = true;
+            StateHasChanged();
+        }
+    }
+
+    private void OnFocusOut()
+    {
+        _focusVersion++;
+        _visible = false;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+        try { _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/inputModality.js"); }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException) { }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is null) return;
+        try { await _module.DisposeAsync(); }
+        catch (Exception ex) when (ex is JSDisconnectedException or TaskCanceledException) { }
+    }
+}

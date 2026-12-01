@@ -386,6 +386,11 @@
   <data name="Gamepad_Left" xml:space="preserve"><value>X - Pulsante frontale sinistro</value></data>
   <data name="Gamepad_Top" xml:space="preserve"><value>Y - Pulsante frontale superiore</value></data>
   <data name="Gamepad_Right" xml:space="preserve"><value>B - Pulsante frontale destro</value></data>
+  <data name="Gamepad_Connected" xml:space="preserve"><value>Gamepad connesso - clic per disattivare</value></data>
+  <data name="Gamepad_Waiting" xml:space="preserve"><value>Gamepad attivo - premi un pulsante sul controller (clic per disattivare)</value></data>
+  <data name="PopOut_Tooltip" xml:space="preserve"><value>Apri in una finestra separata</value></data>
+  <data name="PopOut_Blocked" xml:space="preserve"><value>La finestra è stata bloccata. Consenti i popup per questo sito.</value></data>
+  <data name="PopOut_SettingsOpenInMain" xml:space="preserve"><value>Le impostazioni sono aperte nella finestra principale.</value></data>
   <data name="GoTo_PanelTitle" xml:space="preserve"><value>GoTo e spostamento</value></data>
   <data name="GoTo_SettingsTitle" xml:space="preserve"><value>Impostazioni GoTo e spostamento</value></data>
   <data name="GoTo_GoToTooltip" xml:space="preserve"><value>Andare alle coordinate</value></data>

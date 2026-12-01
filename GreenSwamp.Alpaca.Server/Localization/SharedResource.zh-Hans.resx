@@ -386,6 +386,11 @@
   <data name="Gamepad_Left" xml:space="preserve"><value>X - 正面左侧按钮</value></data>
   <data name="Gamepad_Top" xml:space="preserve"><value>Y - 正面上方按钮</value></data>
   <data name="Gamepad_Right" xml:space="preserve"><value>B - 正面右侧按钮</value></data>
+  <data name="Gamepad_Connected" xml:space="preserve"><value>游戏手柄已连接 - 点击禁用</value></data>
+  <data name="Gamepad_Waiting" xml:space="preserve"><value>游戏手柄已启用 - 请按手柄上的任意按钮（点击禁用）</value></data>
+  <data name="PopOut_Tooltip" xml:space="preserve"><value>在单独窗口中打开</value></data>
+  <data name="PopOut_Blocked" xml:space="preserve"><value>窗口已被拦截。请允许此网站的弹出窗口。</value></data>
+  <data name="PopOut_SettingsOpenInMain" xml:space="preserve"><value>设置已在主窗口中打开。</value></data>
   <data name="GoTo_PanelTitle" xml:space="preserve"><value>GoTo与转动</value></data>
   <data name="GoTo_SettingsTitle" xml:space="preserve"><value>GoTo与转动设置</value></data>
   <data name="GoTo_GoToTooltip" xml:space="preserve"><value>转到坐标</value></data>

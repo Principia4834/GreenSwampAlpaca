@@ -376,8 +376,6 @@
   <data name="Gamepad_Disable" xml:space="preserve"><value>Disable gamepad</value></data>
   <data name="Gamepad_Connected" xml:space="preserve"><value>Gamepad connected - click to disable</value></data>
   <data name="Gamepad_Waiting" xml:space="preserve"><value>Gamepad enabled - press a button on the controller (click to disable)</value></data>
-  <data name="Gamepad_StatusConnected" xml:space="preserve"><value>Gamepad connected</value></data>
-  <data name="Gamepad_StatusWaiting" xml:space="preserve"><value>Gamepad: press a button</value></data>
   <data name="Gamepad_Mapping" xml:space="preserve"><value>Gamepad button mapping</value></data>
   <data name="Gamepad_Button" xml:space="preserve"><value>Button</value></data>
   <data name="Gamepad_Function" xml:space="preserve"><value>Function</value></data>
