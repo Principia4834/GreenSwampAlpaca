@@ -2,13 +2,13 @@
 @inject IJSRuntime JS
 @inject ISnackbar Snackbar
 
-<HideOnClickTooltip Text="@Loc["PopOut_Tooltip"]" Placement="Placement.Left" Arrow="true">
+<MudTooltip Text="@Loc["PopOut_Tooltip"]" Placement="Placement.Left" Arrow="true">
     <MudIconButton Icon="@PopOutIcon"
                    Size="Size.Small"
                    Color="Color.Default"
                    aria-label="@Loc["PopOut_Tooltip"]"
                    OnClick="OpenAsync" />
-</HideOnClickTooltip>
+</MudTooltip>
 
 @code {
     /// <summary>Route of the pop-out page, e.g. "/popout/hand/0".</summary>

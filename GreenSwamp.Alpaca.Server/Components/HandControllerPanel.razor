@@ -78,13 +78,13 @@
                     </MudTooltip>
                 </MudStack>
                 <div class="hc-secondary-settings">
-                    <HideOnClickTooltip Text="@Loc["HandCtl_EditTooltip"]" Placement="Placement.Right" Arrow="true">
+                    <MudTooltip Text="@Loc["HandCtl_EditTooltip"]" Placement="Placement.Right" Arrow="true">
                         <MudIconButton Icon="@Icons.Material.Filled.Settings"
                                        Color="Color.Primary"
                                        Size="Size.Large"
                                        OnClick="OpenHcPulseGuidesDialogAsync"
                                        Disabled="@(!IsEnabled)" />
-                    </HideOnClickTooltip>
+                    </MudTooltip>
                 </div>
             </MudStack>
         </MudStack>

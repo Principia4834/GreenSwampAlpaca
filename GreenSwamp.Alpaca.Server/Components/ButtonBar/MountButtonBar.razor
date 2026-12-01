@@ -13,7 +13,7 @@
     <div style="display:inline-grid; grid-template-columns: repeat(4, auto);">
 
         @* -- Park --------------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@(State.AtPark ? Loc["MountButtons_UnparkTooltip"] : Loc["MountButtons_ParkTooltip"])"
+        <MudTooltip Text="@(State.AtPark ? Loc["MountButtons_UnparkTooltip"] : Loc["MountButtons_ParkTooltip"])"
                     Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@Icons.Material.Filled.LocalParking"
                            Color="@(State.AtPark ? Color.Warning : Color.Primary)"
@@ -24,10 +24,10 @@
                                                                      ? !(Mount?.Settings.CanUnPark ?? false)
                                                                      : !(Mount?.Settings.CanPark ?? false)))"
                            OnClick="OnParkClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
         @* -- Home --------------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@Loc["MountButtons_HomeTooltip"]" Placement="Placement.Top" Arrow="true">
+        <MudTooltip Text="@Loc["MountButtons_HomeTooltip"]" Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@Icons.Material.Filled.Home"
                            Color="Color.Primary"
                            Variant="Variant.Outlined"
@@ -35,10 +35,10 @@
                            Class="ma-2 gs-icon-button-rounded"
                            Disabled="@(!IsConnected || State.AtPark || !(Mount?.Settings.CanFindHome ?? false))"
                            OnClick="OnHomeClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
         @* -- Tracking ----------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@(State.Tracking ? Loc["MountButtons_TrackingOffTooltip"] : Loc["MountButtons_TrackingOnTooltip"])"
+        <MudTooltip Text="@(State.Tracking ? Loc["MountButtons_TrackingOffTooltip"] : Loc["MountButtons_TrackingOnTooltip"])"
                     Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@Icons.Material.Filled.TrackChanges"
                            Color="Color.Primary"
@@ -47,12 +47,12 @@
                            Class="ma-2 gs-icon-button-rounded"
                            Disabled="@(!IsConnected)"
                            OnClick="OnTrackingClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
         @* -- Flip SOP (GEM only) ------------------------------------------------ *@
         @if (State.IsGermanPolarMode)
         {
-            <HideOnClickTooltip Text="@Loc["MountButtons_FlipTooltip"]"
+            <MudTooltip Text="@Loc["MountButtons_FlipTooltip"]"
                         Placement="Placement.Top" Arrow="true">
                 <MudIconButton Icon="@Icons.Material.Filled.FlipCameraAndroid"
                                Color="Color.Primary"
@@ -61,11 +61,11 @@
                                Class="ma-2 gs-icon-button-rounded"
                                Disabled="@(!IsConnected || State.Slewing)"
                                OnClick="OnFlipSopClickAsync" />
-            </HideOnClickTooltip>
+            </MudTooltip>
         }
 
         @* -- ReSync ------------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@Loc["MountButtons_ReSyncTooltip"]" Placement="Placement.Top" Arrow="true">
+        <MudTooltip Text="@Loc["MountButtons_ReSyncTooltip"]" Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@Icons.Material.Filled.SettingsEthernet"
                            Color="Color.Primary"
                            Variant="Variant.Outlined"
@@ -73,10 +73,10 @@
                            Class="ma-2 gs-icon-button-rounded"
                            Disabled="@(!IsConnected || (State.Slewing && State.SlewState != SlewType.SlewHandpad))"
                            OnClick="OnReSyncClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
         @* -- AutoHome ----------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@(State.IsAutoHomeRunning ? Loc["MountButtons_AutoHomeRunningTooltip"] : Loc["MountButtons_AutoHomeTooltip"])"
+        <MudTooltip Text="@(State.IsAutoHomeRunning ? Loc["MountButtons_AutoHomeRunningTooltip"] : Loc["MountButtons_AutoHomeTooltip"])"
                     Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@HomeSearchIcon"
                            Color="@(State.IsAutoHomeRunning ? Color.Warning : Color.Primary)"
@@ -85,10 +85,10 @@
                            Class="ma-2 gs-icon-button-rounded"
                            Disabled="@(!IsConnected || Mount == null || Mount.AtPark || !Mount.CanHomeSensor)"
                            OnClick="OnAutoHomeClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
         @* -- Limits ------------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@(State.LimitsOn ? Loc["MountButtons_LimitsOffTooltip"] : Loc["MountButtons_LimitsOnTooltip"])"
+        <MudTooltip Text="@(State.LimitsOn ? Loc["MountButtons_LimitsOffTooltip"] : Loc["MountButtons_LimitsOnTooltip"])"
                     Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@LimitsOnIcon"
                            Color="Color.Primary"
@@ -97,10 +97,10 @@
                            Class="ma-2 gs-icon-button-rounded"
                            Disabled="@(!IsConnected)"
                            OnClick="OnLimitsClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
         @* -- Settings ----------------------------------------------------------- *@
-        <HideOnClickTooltip Text="@Loc["MountButtons_SettingsTooltip"]"
+        <MudTooltip Text="@Loc["MountButtons_SettingsTooltip"]"
                     Placement="Placement.Top" Arrow="true">
             <MudIconButton Icon="@Icons.Material.Filled.Settings"
                            Color="Color.Primary"
@@ -108,7 +108,7 @@
                            Size="Size.Large"
                            Class="mt-1 ml-1"
                            OnClick="OnSettingsClickAsync" />
-        </HideOnClickTooltip>
+        </MudTooltip>
 
     </div>
 }
@@ -116,12 +116,12 @@
 @if (ShowStopButton)
 {
     @* -- Stop (kept for any future ShowStopButton=true usage) ------------------- *@
-    <HideOnClickTooltip Text="@Loc["MountButtons_StopTooltip"]" Placement="Placement.Top" Arrow="true">
+    <MudTooltip Text="@Loc["MountButtons_StopTooltip"]" Placement="Placement.Top" Arrow="true">
         <MudIconButton Variant="Variant.Outlined" Color="Color.Error"
                        Icon="@Icons.Material.Filled.StopCircle"
                        Size="Size.Large"
                        Class="gs-icon-button-rounded"
                        Disabled="@(!State.HasEverBeenConnected && !IsConnected)"
                        OnClick="OnStopClickAsync" />
-    </HideOnClickTooltip>
+    </MudTooltip>
 }
