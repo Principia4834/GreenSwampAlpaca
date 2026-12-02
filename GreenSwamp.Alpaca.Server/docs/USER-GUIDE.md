@@ -314,6 +314,15 @@ On every platform the server can run in either of two ways. Most people should p
 
 Because the service runs as Local System, it uses the Public Documents location rather than your personal folders. To use the Start menu entry instead of the service, first stop the service in the Services console, and set its start type to Manual or Disabled if it should not start at boot.
 
+The Green Swamp Alpaca Server icon appears in the Windows System Tray when the application is running. Right click the icon to show the application control menu:
+
+ ![System Tray open with application control menu](images/user-guide/system-tray.png)
+
+- **Show Browser UI**: opens the user interface in the default browser
+- **Show Console**: reveals the application's system console which displays informational message. Closing the consoling will terminate the application immediately. Warning:  this may leave your mount in a dangerous state
+- **Hide Console**: hides the console and leaves the application running in the background
+- **Exit**: shut down the application. Use the browser interface to ensure your mount is safe and stationary
+
 **Uninstall.** Remove **Green Swamp Alpaca Server** from **Settings → Apps → Installed apps**. If you want a completely clean start afterwards, you can also delete the settings folders listed above.
 
 ### 3.4 Linux (DEB)
@@ -649,7 +658,7 @@ An icon that is greyed out means that state is not active.
 
 #### 6.3.3 GoTo & Slew panel
 
-This panel sends the mount to a position and holds the buttons for parking, homing, tracking and the other mount actions. It works only while this page is connected to the mount.
+This panel sends the mount to a position and holds the buttons for parking, homing, tracking and the other mount actions. It works only while this page is connected to the mount. Click the pop out arrow icon to open the panel in a separate window.
 
 ![The GoTo & Slew panel in RA/Dec mode with a target typed in](images/user-guide/goto-slew-panel.png)
 
@@ -750,7 +759,7 @@ If you lose power after a long move, AutoHome may search in the direction that t
 
 #### 6.3.4 Hand Controller panel
 
-The Hand Controller works like the handset on a physical mount: press a direction button to move the mount by hand. It is useful for centring a target or checking that the mount moves the way you expect.
+The Hand Controller works like the handset on a physical mount: press a direction button to move the mount by hand. It is useful for centring a target or checking that the mount moves the way you expect. Click the pop out arrow icon to open the panel in a separate window.
 
 ![The Hand Controller panel showing the direction grid, the speed slider, the two tick boxes, the mode toggle, the gamepad icon and the settings cog](images/user-guide/hand-controller-panel.png)
 
