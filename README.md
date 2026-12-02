@@ -7,6 +7,8 @@
 [![ASCOM Alpaca](https://img.shields.io/badge/ASCOM-Alpaca-00A4EF)](https://ascom-standards.org/)
 [![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/Principia4834/GreenSwampAlpaca/releases)
 
+#### Prebuilt installers and distribution packages for macOS (Intel and Apple Silicon), Linux (amd64, RPi arm and arm64) and Windows (x64 and x86).
+
 **[⬇ Download the latest release](https://github.com/Principia4834/GreenSwampAlpaca/releases/latest)** · **[🚀 Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)** · [📖 User Guide](https://github.com/Principia4834/GreenSwampAlpaca/wiki) · [🗂 All releases](https://github.com/Principia4834/GreenSwampAlpaca/releases)
 
 ![The Control page: live coordinates, GoTo and Slew, hand controller and mount information](GreenSwamp.Alpaca.Server/docs/images/user-guide/mount-control-overview.png)
