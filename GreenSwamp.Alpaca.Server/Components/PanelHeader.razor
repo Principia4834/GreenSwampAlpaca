@@ -1,0 +1,25 @@
+﻿@* Panel heading with a pop-out button at the right. The button is disabled with Disabled (e.g. no mount connected). *@
+<MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+    <MudText Typo="Typo.h5" Class="gs-panel-heading">@Title</MudText>
+    <MudSpacer />
+    <PopOutButton Url="@PopOutUrl"
+                  WindowKey="@PopOutKey"
+                  Width="PopOutWidth"
+                  Height="PopOutHeight"
+                  Disabled="Disabled" />
+</MudStack>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>Route of the pop-out page, e.g. "/popout/hand/0".</summary>
+    [Parameter, EditorRequired] public string PopOutUrl { get; set; } = string.Empty;
+
+    /// <summary>Unique window name so a second click focuses the existing window.</summary>
+    [Parameter, EditorRequired] public string PopOutKey { get; set; } = string.Empty;
+
+    [Parameter] public int PopOutWidth { get; set; } = 420;
+    [Parameter] public int PopOutHeight { get; set; } = 520;
+
+    [Parameter] public bool Disabled { get; set; }
+}

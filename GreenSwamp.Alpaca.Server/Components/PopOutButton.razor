@@ -7,6 +7,7 @@
                    Size="Size.Small"
                    Color="Color.Default"
                    aria-label="@Loc["PopOut_Tooltip"]"
+                   Disabled="Disabled"
                    OnClick="OpenAsync" />
 </MudTooltip>
 
@@ -19,6 +20,9 @@
 
     [Parameter] public int Width { get; set; } = 420;
     [Parameter] public int Height { get; set; } = 520;
+
+    /// <summary>Disables the button, e.g. while no mount is connected.</summary>
+    [Parameter] public bool Disabled { get; set; }
 
     private DotNetObjectReference<PopOutButton>? _dotNetRef;
 

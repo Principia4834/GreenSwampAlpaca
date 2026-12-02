@@ -55,7 +55,9 @@
                               Spacing="0"
                               AlignItems="AlignItems.Center"
                               Justify="Justify.SpaceBetween">
-                        <MudText Typo="Typo.body1" Align="Align.Center" Class="hc-speed-label">@Loc["HandCtl_Speed", Vm.Speed]</MudText>
+                        <MudText Typo="Typo.body1" Align="Align.Center"
+                                 Style="@(IsEnabled ? null : "color: var(--mud-palette-text-disabled)")"
+                                 Class="hc-speed-label">@Loc["HandCtl_Speed", Vm.Speed]</MudText>
                         <div class="hc-speed-slider-slot">
                             <MudSlider Value="Vm.Speed"
                                        ValueChanged="Vm.SetSpeedAsync"
