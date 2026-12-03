@@ -358,12 +358,18 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
-        // AtHome — cached state, refreshed every update tick by CheckHomeState (appAxes vs homeAxes)
+        // AtHome — cached state with change logging (appAxes vs homeAxes)
         private volatile bool _atHome;
 
         public bool AtHome
         {
-            get => IsConnected && _atHome;
+            get
+            {
+                if (!IsConnected) return false;
+                WaitUpdateMountPosition();
+                CheckHomeState();
+                return _atHome;
+            }
             private set
             {
                 if (_atHome == value) return;
@@ -1565,6 +1571,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             _steps = steps;
             SetSteps(steps);
+            CheckHomeState();
             _mountPositionUpdatedEvent.Set();
         }
 

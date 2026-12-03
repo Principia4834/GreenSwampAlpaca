@@ -762,7 +762,6 @@ namespace GreenSwamp.Alpaca.MountControl
                 CheckPecTraining();
                 // Keep cached position state fresh even when UI is inactive.
                 UpdateSteps();
-                CheckHomeState();
 
                 // Refresh controller voltage on every tick for SkyWatcher mounts
                 if (Settings.Mount == MountType.SkyWatcher && SkyQueue != null)
