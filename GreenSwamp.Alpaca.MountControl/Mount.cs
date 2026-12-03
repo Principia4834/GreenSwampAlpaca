@@ -58,6 +58,8 @@ namespace GreenSwamp.Alpaca.MountControl
         // movement failure. Distinct from _mountError so connection/tracking errors
         // do not overwrite slew failure evidence.
         internal Exception? _slewException; 
+        private readonly object _abortSlewLock = new();
+        private volatile bool _abortSlewInProgress;
         
         private volatile string? _lastConnectionError;
         internal Vector _altAzSync;
@@ -402,7 +404,11 @@ namespace GreenSwamp.Alpaca.MountControl
             (Math.Abs(_rateMoveAxes.X) + Math.Abs(_rateMoveAxes.Y)) > 0 ||
             MoveAxisStopPending ||
             _moveAxisActive ||
+            _abortSlewInProgress ||
             _slewState != SlewType.SlewNone;
+
+        // True from the moment an abort is accepted until the cancelled slew has finished and tracking is restored
+        public bool AbortSlewInProgress => _abortSlewInProgress;
 
         // IsPulseGuiding — combined pulse guide state
         public bool IsPulseGuiding => IsPulseGuidingRa || IsPulseGuidingDec;
@@ -888,7 +894,81 @@ namespace GreenSwamp.Alpaca.MountControl
         public void AbortSlewAsync(bool speak)
         {
             if (!IsMountRunning) return;
-            var tracking = Tracking || _slewState == SlewType.SlewRaDec || _moveAxisActive;
+            bool tracking;
+            lock (_abortSlewLock)
+            {
+                // A second abort would capture the transient Tracking=false set below and lose the pre-abort state
+                if (_abortSlewInProgress) return;
+                _abortSlewInProgress = true;
+                tracking = Tracking || _slewState == SlewType.SlewRaDec || _moveAxisActive;
+            }
+
+            try
+            {
+                AbortSlewCore();
+            }
+            catch
+            {
+                _abortSlewInProgress = false;
+                throw;
+            }
+
+            // Return immediately. The tail waits for the cancelled slew task (including its own axis stop)
+            // to finish so tracking is restored last and nothing stops the axes afterwards.
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    while (_slewController?.IsSlewing == true && sw.ElapsedMilliseconds < 10000)
+                        await Task.Delay(10).ConfigureAwait(false);
+
+                    if (_slewController?.IsSlewing == true)
+                    {
+                        LogMount(new MonitorEntry
+                        {
+                            Datetime = HiResDateTime.UtcNow,
+                            Device = MonitorDevice.Server,
+                            Category = MonitorCategory.Server,
+                            Type = MonitorType.Warning,
+                            Method = nameof(AbortSlewAsync),
+                            Thread = Environment.CurrentManagedThreadId,
+                            Message = "Timed out waiting for slew cancellation; tracking not restored"
+                        });
+                        return;
+                    }
+
+                    if (!IsMountRunning) return;
+                    if (Settings.AlignmentMode == AlignmentMode.AltAz)
+                        SkyPredictor.Set(RightAscensionXForm, DeclinationXForm);
+                    ApplyTracking(tracking);
+                    _slewState = SlewType.SlewNone;
+                    StartMoveAxisStopChecks();
+                    LogMount($"AbortSlewAsync|restored tracking:{tracking}");
+                }
+                catch (Exception ex)
+                {
+                    _slewException = new SkyServerException(ErrorCode.ErrExecutingCommand, $"Abort slew failed|{ex.Message}", ex);
+                    LogMount(new MonitorEntry
+                    {
+                        Datetime = HiResDateTime.UtcNow,
+                        Device = MonitorDevice.Server,
+                        Category = MonitorCategory.Server,
+                        Type = MonitorType.Error,
+                        Method = nameof(AbortSlewAsync),
+                        Thread = Environment.CurrentManagedThreadId,
+                        Message = $"Abort slew failed|{ex.Message}|{ex.StackTrace}"
+                    });
+                }
+                finally
+                {
+                    _abortSlewInProgress = false;
+                }
+            });
+        }
+
+        private void AbortSlewCore()
+        {
             // Abort path is synchronous for all alignment modes — bypasses the tracking queue
             // to avoid consumer-dispatch latency during an abort. The queue is still used for
             // normal rate-change and timer-tick paths.
@@ -914,12 +994,6 @@ namespace GreenSwamp.Alpaca.MountControl
                 default:
                     throw new InvalidOperationException();
             }
-            if (Settings.AlignmentMode == AlignmentMode.AltAz)
-                SkyPredictor.Set(RightAscensionXForm, DeclinationXForm);
-            ApplyTracking(tracking);
-            _slewState = SlewType.SlewNone;
-            StartMoveAxisStopChecks();
-            LogMount($"AbortSlewAsync|restored tracking:{tracking}");
         }
 
         /// <summary>Returns whether the specified axis can be moved — L: uses this device's NumMoveAxis setting.</summary>

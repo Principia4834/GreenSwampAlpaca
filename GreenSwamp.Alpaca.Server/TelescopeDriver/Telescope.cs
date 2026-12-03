@@ -1226,7 +1226,7 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
 
         public IAxisRates AxisRates(TelescopeAxis Axis)
         {
-            CheckAxis(Axis);
+            CheckEnum(Axis, "AxisRates", "Axis", "0, 1, or 2");
 
             var monitorItem = new MonitorEntry
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Driver, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"   {Axis}" };
@@ -1237,7 +1237,7 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
 
         public bool CanMoveAxis(TelescopeAxis Axis)
         {
-            CheckAxis(Axis);
+            CheckEnum(Axis, "CanMoveAxis", "Axis", "0, 1, or 2");
 
             var r = _mount.CanMoveAxis(Axis);
 
@@ -1435,8 +1435,7 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
 
             CheckCapability(_mount.Settings.CanPulseGuide, "PulseGuide");
             CheckRange(Duration, 0, 30000, "PulseGuide", "Duration");
-            if (!Enum.IsDefined(Direction))
-                throw new InvalidValueException("Direction", ((int)Direction).ToString(CultureInfo.InvariantCulture), "0 to 3");
+            CheckEnum(Direction, "PulseGuide", "Direction", "0 to 3");
             CheckTracking(true, "PulseGuide");
             if (_mount.IsSlewing) throw new InvalidOperationException("PulseGuide is not allowed while slewing");
 
@@ -1931,12 +1930,14 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
             }
         }
 
-        private static void CheckAxis(TelescopeAxis axis)
+        private void CheckEnum<T>(T value, string propertyOrMethod, string valueName, string expected) where T : struct, Enum
         {
-            if (!Enum.IsDefined(axis))
-            {
-                throw new InvalidValueException("Axis", ((int)axis).ToString(CultureInfo.InvariantCulture), "0, 1, or 2");
-            }
+            if (Enum.IsDefined(value)) return;
+
+            var monitorItem = new MonitorEntry
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Driver, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = FormattableString.Invariant($"{Convert.ToInt32(value)}|{propertyOrMethod}|{valueName}") };
+            LogMonitor(monitorItem);
+            throw new InvalidValueException(valueName, Convert.ToInt32(value).ToString(CultureInfo.InvariantCulture), expected);
         }
 
         /// <summary>

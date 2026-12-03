@@ -172,6 +172,13 @@ namespace GreenSwamp.Alpaca.MountControl
 
             try
             {
+                // The abort tail restores tracking and slew state once the cancelled slew has finished;
+                // a new slew starting before then would have that state overwritten.
+                if (operation.Mount.AbortSlewInProgress)
+                {
+                    return SlewResult.Failed("Abort slew in progress");
+                }
+
                 if (IsSlewing)
                 {
                     var activeClientRefId = SlewClientKeyId;
@@ -781,6 +788,9 @@ namespace GreenSwamp.Alpaca.MountControl
 
             // Mark slew as complete
             Mount._slewState = SlewType.SlewNone;
+
+            // An abort restores the pre-abort tracking state itself once this task has finished
+            if (Mount.AbortSlewInProgress) return;
 
             Mount.ApplyTracking(TrackingAfterSlew);
         }
