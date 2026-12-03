@@ -2,7 +2,7 @@
 
 **Status:** Proposed contract; not yet implemented  
 **Contract version:** 1  
-**Last updated:** 2026-12-03 11:51 (system local time)
+**Last updated:** 2026-12-03 12:01 (system local time)
 
 ## 1. Purpose and scope
 
@@ -33,7 +33,7 @@ Every interactive WebView has its own document and Blazor circuit. Sharing a ser
 5. No marker means normal browser mode and existing popup behavior. Marker present but handshake pending, unsupported, timed out or broken means desktop integration failure: show an error and do not silently use `window.open`. Do not infer desktop-host presence solely from a user agent or a URL query parameter.
 6. Version 1 requires the capabilities `window.open`, `window.close`, `window.query`, `window.resize`, and `host.shutdown.prepare`. The page MUST disable affected actions with a visible error if a required capability or version is unavailable. Unsupported versions MUST NOT be interpreted as version 1.
 
-The bootstrap and transport mechanics above are a proposed integration contract. They require a prototype to establish document-start injection, source validation and script execution on each selected platform; the presence of the Avalonia APIs alone does not establish that all these security properties are available.
+The bootstrap and transport mechanics above are a proposed integration contract. They require a prototype to establish document-start injection, source validation and script execution on each selected platform; the presence of the Avalonia APIs alone does not establish that all these security properties are available. Origin and bridge checks are not server authentication: the server-identity and connection requirements in section 11 apply before any remote content is loaded or the bridge is enabled.
 
 ## 4. Message envelope
 
@@ -188,10 +188,66 @@ The host bridge is separate from application authentication and does not change 
 6. Confirming explicit Shutdown prepares native children and submits the existing POST once; cancel, prepare failure, timeout, uncertain POST outcome and disconnected server do not cause an unintended or repeated POST.
 7. Reject malformed, oversized, untrusted-origin, frame, unsupported-version and unauthorized-role messages; never expose the bridge to external pages. Test navigation and delayed messages as well as initial load.
 8. Test hand-controller motion release on window closure, focus loss and connection loss, and gamepad behavior. Test chart live data, 3D WebGL, chart export, settings/profile sharing, and server restart in the actual target WebView.
+9. Meet the spoofing and connection tests in section 11.7 before enabling the desktop bridge in a supported release.
 
-## 11. References
+## 11. Server impersonation and WebView security
+
+### 11.1 Threat and limits of origin checks
+
+A hostile server, DNS or proxy substitution, network attacker, or unrelated local process binding an expected port could present a malicious page at the address the client expects. An origin check compares the URL's scheme, host and port; it does **not** prove which process or server supplied the page. A page controlled by that attacker can imitate the bridge handshake and issue bridge requests if it is mistakenly trusted. Even with the bridge disabled, loading the page can present a deceptive UI, execute web scripts in the WebView, or attempt to steal credentials. The marker, `documentId`, route allowlist and message validation are not server authentication.
+
+The risk is not limited to remote connections. Loopback HTTP avoids ordinary off-machine network interception but does not authenticate the process on that port. A locally privileged attacker, compromised operating system, trusted server that has been compromised, or arbitrary script running in an otherwise legitimate origin can still defeat the protection discussed here. This ICD does not claim to secure a compromised server or endpoint.
+
+### 11.2 Connection and identity policy
+
+The recommended production baseline is an explicitly enrolled HTTPS server origin whose TLS identity the actual WebView validates. The approved origin MUST be configured in the native client, not supplied by a webpage or an unverified discovery response. HTTPS MUST use a valid certificate for that hostname, chain to an appropriate trusted public or managed private CA, and pass normal certificate validity and hostname checks. Use current platform TLS defaults: TLS 1.3 preferred, TLS 1.2 where needed; reject obsolete protocols. A private CA or certificate is trustworthy only after secure provisioning; its mere use does not establish the right server identity.
+
+- Apply the same authenticated-origin policy to the main document and every child WebView, navigation, redirect, application script and asset, and Blazor/SignalR WebSocket connection. Restrict additional origins to an explicit reviewed allowlist; block HTTPS-to-HTTP downgrade and mixed active content. A redirect to a different origin MUST NOT inherit bridge access. Where the app relies on a content delivery origin or service worker, its content and update path require equivalent integrity and trust review; otherwise block them.
+- The host MUST enforce this policy before loading network content and throughout the lifetime of the **actual WebView traffic**, not just for a separate native HTTP probe. A preliminary check followed by an independently resolved WebView request is vulnerable to substitution or a different TLS connection. If the selected WebView cannot provide the necessary enforcement, fail closed and use a verified supported integration rather than claiming the check is effective. Clear or isolate stale WebView profile state, caches and service workers when trust is changed; disabling the bridge alone does not stop cached hostile scripts from affecting the web UI.
+- Invalid, expired, wrong-host, untrusted or otherwise failing certificates MUST block navigation and the bridge. Do not silently bypass certificate errors, downgrade to HTTP, or provide an unsafe continue button. Show a native, locally supplied error explaining that the server identity could not be verified and provide an out-of-band recovery process. Never render an unverified server's error page as the trusted application.
+- Standard CA and hostname validation authenticates the enrolled hostname under the configured trust store; it does not necessarily distinguish the intended server from an attacker possessing another valid certificate for that hostname or a malicious trusted CA. Where that stronger assurance is required, consider a securely provisioned server public-key or certificate pin **in addition to** normal validation. Pin enforcement MUST cover the actual WebView connections and relevant resources, including reconnects; a native preflight alone is insufficient. Verify feasibility for each WebView engine before promising it. In particular, WebView2's certificate-error event is documented for certificates it cannot verify; it is not, by itself, evidence that a valid but unexpected certificate can be rejected.
+- Localhost is not automatically trusted. For production desktop use, prefer an authenticated HTTPS loopback endpoint with an appropriately trusted identity and the same connection checks, or another separately designed and verified authenticated local transport that actually carries the WebView content. A development-only HTTP mode may be considered only as an explicit insecure opt-in, with a persistent warning and native bridge disabled; it does not establish a trusted application UI and MUST NOT be presented as protected mount control. Do not apply this exception to LAN or remote HTTP.
+
+The current `Program.cs` default constructs an `http://` listener, binding either `localhost` or `*` based on the saved remote-access setting; a supplied `--urls` can alter that binding. Therefore the proposed authenticated desktop mode is **not currently established** by the default listener. It requires a verified HTTPS endpoint or a trusted TLS-terminating reverse proxy, configured certificate and client enrollment. Secure any proxy-to-server hop too, or constrain it to a protected local boundary; a proxy must not be a way to serve attacker-replaced content. Assess impacts on ASCOM/Alpaca discovery, HTTP clients and existing browser access before changing listeners; an additional secure UI endpoint may be preferable to silently replacing the protocol endpoint. Verify the chart server-side SignalR client connections as well as the WebView connection under the selected certificate and proxy configuration.
+
+### 11.3 Enrollment, key changes and recovery
+
+Enrollment is a native-host operation, not a page-driven handshake. An administrator or user MUST provision the expected HTTPS origin and trust material through an authenticated, independent channel, such as a managed configuration or an in-person verified public-key fingerprint. An automatically discovered URL, page-provided fingerprint, or first-use prompt with an unverified fingerprint is not authentication against an active attacker. The user must have a way to check the identity out of band before accepting it. Store enrolled trust configuration with OS access controls; only an authorized administrator or user may change it.
+
+If pinning is chosen, define certificate/key rotation before deployment: provision current and next approved keys through the trusted channel, support planned overlap, expiry, revocation and an explicit authenticated replacement/recovery flow. A changed or mismatched key MUST fail closed; never automatically overwrite a pin or silently trust a new key after a mismatch. Avoid hard-coded installation-wide keys. Preserve normal certificate and hostname validation alongside any chosen pin unless a separately reviewed trust model specifies otherwise.
+
+### 11.4 Shared secrets and authentication roles
+
+A shared secret configured on the server can help **authenticate the client to the server** over an already authenticated TLS connection, but that is a different question from authenticating the server to the client. A password, API key, bearer token, shared marker or JavaScript-delivered secret alone does not protect an unencrypted or attacker-controlled page; a fake server can capture or relay it. A native challenge-response proof of server knowledge is also insufficient if checked on a separate connection: an attacker can relay a challenge to the real server while supplying different WebView content. Do not invent a custom HMAC handshake as a substitute for authenticated transport and binding to the actual content connection.
+
+If client authentication is required, select an established, reviewed mechanism such as normal application authentication, or mutual TLS where supported and operationally appropriate. Mutual TLS authenticates the client **and** uses server TLS authentication; it does not replace bridge authorization. Do not expose native credentials, private keys or shared secrets to JavaScript, URLs, logs or page-controlled storage. Use per-installation or per-user credentials where practical, OS-protected client storage and server-side secret storage/access controls, strong random provisioning, rotation and revocation. Never commit secrets, embed a universal secret in a distributed client, or hard-code them in the web app. Rate-limit and audit authentication failures without logging secrets. A non-secret bridge handshake or proof of client login MUST NOT be treated as evidence that the remote page is authentic.
+
+### 11.5 Restrict what trusted pages can do
+
+Authentication of the server is necessary but not sufficient: an XSS flaw, compromised same-origin script or compromised server can send allowed bridge messages. Keep the bridge limited to the exact operations in section 5, validate actual sender frame and origin for each message, enforce role and route allowlists, and revoke authorization on navigation. Do not add a generic native-method invocation, shell execution, arbitrary file access, unrestricted URL loading or generic download target. Validate and safely encode messages sent in either direction. A web message MUST NOT itself be considered proof of a genuine user gesture or user consent.
+
+The existing web Shutdown action is a server-side operation: a malicious same-origin page may bypass the bridge and attempt `POST /shutdown` directly. Bridge restrictions do not protect that endpoint or other mount-control APIs. Server-side authentication, authorization, CSRF/origin defenses and any required native user confirmation are separate design decisions and must be reviewed and verified independently. Avoid implying that client authentication alone grants authorization to shut down or control a mount.
+
+Prefer same-origin, self-hosted application scripts and assets; apply a tested restrictive Content Security Policy and protect against injection, including script, frame and connection sources, without breaking the Blazor, chart or 3D requirements. CSP and integrity controls are defense in depth, not a remedy for a hostile server that controls the entire response. Use a standard-privilege native process, isolate external navigation from the bridged WebView, and avoid sending sensitive data into a document after navigation. Browser profiles, cookies and storage should be isolated appropriately between unrelated servers and cleared or invalidated when the server trust relationship changes.
+
+### 11.6 Decisions and implementation feasibility
+
+These security requirements are proposed for implementation and must be validated on the actual Avalonia/WebView versions and supported platforms. Before implementation, decide the supported local and remote deployment modes; ownership and installation of certificates; client authentication requirements; whether pinning's additional protection justifies its lifecycle cost; and the user experience for enrollment and certificate renewal. Confirm reliable main-frame sender validation, document-start bootstrap, navigation restrictions and WebSocket/asset coverage on Windows WebView2 and any other target engine. Where an engine cannot enforce a requirement, it MUST NOT be represented as a supported secure configuration.
+
+### 11.7 Security acceptance tests
+
+- Reject an untrusted CA, expired certificate, hostname mismatch and HTTPS-to-HTTP redirect for both main and child windows; no remote content or bridge is exposed as trusted. Verify a known-valid certificate for the **wrong enrolled hostname** also fails.
+- If pinning is enabled, reject an unexpected but CA-valid certificate/key for the correct hostname; accept an explicitly enrolled current or next key, and verify rotation, removal and mismatch recovery. Test the actual WebView, assets and reconnects, not merely a separate HTTP client.
+- Attempt DNS changes, connection switching after preflight, a substituted loopback HTTP listener, hostile redirects, mixed-content script loads and WebSocket downgrade. Confirm that insecure endpoints cannot be treated as authenticated, that no credentials are disclosed, and that failures are visible in native UI.
+- Test an untrusted iframe, top-level navigation, stale document messages and attempts to open disallowed routes or invoke unsupported operations. Test the chosen engine's sender-identification and injection restrictions rather than relying on claimed IDs.
+- Test a replayed or relayed secret/challenge against the design; verify that no page-provided secret, handshake marker or successful client login makes a substituted server trusted. Verify secret rotation and revocation if client credentials are used.
+- Test shutdown and mount endpoints separately for authentication, authorization and cross-origin request protection; test a malicious script in the trusted origin to establish the remaining limits of the bridge and server-side controls.
+
+## 12. References
 
 - [Avalonia: embedding web content](https://docs.avaloniaui.net/docs/app-development/embedding-web-content)
 - [Avalonia: NativeWebView](https://docs.avaloniaui.net/controls/web/nativewebview)
 - [Microsoft: Blazor hosting models and circuits](https://learn.microsoft.com/en-us/aspnet/core/blazor/hosting-models)
 - [Microsoft: develop secure WebView2 apps](https://learn.microsoft.com/en-us/microsoft-edge/webview2/concepts/security)
+- [Microsoft: WebView2 certificate error event](https://learn.microsoft.com/en-us/microsoft-edge/webview2/reference/win32/icorewebview2_14)
+- [OWASP: Transport Layer Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Transport_Layer_Security_Cheat_Sheet.html)
