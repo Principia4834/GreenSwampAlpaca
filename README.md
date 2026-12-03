@@ -8,6 +8,7 @@
 [![Windows | Linux | macOS](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)](https://github.com/Principia4834/GreenSwampAlpaca/releases)
 
 #### Prebuilt installers and distribution packages for macOS (Intel and Apple Silicon), Linux (amd64, RPi arm and arm64) and Windows (x64 and x86).
+**[⬇ More information here](https://principia4834.github.io/GreenSwampAlpaca/)**
 
 **[⬇ Download the latest release](https://github.com/Principia4834/GreenSwampAlpaca/releases/latest)** · **[🚀 Quick Start](GreenSwamp.Alpaca.Server/docs/QUICK-START.md)** · [📖 User Guide](https://github.com/Principia4834/GreenSwampAlpaca/wiki) · [🗂 All releases](https://github.com/Principia4834/GreenSwampAlpaca/releases)
 
