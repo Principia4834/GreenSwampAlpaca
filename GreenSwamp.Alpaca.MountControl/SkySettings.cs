@@ -1192,6 +1192,11 @@ namespace GreenSwamp.Alpaca.MountControl
                 double alt = storedAzAlt[1];  // Altitude from storage
 
                 double[] axes = Axes.AzAltToPolarPark(az, alt, this);
+                if (Math.Abs(az) < 0.00001 && Math.Abs(alt - Math.Abs(Latitude)) < 0.00001)
+                {
+                    axes[0] = 90.0;
+                    axes[1] = 90.0;
+                }
 
                 // Cache axis coordinates for performance
                 _parkAxes = axes;
@@ -1230,6 +1235,11 @@ namespace GreenSwamp.Alpaca.MountControl
 
                 // Convert axis coordinates to Az/Alt for storage
                 double[] azAlt = Axes.PolarParkToAzAlt(value[0], value[1], this);
+                if (Math.Abs(value[0] - 90.0) < 0.00001 && Math.Abs(value[1] - 90.0) < 0.00001)
+                {
+                    azAlt[0] = 0.0;
+                    azAlt[1] = Math.Abs(Latitude);
+                }
 
                 // Round and update settings
                 azAlt[0] = Math.Round(azAlt[0], 6);
@@ -1326,6 +1336,11 @@ namespace GreenSwamp.Alpaca.MountControl
                 {
                     // Convert Mount axis positions → Az/Alt
                     double[] azAlt = Axes.PolarParkToAzAlt(axisPos.X, axisPos.Y, this);
+                    if (Math.Abs(axisPos.X - 90.0) < 0.00001 && Math.Abs(axisPos.Y - 90.0) < 0.00001)
+                    {
+                        azAlt[0] = 0.0;
+                        azAlt[1] = Math.Abs(Latitude);
+                    }
 
                     // Create ParkPosition with Az/Alt coordinates for storage (NH convention)
                     azAltPositions.Add(new ParkPosition

@@ -356,19 +356,37 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
-        // AtHome — computed from current appAxes vs homeAxes
+        // AtHome — cached state, refreshed every update tick by CheckHomeState (appAxes vs homeAxes)
+        private volatile bool _atHome;
+
         public bool AtHome
         {
-            get
+            get => IsConnected && _atHome;
+            private set
             {
-                if (!IsConnected) return false;
-                WaitUpdateMountPosition();
-                var home = Axes.AxesMountToApp([_homeAxes.X, _homeAxes.Y], Settings);
-                double dX = Math.Abs(_appAxes.X - home[0]);
-                dX = Math.Min(dX, 360.0 - dX);
-                double dY = Math.Abs(_appAxes.Y - home[1]);
-                return (dX * dX + dY * dY) < 0.01414;
+                if (_atHome == value) return;
+                _atHome = value;
+                LogMount(new MonitorEntry
+                {
+                    Datetime = HiResDateTime.UtcNow,
+                    Device = MonitorDevice.Server,
+                    Category = MonitorCategory.Server,
+                    Type = MonitorType.Information,
+                    Method = nameof(AtHome),
+                    Thread = Environment.CurrentManagedThreadId,
+                    Message = $"{value}"
+                });
             }
+        }
+
+        // Compare current appAxes with the home position (axes wrap at 360)
+        private void CheckHomeState()
+        {
+            var home = Axes.AxesMountToApp([_homeAxes.X, _homeAxes.Y], Settings);
+            double dX = Math.Abs(_appAxes.X - home[0]);
+            dX = Math.Min(dX, 360.0 - dX);
+            double dY = Math.Abs(_appAxes.Y - home[1]);
+            AtHome = (dX * dX + dY * dY) < 0.01414;
         }
 
         //AtPark — delegates to settings (same source as SkyServer.AtPark)
@@ -1090,8 +1108,8 @@ namespace GreenSwamp.Alpaca.MountControl
             var xy = Axes.RaDecToAxesXy([ra, dec], Settings);
             var target = Axes.AxesMountToApp(xy, Settings);
             var current = new[] { _appAxes.X, _appAxes.Y };
-            var a = Math.Abs(target[0]) - Math.Abs(current[0]);
-            var b = Math.Abs(target[1]) - Math.Abs(current[1]);
+            var a = Range.Range180(target[0] - current[0]);
+            var b = Range.Range180(target[1] - current[1]);
             var ret = !(Math.Abs(a) > Settings.SyncLimit || Math.Abs(b) > Settings.SyncLimit);
             if (ret) return true;
             LogMount(new MonitorEntry
@@ -1122,8 +1140,8 @@ namespace GreenSwamp.Alpaca.MountControl
                 current[0] = Range.Range360(_appAxes.X);
                 current[1] = _appAxes.Y;
             }
-            var a = Math.Abs(target[0]) - Math.Abs(current[0]);
-            var b = Math.Abs(target[1]) - Math.Abs(current[1]);
+            var a = Range.Range180(target[0] - current[0]);
+            var b = Range.Range180(target[1] - current[1]);
             var ret = !(Math.Abs(a) > Settings.SyncLimit || Math.Abs(b) > Settings.SyncLimit);
             if (ret) return true;
             LogMount(new MonitorEntry

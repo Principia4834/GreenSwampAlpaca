@@ -135,16 +135,12 @@ namespace GreenSwamp.Alpaca.MountControl
                         case MountType.SkyWatcher:
                             if (settings.PolarMode == PolarMode.Left)
                             {
+                                // Inverse of AxesMountToApp for Left mode
                                 if (settings.Latitude < 0)
                                 {
-                                    a[0] = 180 - a[0];
-                                    a[1] = a[1];
+                                    a[0] = -a[0];
                                 }
-                                else
-                                {
-                                    a[0] = a[0];
-                                    a[1] = 180 - a[1];
-                                }
+                                a[1] = 180 - a[1];
                             }
                             else
                             {

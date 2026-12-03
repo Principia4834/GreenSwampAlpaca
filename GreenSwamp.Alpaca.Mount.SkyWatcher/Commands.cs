@@ -131,8 +131,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         internal void LoadMountDefaults()
         {
             MountConnected = true;
-            GetAxisVersion(Axis.Axis1);
             GetAxisVersion(Axis.Axis2);
+            GetAxisVersion(Axis.Axis1); // last so the primary axis sets the advanced command set flag
             //calculate resolution needed
             GetResolutionFactors();
             // Inquire Gear Rate
@@ -302,14 +302,14 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 // New
                 response = CmdToMount(Axis.Axis1, 'X', "0002");
                 revNew[0] = String32ToInt(response, true, 1);
-                msg = $"Axis1|:X0002|{response}";
+                msg = $":X10002|{response}";
                 monitorItem = new MonitorEntry
                 { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = msg };
                 LogMonitor(monitorItem);
 
                 response = CmdToMount(Axis.Axis2, 'X', "0002");
                 revNew[1] = String32ToInt(response, true, 1);
-                msg = $"Axis2|:X0002|{response}";
+                msg = $":X20002|{response}";
                 monitorItem = new MonitorEntry
                 { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = msg };
                 LogMonitor(monitorItem);
@@ -322,7 +322,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             revOld[0] = StringToLong(response);
             if ((_axisVersion[0] & 0x0000FF) == 0x80) { revOld[0] = 0x162B97; } // for 80GT mount
             if ((_axisGearRatios[0] & 0x0000FF) == 0x82) { revOld[0] = 0x205318; } // for 114GT mount
-            msg = $"Axis1|:a|{response}";
+            msg = $":a1|{response}";
             monitorItem = new MonitorEntry
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = msg };
             LogMonitor(monitorItem);
@@ -331,7 +331,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             revOld[1] = StringToLong(response);
             if ((_axisVersion[1] & 0x0000FF) == 0x80) { revOld[1] = 0x162B97; } // for 80GT mount
             if ((_axisGearRatios[1] & 0x0000FF) == 0x82) { revOld[1] = 0x205318; } // for 114GT mount
-            msg = $"Axis2|:a|{response}";
+            msg = $":a2|{response}";
             monitorItem = new MonitorEntry
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = msg };
             LogMonitor(monitorItem);
@@ -360,7 +360,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             {
                 response = CmdToMount(axis, 'X', "0002");    //0x02(�02�): Resolution of the axis (Counts per revolution)
                 var gearRatio = String32ToInt(response, true, _resolutionFactor[(int)axis]);
-                msg = "X0002";
+                msg = axis == Axis.Axis1 ? ":X10002" : ":X20002";
                 switch (axis)
                 {
                     case Axis.Axis1:
@@ -382,7 +382,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             }
             else
             {
-                msg = "a";
+                msg = axis == Axis.Axis1 ? ":a1" : ":a2";
                 response = CmdToMount(axis, 'a', null);
                 var gearRatio = StringToLong(response);
                 // There is a issue in the earlier version firmware(Before 2.00) of motor controller MC001.
@@ -419,7 +419,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 _factorStepToRad[(int)axis] = 2 * Math.PI / gearRatio;
             }
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":{msg}|{axis}|{response}|{_stepsPerRev[(int)axis]}|Custom:{_customMount360Steps[(int)axis]}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{msg}|{response}|{_stepsPerRev[(int)axis]}|Custom:{_customMount360Steps[(int)axis]}" };
             LogMonitor(monitorItem);
         }
 
@@ -437,7 +437,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             _factorRadRateToInt[(int)axis] = _stepTimerFreq[(int)axis] / _factorRadToStep[(int)axis];
 
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":b|{axis}|{response}|{timeFreq}|{_factorRadRateToInt[(int)axis]}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{(axis == Axis.Axis1 ? ":b1" : ":b2")}|{response}|{timeFreq}|{_factorRadRateToInt[(int)axis]}" };
             LogMonitor(monitorItem);
         }
 
@@ -472,7 +472,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             var response = CmdToMount(axis, 'd', null);
             var responseString = StringToLong(response);
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":d|{axis}|{response}|{responseString}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{(axis == Axis.Axis1 ? ":d1" : ":d2")}|{response}|{responseString}" };
             LogMonitor(monitorItem);
         }
 
@@ -502,7 +502,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 second = int.Parse(response.Substring(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                 mountModel = int.Parse(response.Substring(1, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                 mountVersion = $"{first}.{second:D2}";
-                msg = "X0005";
+                msg = axis == Axis.Axis1 ? ":X10005" : ":X20005";
             }
             else
             {
@@ -514,7 +514,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 second = int.Parse(response.Substring(3, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                 mountModel = int.Parse(response.Substring(5, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
                 mountVersion = $"{first}.{second:D2}";
-                msg = "e";
+                msg = axis == Axis.Axis1 ? ":e1" : ":e2";
             }
 
             if (axis == Axis.Axis1)
@@ -522,37 +522,38 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 _axisStringVersion[0] = mountVersion;
                 _axisVersion[0] = intVersion;
                 _axisModel[0] = mountModel;
+
+                var version = new Version(first, second);
+                // Exclude AZ GTI in EQ mode prior version 3.40
+                if (mountModel == 165 && version < AzgTiAdvancedSetSupportedVersion)
+                {
+                    SupportAdvancedCommandSet = false;
+                }
+                // SW recommends no support for single axis trackers 0x07, 0x08, 0x0A, and 0x0F
+                // "Star Adventurer Mount" advanced firmware 3.130.07 exclude
+                else if (intVersion == 0x038207)
+                {
+                    SupportAdvancedCommandSet = false;
+                }
+                else if (intVersion > 0x032200)  //205312
+                {
+                    SupportAdvancedCommandSet = true;
+                }
+                else
+                {
+                    SupportAdvancedCommandSet = false;
+                }
             }
             else
             {
+                // The secondary axis version is not used for the advanced command set check; newer mounts use it for the WiFi version
                 _axisStringVersion[1] = mountVersion;
                 _axisVersion[1] = intVersion;
                 _axisModel[1] = mountModel;
             }
 
-            var version = new Version(first, second);
-            // Exclude AZ GTI in EQ mode prior version 3.40
-            if (mountModel == 165 && version < AzgTiAdvancedSetSupportedVersion)
-            {
-                SupportAdvancedCommandSet = false;
-            }
-            // SW recommends no support for single axis trackers 0x07, 0x08, 0x0A, and 0x0F
-            // "Star Adventurer Mount" advanced firmware 3.130.07 exclude
-            else if (intVersion == 0x038207)
-            {
-                SupportAdvancedCommandSet = false;
-            }
-            else if (intVersion > 0x032200)  //205312
-            {
-                SupportAdvancedCommandSet = true;
-            }
-            else
-            {
-                SupportAdvancedCommandSet = false;
-            }
-
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":{msg}|{axis}|{response}|{_axisStringVersion[(int)axis]}|Advanced:{SupportAdvancedCommandSet}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{msg}|{response}|{_axisStringVersion[(int)axis]}|Advanced:{SupportAdvancedCommandSet}" };
             LogMonitor(monitorItem);
         }
 
@@ -644,7 +645,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             _highSpeedRatio[(int)axis] = highSpeedRatio;
 
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":g|{axis}|{response}|{highSpeedRatio}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{(axis == Axis.Axis1 ? ":g1" : ":g2")}|{response}|{highSpeedRatio}" };
             LogMonitor(monitorItem);
         }
 
@@ -736,7 +737,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     response = CmdToMount(axis, 'X', "0003", true);
                     iPosition = String32ToInt(response, true, _resolutionFactor[(int)axis]);
                     // _positions[(int)axis] = StepToAngle(axis, iPosition);
-                    msg = "X";
+                    msg = axis == Axis.Axis1 ? ":X10003" : ":X20003";
                 }
                 else
                 {
@@ -747,11 +748,11 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     }
                     iPosition = StringToLong(response);
                     iPosition -= 0x00800000;
-                    msg = "j";
+                    msg = axis == Axis.Axis1 ? ":j1" : ":j2";
                 }
 
                 var monitorItem = new MonitorEntry
-                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":{msg}|{axis}|{response}|{iPosition}" };
+                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{msg}|{response}|{iPosition}" };
                 LogMonitor(monitorItem);
             }
             catch (Exception ex)
@@ -936,7 +937,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             var response = CmdToMount(axis, 'q', szCmd);
 
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":q|{axis}|{response}|{szCmd}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{(axis == Axis.Axis1 ? ":q1" : ":q2")}|{response}|{szCmd}" };
             LogMonitor(monitorItem);
 
             return response;
@@ -956,7 +957,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             var ret = pecPeriod;
 
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":s|{axis}|{response}|{pecPeriod}|Custom:{_customRaWormSteps[ax]}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{(axis == Axis.Axis1 ? ":s1" : ":s2")}|{response}|{pecPeriod}|Custom:{_customRaWormSteps[ax]}" };
             LogMonitor(monitorItem);
 
             if (!SupportAdvancedCommandSet || !AllowAdvancedCommandSet) return ret;
@@ -968,7 +969,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             ret = pecPeriod;
 
             monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $":X000E|{axis}|{response}|{pecPeriod}|Custom:{_customRaWormSteps[ax]}" };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{(axis == Axis.Axis1 ? ":X1000E" : ":X2000E")}|{response}|{pecPeriod}|Custom:{_customRaWormSteps[ax]}" };
             LogMonitor(monitorItem);
 
             return ret;
