@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     private static readonly Regex WindowKeyPattern = new("^[A-Za-z0-9_-]{1,128}$");
 
     private readonly string[] _args;
+    private readonly bool _secure;
     private readonly ClientSettings _settings = ClientSettings.Load();
     private readonly Dictionary<string, NativeWebDialog> _children = new();
     private Uri? _origin;
@@ -19,6 +20,7 @@ public partial class MainWindow : Window
     public MainWindow(string[] args)
     {
         _args = args;
+        _secure = args.Contains("--secure", StringComparer.OrdinalIgnoreCase);
         InitializeComponent();
         Opened += async (_, _) => await StartAsync();
         Closing += (_, _) => CloseChildren();
@@ -33,14 +35,25 @@ public partial class MainWindow : Window
 
     private async Task StartAsync()
     {
-        var url = _args.FirstOrDefault() ?? _settings.ServerUrl;
+        var url = _args.FirstOrDefault(a => !a.StartsWith("--")) ?? _settings.ServerUrl;
         while (!TryGetOrigin(url, out _origin))
         {
-            url = await new PromptWindow("Server address", "Enter the server's HTTPS address, for example https://192.168.1.20:5443",
+            var example = _secure ? "https://192.168.1.20:5443" : "http://192.168.1.20:31416";
+            url = await new PromptWindow("Server address", $"Enter the server's {(_secure ? "HTTPS" : "HTTP")} address, for example {example}",
                 "Connect", withInput: true, initialText: url).ShowDialog<string?>(this);
             if (url is null) { Close(); return; }
         }
 
+        if (_secure && !await ConfirmCertificateAsync()) { Close(); return; }
+
+        _settings.ServerUrl = _origin!.AbsoluteUri;
+        _settings.Save();
+        Web.Source = _origin;
+    }
+
+    // Secure mode only: the certificate must validate against the OS trust store and the user confirms its fingerprint on first use.
+    private async Task<bool> ConfirmCertificateAsync()
+    {
         string fingerprint;
         try
         {
@@ -51,8 +64,7 @@ public partial class MainWindow : Window
             await new PromptWindow("Cannot connect securely",
                 $"The server's certificate could not be validated by this computer. Install the certificate authority in the operating system trust store, then try again.\n\n{ex.Message}",
                 "Close").ShowDialog<string?>(this);
-            Close();
-            return;
+            return false;
         }
 
         var key = _origin!.GetLeftPart(UriPartial.Authority);
@@ -62,17 +74,15 @@ public partial class MainWindow : Window
             var confirmed = await new PromptWindow("Confirm server certificate",
                 $"{reason}\n\nCompare this SHA-256 fingerprint with the value shown on the server. Only continue if they match exactly.\n\n{fingerprint}",
                 "They match").ShowDialog<string?>(this);
-            if (confirmed is null) { Close(); return; }
+            if (confirmed is null) return false;
             _settings.TrustedFingerprints[key] = fingerprint;
         }
 
-        _settings.ServerUrl = _origin.AbsoluteUri;
-        _settings.Save();
-        Web.Source = _origin;
+        return true;
     }
 
-    private static bool TryGetOrigin(string? text, out Uri? origin) =>
-        Uri.TryCreate(text, UriKind.Absolute, out origin) && origin.Scheme == Uri.UriSchemeHttps;
+    private bool TryGetOrigin(string? text, out Uri? origin) =>
+        Uri.TryCreate(text, UriKind.Absolute, out origin) && origin.Scheme == (_secure ? Uri.UriSchemeHttps : Uri.UriSchemeHttp);
 
     private bool IsServer(Uri? uri) =>
         uri is not null && _origin is not null && uri.Scheme == _origin.Scheme && uri.Authority == _origin.Authority;
