@@ -1,6 +1,7 @@
 ﻿using System.Text.Json;
 using System.Text.RegularExpressions;
 using Avalonia.Controls;
+using Avalonia.Platform;
 using Avalonia.Media;
 using Avalonia.Threading;
 
@@ -24,6 +25,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Opened += async (_, _) => await StartAsync();
         Closing += (_, _) => CloseChildren();
+        Web.EnvironmentRequested += (_, e) => ConfigureEnvironment(e);
         Web.NavigationStarted += (_, e) => GuardNavigation(e.Request, () => e.Cancel = true);
         Web.NewWindowRequested += (_, e) =>
         {
@@ -36,6 +38,28 @@ public partial class MainWindow : Window
             var url = await PickServerAsync();
             if (url is not null) await ConnectAsync(url);
         };
+    }
+
+    // Keeps web view data in a per-user folder instead of beside the exe (read-only once installed). Every web view must use the same options.
+    // macOS needs nothing: WKWebView already stores its data per user.
+    private static void ConfigureEnvironment(WebViewEnvironmentRequestedEventArgs e)
+    {
+        var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GreenSwampAlpaca", "webview");
+        var cache = Path.Combine(data, "cache");
+        switch (e)
+        {
+            case WindowsWebView2EnvironmentRequestedEventArgs windows:
+                windows.UserDataFolder = data;
+                break;
+            case GtkWebViewEnvironmentRequestedEventArgs gtk:
+                gtk.BaseDataDirectory = data;
+                gtk.BaseCacheDirectory = cache;
+                break;
+            case LinuxWpeWebViewEnvironmentRequestedEventArgs wpe:
+                wpe.DataDirectory = data;
+                wpe.CacheDirectory = cache;
+                break;
+        }
     }
 
     private async Task StartAsync()
@@ -172,6 +196,7 @@ public partial class MainWindow : Window
         if (_children.ContainsKey(key)) return;
 
         var dialog = new NativeWebDialog { Title = "GreenSwamp Alpaca", CanUserResize = true, Source = uri };
+        dialog.EnvironmentRequested += (_, e) => ConfigureEnvironment(e);
         dialog.Resize(width, height);
         dialog.NavigationStarted += (_, e) => GuardNavigation(e.Request, () => e.Cancel = true);
         dialog.NewWindowRequested += (_, e) =>
@@ -205,7 +230,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            _ = Web.InvokeScript($"chartWindowInterop.onHostClosed({JsonSerializer.Serialize(key)})");
+            _ = Web.InvokeScript($"chartWindowInterop.onHostClosed({JsonSerializer.Serialize(key, ClientJsonContext.Default.String)})");
         }
         catch (ObjectDisposedException)
         {

@@ -1,6 +1,13 @@
 ﻿using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GreenSwamp.Alpaca.Desktop;
+
+// Source-generated serializer so the settings file works in trimmed builds.
+[JsonSourceGenerationOptions(WriteIndented = true)]
+[JsonSerializable(typeof(ClientSettings))]
+[JsonSerializable(typeof(string))]
+internal sealed partial class ClientJsonContext : JsonSerializerContext;
 
 internal sealed record ServerEntry(string Name, string Url)
 {
@@ -24,7 +31,7 @@ internal sealed class ClientSettings
         try
         {
             return File.Exists(FilePath)
-                ? JsonSerializer.Deserialize<ClientSettings>(File.ReadAllText(FilePath)) ?? new ClientSettings()
+                ? JsonSerializer.Deserialize(File.ReadAllText(FilePath), ClientJsonContext.Default.ClientSettings) ?? new ClientSettings()
                 : new ClientSettings();
         }
         catch (Exception ex) when (ex is IOException or JsonException)
@@ -36,6 +43,6 @@ internal sealed class ClientSettings
     public void Save()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, ClientJsonContext.Default.ClientSettings));
     }
 }
