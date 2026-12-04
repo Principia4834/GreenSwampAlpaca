@@ -140,11 +140,12 @@ else
                                    IsUiClientConnected="@isUiClientConnected" />
                     </MudPaper>
 
-                    <MudPaper Elevation="1" Class="pa-3">
+                    <MudPaper Id="@($"gs-measure-hand-{dn}")" Elevation="1" Class="pa-3">
                         <PanelHeader Title="@Loc["MCtl_HandController"]"
                                      PopOutUrl="@($"/popout/hand/{dn}")"
                                      PopOutKey="@($"gs-popout-hand-{dn}")"
                                      PopOutWidth="460" PopOutHeight="600"
+                                     PopOutMeasureId="@($"gs-measure-hand-{dn}")"
                                      Disabled="@(!isUiClientConnected)" />
                         <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
                     </MudPaper>

@@ -20,6 +20,13 @@
 
 window.gsChartWindows = window.gsChartWindows || {};
 
+// The Avalonia desktop client injects invokeCSharpAction; ordinary browsers do not have it.
+const gsInDesktopHost = () => typeof window.invokeCSharpAction === 'function';
+const gsPostToHost = (message) => window.invokeCSharpAction(JSON.stringify(message));
+
+// Page background as a CSS colour string, so the host window matches it while a child page loads.
+const gsPageBackground = () => getComputedStyle(document.body).backgroundColor;
+
 window.chartWindowInterop = {
 
     // Opens a chart page in a new browser window.
@@ -27,11 +34,30 @@ window.chartWindowInterop = {
     // url:       The Blazor page URL (e.g. "/charts/radec").
     // windowKey: A unique string so we can track and focus-reuse the same window.
     // width, height: Desired window dimensions in pixels.
-    open: (dotNetRef, url, windowKey, width, height) => {
+    open: (dotNetRef, url, windowKey, width, height, measureId, extraHeight) => {
         // If the window for this key is already open, just bring it to the front.
         const existing = window.gsChartWindows[windowKey];
         if (existing && !existing.closed) {
             existing.focus();
+            return;
+        }
+
+        if (gsInDesktopHost()) {
+            // Size the host window from the on-screen panel; the caller's width and height are the fallback.
+            const target = measureId && document.getElementById(measureId);
+            const rect = target && target.getBoundingClientRect();
+            if (rect && rect.width > 0 && rect.height > 0) {
+                width = Math.ceil(rect.width) + 16;
+                height = Math.ceil(rect.height) + (extraHeight || 0);
+            }
+            // The host owns the window; this stand-in lets isOpen, close and shutdown work unchanged.
+            window.gsChartWindows[windowKey] = {
+                closed: false,
+                dotNetRef: dotNetRef,
+                focus: () => gsPostToHost({ op: 'open', url, key: windowKey, width, height, background: gsPageBackground() }),
+                close: () => gsPostToHost({ op: 'close', key: windowKey })
+            };
+            gsPostToHost({ op: 'open', url, key: windowKey, width, height, background: gsPageBackground() });
             return;
         }
 
@@ -68,6 +94,7 @@ window.chartWindowInterop = {
 
     // Closes this (pop-out) window when the window that opened it is closed or gone.
     closeWithOpener: () => {
+        if (gsInDesktopHost()) return; // the host closes child windows itself
         if (window.__gsOpenerWatch) return;
         window.__gsOpenerWatch = setInterval(() => {
             if (!window.opener || window.opener.closed) {
@@ -89,6 +116,10 @@ window.chartWindowInterop = {
             const key = w + 'x' + h;
             if (key === last) return;
             last = key;
+            if (gsInDesktopHost()) {
+                gsPostToHost({ op: 'resize', width: w, height: h });
+                return;
+            }
             const dw = window.outerWidth - window.innerWidth;
             const dh = window.outerHeight - window.innerHeight;
             window.resizeTo(w + dw, h + dh);
@@ -96,6 +127,15 @@ window.chartWindowInterop = {
         window.__gsFitObserver = new ResizeObserver(apply);
         window.__gsFitObserver.observe(el);
         apply();
+    },
+
+    // Called by the desktop host when a child window it owns has been closed.
+    onHostClosed: (windowKey) => {
+        const entry = window.gsChartWindows[windowKey];
+        if (!entry) return;
+        entry.closed = true;
+        delete window.gsChartWindows[windowKey];
+        if (entry.dotNetRef) entry.dotNetRef.invokeMethodAsync('OnChartWindowClosed', windowKey);
     },
 
     // Returns true if the named window is currently open.

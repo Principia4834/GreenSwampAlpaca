@@ -21,6 +21,12 @@
     [Parameter] public int Width { get; set; } = 420;
     [Parameter] public int Height { get; set; } = 520;
 
+    /// <summary>Id of the on-screen element the desktop client measures to size the pop-out; Width and Height are the fallback.</summary>
+    [Parameter] public string? MeasureId { get; set; }
+
+    /// <summary>Height the pop-out adds around the measured element (heading and padding).</summary>
+    [Parameter] public int MeasureExtraHeight { get; set; }
+
     /// <summary>Disables the button, e.g. while no mount is connected.</summary>
     [Parameter] public bool Disabled { get; set; }
 
@@ -34,7 +40,7 @@
     private async Task OpenAsync()
     {
         _dotNetRef ??= DotNetObjectReference.Create(this);
-        await JS.InvokeVoidAsync("chartWindowInterop.open", _dotNetRef, Url, WindowKey, Width, Height);
+        await JS.InvokeVoidAsync("chartWindowInterop.open", _dotNetRef, Url, WindowKey, Width, Height, MeasureId, MeasureExtraHeight);
     }
 
     [JSInvokable]

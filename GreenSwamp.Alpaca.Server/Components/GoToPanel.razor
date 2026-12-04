@@ -14,9 +14,11 @@
                          PopOutUrl="@($"/popout/actions/{DeviceNumber}")"
                          PopOutKey="@($"gs-popout-actions-{DeviceNumber}")"
                          PopOutWidth="260" PopOutHeight="520"
+                         PopOutMeasureId="@($"gs-measure-goto-{DeviceNumber}")" PopOutMeasureExtraHeight="49"
                          Disabled="@(!IsUiClientConnected)" />
             <MudStack Spacing="3" Class="mt-1">
                 @* Mount control buttons: Park, Home, Tracking etc *@
+                <div id="@($"gs-measure-goto-{DeviceNumber}")" style="display:flex;width:max-content">
                 <MountButtonBar State="@State"
                                 DeviceNumber="@DeviceNumber"
                                 IsConnected="@IsUiClientConnected"
@@ -24,6 +26,7 @@
                                 ShowPrimaryButtons="true"
                                 ShowStopButton="false"
                                 OnSettingsClick="OpenSettingsPanel" />
+                </div>
                 <MudDivider />
 
             @* Go To Action buttons (left) + coordinate fields (right) *@

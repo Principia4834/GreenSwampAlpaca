@@ -331,6 +331,9 @@ namespace GreenSwamp.Alpaca.Server
             // Load versioned user settings support
             builder.Configuration.AddVersionedUserSettings();
 
+            // Optional HTTPS listener for the Avalonia desktop client
+            DesktopHttpsSettings.Configure(builder);
+
             var supportedCultureSettings = builder.Configuration
                 .GetSection(SupportedCultureSettings.SectionName)
                 .Get<SupportedCultureSettings>()
