@@ -31,33 +31,58 @@ public partial class MainWindow : Window
             GuardNavigation(e.Request, () => { });
         };
         Web.WebMessageReceived += (_, e) => Dispatcher.UIThread.Post(() => HandleMainMessage(e.Body));
+        ServerButton.Click += async (_, _) =>
+        {
+            var url = await PickServerAsync();
+            if (url is not null) await ConnectAsync(url);
+        };
     }
 
     private async Task StartAsync()
     {
-        var url = _args.FirstOrDefault(a => !a.StartsWith("--")) ?? _settings.ServerUrl;
-        while (!TryGetOrigin(url, out _origin))
+        // An address on the command line wins; a single saved server is used directly; otherwise the user picks.
+        var url = _args.FirstOrDefault(a => !a.StartsWith("--"));
+        var first = true;
+        while (true)
         {
-            var example = _secure ? "https://192.168.1.20:5443" : "http://192.168.1.20:31416";
-            url = await new PromptWindow("Server address", $"Enter the server's {(_secure ? "HTTPS" : "HTTP")} address, for example {example}",
-                "Connect", withInput: true, initialText: url).ShowDialog<string?>(this);
+            url ??= first && _settings.Servers.Count == 1 ? _settings.Servers[0].Url : await PickServerAsync();
+            first = false;
             if (url is null) { Close(); return; }
+            if (await ConnectAsync(url)) return;
+            url = null;
         }
+    }
 
-        if (_secure && !await ConfirmCertificateAsync()) { Close(); return; }
-
-        _settings.ServerUrl = _origin!.AbsoluteUri;
+    private async Task<string?> PickServerAsync()
+    {
+        var example = _secure ? "https://192.168.1.20:5443" : "http://192.168.1.20:31416";
+        var url = await new ServerPickerWindow(_settings.Servers, text => TryGetOrigin(text, out var origin) ? origin!.AbsoluteUri : null, example)
+            .ShowDialog<ServerEntry?>(this);
         _settings.Save();
-        Web.Source = _origin;
+        return url?.Url;
+    }
+
+    // Switches the web view to the given server. On any failure the current server stays loaded.
+    private async Task<bool> ConnectAsync(string url)
+    {
+        if (!TryGetOrigin(url, out var origin)) return false;
+        if (_secure && !await ConfirmCertificateAsync(origin!)) return false;
+
+        CloseChildren();
+        _origin = origin;
+        if (!_settings.Servers.Any(s => s.Url == origin!.AbsoluteUri)) _settings.Servers.Add(new ServerEntry(origin!.Host, origin.AbsoluteUri));
+        _settings.Save();
+        Web.Source = origin!;
+        return true;
     }
 
     // Secure mode only: the certificate must validate against the OS trust store and the user confirms its fingerprint on first use.
-    private async Task<bool> ConfirmCertificateAsync()
+    private async Task<bool> ConfirmCertificateAsync(Uri origin)
     {
         string fingerprint;
         try
         {
-            fingerprint = await CertificateProbe.GetFingerprintAsync(_origin!);
+            fingerprint = await CertificateProbe.GetFingerprintAsync(origin);
         }
         catch (Exception ex)
         {
@@ -67,7 +92,7 @@ public partial class MainWindow : Window
             return false;
         }
 
-        var key = _origin!.GetLeftPart(UriPartial.Authority);
+        var key = origin.GetLeftPart(UriPartial.Authority);
         if (!_settings.TrustedFingerprints.TryGetValue(key, out var trusted) || trusted != fingerprint)
         {
             var reason = trusted is null ? "This is the first connection to this server." : "The server's certificate has CHANGED since you last confirmed it.";

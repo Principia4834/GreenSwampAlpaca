@@ -2,13 +2,19 @@
 
 namespace GreenSwamp.Alpaca.Desktop;
 
-// Per-user client settings: the server address and the certificate fingerprints the user has confirmed.
+internal sealed record ServerEntry(string Name, string Url)
+{
+    public override string ToString() => $"{Name}  ({Url})";
+}
+
+// Per-user client settings: the saved servers and the certificate fingerprints the user has confirmed.
 internal sealed class ClientSettings
 {
     private static readonly string FilePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreenSwampAlpacaClient", "client.json");
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "GreenSwampAlpaca", "client.json");
 
-    public string? ServerUrl { get; set; }
+    // Saved servers shown in the picker.
+    public List<ServerEntry> Servers { get; set; } = [];
 
     // Confirmed SHA-256 certificate fingerprint per server origin.
     public Dictionary<string, string> TrustedFingerprints { get; set; } = new(StringComparer.OrdinalIgnoreCase);

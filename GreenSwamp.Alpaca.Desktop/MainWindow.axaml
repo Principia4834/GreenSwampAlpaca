@@ -2,6 +2,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="GreenSwamp.Alpaca.Desktop.MainWindow"
         Title="GreenSwamp Alpaca"
+        Icon="avares://GreenSwamp.Alpaca.Desktop/greenswamp.ico"
         Width="1280" Height="800">
-    <NativeWebView x:Name="Web" />
+    <Grid ColumnDefinitions="30,*">
+        <Button x:Name="ServerButton" Grid.Column="0" VerticalAlignment="Top" HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center" Padding="0,6" ToolTip.Tip="Switch server">
+            <Path Data="M2,4 H14 M2,9 H14 M2,14 H14" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="2" />
+        </Button>
+        <NativeWebView x:Name="Web" Grid.Column="1" />
+    </Grid>
 </Window>
