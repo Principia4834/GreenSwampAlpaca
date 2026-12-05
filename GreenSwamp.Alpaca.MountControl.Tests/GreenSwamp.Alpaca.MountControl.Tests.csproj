@@ -8,6 +8,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <Configurations>Debug;Release</Configurations>
+    <SignAssembly>True</SignAssembly>
+    <AssemblyOriginatorKeyFile>..\GreenSwamp.Alpaca.Mount.SkyWatcher\Resources\ASCOM.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
   <ItemGroup>
