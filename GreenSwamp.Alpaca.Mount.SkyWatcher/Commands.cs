@@ -66,12 +66,23 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private const int PairSpanFloorMs = 20;                         // lower bound on the pair span limit, so a fast first read does not flag a normal second read
         private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
 
-        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply, BadShape, PairGap }
+        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply, BadShape, PairGap, TimerReject }
 
         /// <summary>Where position samples come from: one :X10F for both axes, :X10003/:X20003 per axis, or :j per axis.</summary>
         internal enum PositionSource { Atomic, SingleAxis, Basic }
 
         private const int PositionRejectLimit = 3;                   // consecutive rejected or malformed position replies before stepping down
+
+        // :X10F mount timer checks. Every check uses differences between two readings, so clock drift and offset do not matter.
+        private const long TimerResetUs = 60_000_000;                // a step back of more than this is a clock reset (power cycle or 0B), not a stale reply
+        private const double TimerToleranceMs = 20;                  // slack on the host interval, plus TimerToleranceFraction of it
+        private const double TimerToleranceFraction = 0.001;         // 0.1% covers any clock rate difference over long gaps
+        private const int TimerRejectLimit = 3;                      // consecutive timer rejects before the baseline is replaced
+        private readonly object _timerLock = new();
+        private long _lastTimerUs = -1;
+        private long _lastTimerSent;
+        private long _lastTimerReplied;
+        private int _timerRejects;
         private int _positionRejects;
 
         /// <summary>Outcome of one command transaction. Reply is only set when Status is Ok.</summary>
@@ -888,11 +899,16 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// Serial exceptions propagate to the caller.
         /// </summary>
         /// <returns>Ok, or the first failure; a failed axis is NaN</returns>
-        internal TransactionStatus TryGetSteps(out double steps1, out double steps2)
+        internal TransactionStatus TryGetSteps(out double steps1, out double steps2) =>
+            TryGetSteps(out steps1, out steps2, out _);
+
+        /// <summary>As above, with the mount timer (microseconds) of the :X10F reply. TimerUs is -1 on the per-axis sources.</summary>
+        internal TransactionStatus TryGetSteps(out double steps1, out double steps2, out long timerUs)
         {
+            timerUs = -1;
             if (EffectivePositionSource == PositionSource.Atomic)
             {
-                var status = ReadAtomicRaw(1, out var raw1, out var raw2);
+                var status = ReadAtomicRaw(1, out var raw1, out var raw2, out timerUs);
                 steps1 = status == TransactionStatus.Ok ? raw1 / _resolutionFactor[0] : double.NaN;
                 steps2 = status == TransactionStatus.Ok ? raw2 / _resolutionFactor[1] : double.NaN;
                 return status;
@@ -1067,6 +1083,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         internal void ProbePositionSource()
         {
             PositionReadSource = PositionSource.Atomic;
+            ResetTimerBaseline();
             _positionRejects = 0;
             if (!(SupportAdvancedCommandSet && AllowAdvancedCommandSet)) { return; }
 
@@ -1102,27 +1119,99 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <summary>
         /// One :X10F transaction for both axes. Raw values are signed 32-bit and not yet divided by the resolution factor.
         /// </summary>
-        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2)
+        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2) =>
+            ReadAtomicRaw(maxAttempts, out raw1, out raw2, out _);
+
+        /// <summary>
+        /// As above, with the mount timer in microseconds. A reply whose timer fails the T1, T2 or T5 checks is TimerReject.
+        /// When more than one attempt is allowed, a timer reject is read once more straight away.
+        /// </summary>
+        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2, out long timerUs)
         {
             raw1 = 0;
             raw2 = 0;
-            var result = TryCmdToMount(Axis.Axis1, 'X', "0F00000000", true, maxAttempts);
-            var status = result.Status;
-            if (status == TransactionStatus.Ok)
+            timerUs = -1;
+            var status = TransactionStatus.TimerReject;
+            for (var read = 0; read < (maxAttempts > 1 ? 2 : 1) && status == TransactionStatus.TimerReject; read++)
             {
-                // shape (= plus 32 hex) was checked by the transaction, so the 8-digit fields below are valid hex
-                if (int.TryParse(result.Reply.AsSpan(1, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw1) &&
-                    int.TryParse(result.Reply.AsSpan(9, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw2))
+                var sentAt = Stopwatch.GetTimestamp();
+                var result = TryCmdToMount(Axis.Axis1, 'X', "0F00000000", true, maxAttempts);
+                var repliedAt = Stopwatch.GetTimestamp();
+                status = result.Status;
+                if (status != TransactionStatus.Ok) { break; }
+
+                // shape (= plus 32 hex) was checked by the transaction, so the hex fields below are valid hex
+                if (!int.TryParse(result.Reply.AsSpan(1, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw1) ||
+                    !int.TryParse(result.Reply.AsSpan(9, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw2) ||
+                    !long.TryParse(result.Reply.AsSpan(17, 16), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out timerUs) ||
+                    timerUs < 0)
+                {
+                    status = TransactionStatus.BadReply;
+                    break;
+                }
+
+                if (AcceptTimer(timerUs, sentAt, repliedAt))
                 {
                     MountConnected = true;
                     _positionRejects = 0;
                     return TransactionStatus.Ok;
                 }
-                status = TransactionStatus.BadReply;
+                status = TransactionStatus.TimerReject;
             }
 
             NotePositionOutcome(status);
             return status;
+        }
+
+        /// <summary>
+        /// Checks a timer reading against the last accepted one. T2: strictly newer. T5: a step back of more than a minute is
+        /// a clock reset and the baseline is replaced. T1: the mount interval must fit inside the host interval between the
+        /// two transactions (from the end of the first send to the end of the second reply, and the reverse), so a reply
+        /// that belongs to another request is rejected. After TimerRejectLimit consecutive rejects the baseline is replaced.
+        /// </summary>
+        private bool AcceptTimer(long timerUs, long sentAt, long repliedAt)
+        {
+            lock (_timerLock)
+            {
+                if (_lastTimerUs >= 0)
+                {
+                    var delta = timerUs - _lastTimerUs;
+                    if (delta < -TimerResetUs)
+                    {
+                        LogTransactionWarning($"Mount timer reset|{_lastTimerUs} to {timerUs} us|baseline replaced");
+                    }
+                    else
+                    {
+                        var minUs = Stopwatch.GetElapsedTime(_lastTimerReplied, sentAt).TotalMilliseconds * 1000;
+                        var maxUs = Stopwatch.GetElapsedTime(_lastTimerSent, repliedAt).TotalMilliseconds * 1000;
+                        var toleranceUs = TimerToleranceMs * 1000 + maxUs * TimerToleranceFraction;
+                        if (delta <= 0 || delta < minUs - toleranceUs || delta > maxUs + toleranceUs)
+                        {
+                            if (++_timerRejects < TimerRejectLimit)
+                            {
+                                LogTransactionWarning($"Mount timer rejected|delta {delta} us|host window {minUs:F0} to {maxUs:F0} us");
+                                return false;
+                            }
+                            LogTransactionWarning($"Mount timer rejected {_timerRejects} times|baseline replaced|delta {delta} us");
+                        }
+                    }
+                }
+
+                _timerRejects = 0;
+                _lastTimerUs = timerUs;
+                _lastTimerSent = sentAt;
+                _lastTimerReplied = repliedAt;
+                return true;
+            }
+        }
+
+        private void ResetTimerBaseline()
+        {
+            lock (_timerLock)
+            {
+                _lastTimerUs = -1;
+                _timerRejects = 0;
+            }
         }
 
         /// <summary>Raw position of one axis from an atomic read; throws ErrNoResponseAxisN on failure.</summary>

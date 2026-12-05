@@ -398,7 +398,14 @@ namespace GreenSwamp.Alpaca.MountControl
                     if (!IsMoveAxisStopCheckCurrent(axis, version)) return;
                     if (!IsMountRunning)
                         throw new InvalidOperationException($"Mount stopped before MoveAxis velocity could be confirmed for axis {axis + 1}.");
-                    var sample = ReadMoveAxisPosition(axis);
+                    (double Position, double Seconds) sample;
+                    try { sample = ReadMoveAxisPosition(axis); }
+                    catch (Exception ex) when (MountErrorClassifier.IsTransient(ex))
+                    {
+                        // the 15 s window bounds the retries; only a fatal error ends the confirmation early
+                        LogMount($"MoveAxis stop position read failed, sample skipped|axis:{axis + 1}|{ex.Message}");
+                        continue;
+                    }
                     if (timer.Elapsed.TotalSeconds >= 15) break;
                     var expectedRate = GetMoveAxisStopRate(axis);
                     if (!double.IsFinite(sample.Position) || !double.IsFinite(expectedRate) || _stepsPerRevolution[axis] <= 0)

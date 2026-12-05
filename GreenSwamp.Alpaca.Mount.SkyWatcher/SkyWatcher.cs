@@ -906,6 +906,43 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         }
 
         /// <summary>
+        /// T3 gross-corruption guard on the advanced :X10F path: each axis step change between accepted samples must fit
+        /// within MaxPlausibleDegPerSecond times the mount-timer interval plus a margin. On by default; set false to disable.
+        /// </summary>
+        internal bool PlausibilityCheckEnabled { get; set; } = true;
+
+        private const double MaxPlausibleDegPerSecond = 15.0;   // well above any SkyWatcher slew rate; a coarse guard, not a tracker
+        private const double PlausibleMarginDeg = 1.0;
+        private readonly object _plausibleLock = new();
+        private double[] _lastAcceptedSteps = [double.NaN, double.NaN];
+        private long _lastAcceptedTimerUs = -1;
+
+        private bool IsPlausible(double x, double y, long timerUs)
+        {
+            lock (_plausibleLock)
+            {
+                if (_lastAcceptedTimerUs < 0 || timerUs <= _lastAcceptedTimerUs) { return true; }
+                var seconds = (timerUs - _lastAcceptedTimerUs) / 1e6;
+                var stepsPerRev = GetStepsPerRevolution();
+                double[] now = [x, y];
+                for (var i = 0; i < 2; i++)
+                {
+                    if (double.IsNaN(_lastAcceptedSteps[i])) { continue; }
+                    if (!IsStepChangePlausible(now[i] - _lastAcceptedSteps[i], stepsPerRev[i], seconds)) { return false; }
+                }
+                return true;
+            }
+        }
+
+        /// <summary>True when a step change fits the coarse slew limit over the interval. Unknown resolution is not judged.</summary>
+        internal static bool IsStepChangePlausible(double stepChange, long stepsPerRev, double seconds)
+        {
+            if (stepsPerRev <= 0) { return true; }
+            var limit = (MaxPlausibleDegPerSecond * seconds + PlausibleMarginDeg) * stepsPerRev / 360.0;
+            return Math.Abs(stepChange) <= limit;
+        }
+
+        /// <summary>
         /// Get axis positions in steps and update the property
         /// </summary>
         /// <returns>array in steps</returns>
@@ -913,13 +950,32 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             try
             {
-                _commands.TryGetSteps(out var x, out var y);
-                var positions = new[] { x, y };
+                _commands.TryGetSteps(out var x, out var y, out var timerUs);
+                if (double.IsNaN(x) || double.IsNaN(y)) { return; }
 
-                if (double.IsNaN(positions[0]) || double.IsNaN(positions[1])){return;}
+                if (PlausibilityCheckEnabled && timerUs >= 0 && !IsPlausible(x, y, timerUs))
+                {
+                    // one more read; if it also fails the last accepted position is kept and nothing is published
+                    _commands.TryGetSteps(out x, out y, out timerUs);
+                    if (double.IsNaN(x) || double.IsNaN(y)) { return; }
+                    if (!IsPlausible(x, y, timerUs))
+                    {
+                        LogMonitor(new MonitorEntry
+                        {
+                            Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount,
+                            Type = MonitorType.Warning, Method = nameof(UpdateSteps), Thread = Environment.CurrentManagedThreadId,
+                            Message = $"Position implausible|{x}|{y}|last {_lastAcceptedSteps[0]}|{_lastAcceptedSteps[1]}"
+                        });
+                        return;
+                    }
+                }
 
-                var a = new[] { positions[0], positions[1] };
-                _stepsCallback?.Invoke(a);
+                lock (_plausibleLock)
+                {
+                    _lastAcceptedSteps = [x, y];
+                    _lastAcceptedTimerUs = timerUs;
+                }
+                _stepsCallback?.Invoke([x, y]);
             }
             catch (Exception e)
             {
@@ -1100,6 +1156,20 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns></returns>
         internal Tuple<double?, DateTime> GetAxisPositionDate(Axis axis)
         {
+            if (axis is not (Axis.Axis1 or Axis.Axis2)) { throw new ArgumentOutOfRangeException(nameof(axis), axis, null); }
+
+            // advanced set: one :X10F for both axes, timed by the mount clock (1 us = 10 ticks). Only differences between
+            // samples are used, so the clock origin does not matter.
+            if (_commands.EffectivePositionSource == Commands.PositionSource.Atomic)
+            {
+                var status = _commands.TryGetSteps(out var steps1, out var steps2, out var timerUs);
+                if (status != Commands.TransactionStatus.Ok || timerUs < 0)
+                {
+                    throw new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout");
+                }
+                return new Tuple<double?, DateTime>(axis == Axis.Axis1 ? steps1 : steps2, new DateTime(timerUs * 10));
+            }
+
             return axis switch
             {
                 Axis.Axis1 => new Tuple<double?, DateTime>(_commands.GetAxisPositionCounter(axis),

@@ -46,7 +46,9 @@ public class CommandsAtomicPositionTests
     [Fact]
     public void DegreesSampleAndPositionCounter_UseOneTransactionEach()
     {
-        var (commands, port) = CreateAdvanced((_, _) => [new ScriptedReply(GoodX0F, 2)]);
+        var clock = System.Diagnostics.Stopwatch.StartNew();   // a real mount clock never repeats a reading
+        var (commands, port) = CreateAdvanced((_, _) =>
+            [new ScriptedReply($"=00001000FFFFF000{clock.ElapsedTicks * 1_000_000 / System.Diagnostics.Stopwatch.Frequency + 1:X16}\r", 2)]);
 
         var positions = commands.GetAxisPositionsNaN();
         Assert.False(double.IsNaN(positions[0]) || double.IsNaN(positions[1]));
