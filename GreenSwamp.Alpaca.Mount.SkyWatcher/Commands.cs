@@ -63,7 +63,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private bool _trailingData;                                     // data followed the CR of the last frame read
         private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
 
-        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply }
+        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply, BadShape }
+
+        /// <summary>Where position samples come from: one :X10F for both axes, :X10003/:X20003 per axis, or :j per axis.</summary>
+        internal enum PositionSource { Atomic, SingleAxis, Basic }
+
+        private const int PositionRejectLimit = 3;                   // consecutive rejected or malformed position replies before stepping down
+        private int _positionRejects;
 
         /// <summary>Outcome of one command transaction. Reply is only set when Status is Ok.</summary>
         internal readonly record struct TransactionResult(TransactionStatus Status, string Reply);
@@ -160,6 +166,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             //
             InitializeAxes();
             // Inquire Axis Position
+            ProbePositionSource();
             GetStartupPosition(Axis.Axis1);
             GetStartupPosition(Axis.Axis2);
             // encoders
@@ -719,7 +726,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>Radians of the axis</returns> 
         internal double GetAxisPosition(Axis axis)
         {
-            if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
+            if (EffectivePositionSource == PositionSource.Atomic)
+            {
+                _positions[(int)axis] = StepToAngle(axis, AtomicAxisSteps(axis));
+                return _positions[(int)axis];
+            }
+
+            if (EffectivePositionSource == PositionSource.SingleAxis)
             {
                 var response = CmdToMount(axis, 'X', "0003");    // 0x03(�03�): Position reading of the axis
                 var iPosition = String32ToInt(response, true, _resolutionFactor[(int)axis]);
@@ -747,7 +760,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             {
                 long iPosition;
                 string response, msg;
-                if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
+                if (EffectivePositionSource == PositionSource.Atomic)
+                {
+                    iPosition = AtomicAxisSteps(axis);
+                    response = "X10F";
+                    msg = ":X10F";
+                }
+                else if (EffectivePositionSource == PositionSource.SingleAxis)
                 {
                     response = CmdToMount(axis, 'X', "0003", true);
                     iPosition = String32ToInt(response, true, _resolutionFactor[(int)axis]);
@@ -785,7 +804,14 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>Radians of the axis or NaN if no response is received</returns>
         internal double GetAxisPositionNaN(Axis axis)
         {
-            if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
+            if (EffectivePositionSource == PositionSource.Atomic)
+            {
+                if (ReadAtomicRaw(MaxCommandAttempts, out var raw1, out var raw2) != TransactionStatus.Ok) { return double.NaN; }
+                _positions[(int)axis] = StepToAngle(axis, (axis == Axis.Axis1 ? raw1 : raw2) / _resolutionFactor[(int)axis]);
+                return _positions[(int)axis];
+            }
+
+            if (EffectivePositionSource == PositionSource.SingleAxis)
             {
                 var response = CmdToMount(axis, 'X', "0003", true);    // 0x03(�03�): Position reading of the axis
                 if (string.IsNullOrEmpty(response)) return double.NaN;
@@ -842,8 +868,61 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>Ok, or the transaction failure; steps is NaN unless Ok</returns>
         internal TransactionStatus TryGetAxisSteps(Axis axis, out double steps)
         {
+            if (EffectivePositionSource == PositionSource.Atomic)
+            {
+                var status = ReadAtomicRaw(1, out var raw1, out var raw2);
+                steps = status == TransactionStatus.Ok ? (axis == Axis.Axis1 ? raw1 : raw2) / _resolutionFactor[(int)axis] : double.NaN;
+                return status;
+            }
+
+            var result = TryReadAxisSteps(axis, out steps);
+            NotePositionOutcome(result);
+            return result;
+        }
+
+        /// <summary>
+        /// One position sample for both axes. On the atomic source this is one :X10F transaction; otherwise one read per axis.
+        /// Serial exceptions propagate to the caller.
+        /// </summary>
+        /// <returns>Ok, or the first failure; a failed axis is NaN</returns>
+        internal TransactionStatus TryGetSteps(out double steps1, out double steps2)
+        {
+            if (EffectivePositionSource == PositionSource.Atomic)
+            {
+                var status = ReadAtomicRaw(1, out var raw1, out var raw2);
+                steps1 = status == TransactionStatus.Ok ? raw1 / _resolutionFactor[0] : double.NaN;
+                steps2 = status == TransactionStatus.Ok ? raw2 / _resolutionFactor[1] : double.NaN;
+                return status;
+            }
+
+            var first = TryGetAxisSteps(Axis.Axis1, out steps1);
+            var second = TryGetAxisSteps(Axis.Axis2, out steps2);
+            return first != TransactionStatus.Ok ? first : second;
+        }
+
+        /// <summary>
+        /// Both axes in radians for one sample (one transaction on the atomic source). NaN for an axis that failed.
+        /// </summary>
+        internal double[] GetAxisPositionsNaN()
+        {
+            if (EffectivePositionSource == PositionSource.Atomic)
+            {
+                if (ReadAtomicRaw(MaxCommandAttempts, out var raw1, out var raw2) != TransactionStatus.Ok)
+                {
+                    return [double.NaN, double.NaN];
+                }
+                _positions[0] = StepToAngle(Axis.Axis1, raw1 / _resolutionFactor[0]);
+                _positions[1] = StepToAngle(Axis.Axis2, raw2 / _resolutionFactor[1]);
+                return [_positions[0], _positions[1]];
+            }
+
+            return [GetAxisPositionNaN(Axis.Axis1), GetAxisPositionNaN(Axis.Axis2)];
+        }
+
+        private TransactionStatus TryReadAxisSteps(Axis axis, out double steps)
+        {
             steps = double.NaN;
-            var advanced = SupportAdvancedCommandSet && AllowAdvancedCommandSet;
+            var advanced = EffectivePositionSource == PositionSource.SingleAxis;
             // one attempt: the next poll is the retry
             var result = advanced
                 ? TryCmdToMount(axis, 'X', "0003", true, 1)    // 0x03(�03�): Position reading of the axis
@@ -882,7 +961,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>Cardinal encoder count</returns>
         internal long GetAxisPositionCounter(Axis axis, bool raw = false)
         {
-            if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
+            if (EffectivePositionSource == PositionSource.Atomic)
+            {
+                var rawSteps = AtomicAxisRaw(axis);
+                return raw ? rawSteps : rawSteps / _resolutionFactor[(int)axis];
+            }
+
+            if (EffectivePositionSource == PositionSource.SingleAxis)
             {
                 var response = CmdToMount(axis, 'X', "0003");    // 0x03(�03�): Position reading of the axis
                 var res = raw ? 1 : _resolutionFactor[(int)axis];
@@ -910,6 +995,93 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private static MountControlException NoResponse(Axis axis)
         {
             return new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout");
+        }
+
+        /// <summary>The source the position reads use now. Mounts without the advanced set always read :j.</summary>
+        internal PositionSource EffectivePositionSource =>
+            SupportAdvancedCommandSet && AllowAdvancedCommandSet ? PositionReadSource : PositionSource.Basic;
+
+        internal PositionSource PositionReadSource { get; private set; } = PositionSource.Atomic;
+
+        /// <summary>
+        /// Connect-time check that the mount answers :X10F with a valid reply. A rejected or malformed reply moves the position
+        /// reads to :X10003 per axis, the pre-existing behaviour. Only the position source changes, not the command set.
+        /// </summary>
+        internal void ProbePositionSource()
+        {
+            PositionReadSource = PositionSource.Atomic;
+            _positionRejects = 0;
+            if (!(SupportAdvancedCommandSet && AllowAdvancedCommandSet)) { return; }
+
+            var status = ReadAtomicRaw(3, out _, out _);
+            LogTransactionWarning($"Position source probe :X10F|{status}");
+            // a silent mount is a link problem, not a missing command, so only a rejection or bad reply steps down
+            if (status is TransactionStatus.Rejected or TransactionStatus.BadShape or TransactionStatus.BadReply)
+            {
+                StepDownPositionSource();
+            }
+            _positionRejects = 0;
+        }
+
+        private void StepDownPositionSource()
+        {
+            var from = PositionReadSource;
+            PositionReadSource = from == PositionSource.Atomic ? PositionSource.SingleAxis : PositionSource.Basic;
+            _positionRejects = 0;
+            LogTransactionWarning($"Position source stepped down {from} to {PositionReadSource}");
+        }
+
+        /// <summary>Counts consecutive rejected or malformed position replies. Timeouts do not count.</summary>
+        private void NotePositionOutcome(TransactionStatus status)
+        {
+            if (EffectivePositionSource == PositionSource.Basic) { return; }
+            if (status == TransactionStatus.Ok) { _positionRejects = 0; return; }
+            if (status is TransactionStatus.Rejected or TransactionStatus.BadShape or TransactionStatus.BadReply)
+            {
+                if (++_positionRejects >= PositionRejectLimit) { StepDownPositionSource(); }
+            }
+        }
+
+        /// <summary>
+        /// One :X10F transaction for both axes. Raw values are signed 32-bit and not yet divided by the resolution factor.
+        /// </summary>
+        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2)
+        {
+            raw1 = 0;
+            raw2 = 0;
+            var result = TryCmdToMount(Axis.Axis1, 'X', "0F00000000", true, maxAttempts);
+            var status = result.Status;
+            if (status == TransactionStatus.Ok)
+            {
+                // shape (= plus 32 hex) was checked by the transaction, so the 8-digit fields below are valid hex
+                if (int.TryParse(result.Reply.AsSpan(1, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw1) &&
+                    int.TryParse(result.Reply.AsSpan(9, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw2))
+                {
+                    MountConnected = true;
+                    _positionRejects = 0;
+                    return TransactionStatus.Ok;
+                }
+                status = TransactionStatus.BadReply;
+            }
+
+            NotePositionOutcome(status);
+            return status;
+        }
+
+        /// <summary>Raw position of one axis from an atomic read; throws ErrNoResponseAxisN on failure.</summary>
+        private int AtomicAxisRaw(Axis axis)
+        {
+            if (ReadAtomicRaw(MaxCommandAttempts, out var raw1, out var raw2) != TransactionStatus.Ok)
+            {
+                MountConnected = false;
+                throw NoResponse(axis);
+            }
+            return axis == Axis.Axis1 ? raw1 : raw2;
+        }
+
+        private int AtomicAxisSteps(Axis axis)
+        {
+            return AtomicAxisRaw(axis) / _resolutionFactor[(int)axis];
         }
 
         /// <summary>
@@ -1722,6 +1894,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             var attemptsAllowed = inquiry || IsStop(command, cmdDataStr) ? Math.Max(1, maxAttempts) : 1;
             var failedAttempts = 0;
             var stallRetries = 0;
+            var lastFailureWasShape = false;
 
             while (failedAttempts < attemptsAllowed)
             {
@@ -1738,9 +1911,11 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 }
 
                 var noReply = string.IsNullOrEmpty(reply);
+                lastFailureWasShape = false;
                 if (!noReply && !HasValidShape(command, cmdDataStr, reply))
                 {
                     LogTransactionWarning($"Reply shape mismatch|{cmdData}|{reply}");
+                    lastFailureWasShape = true;
                     reply = null;
                     _replyOutstanding = true;
                 }
@@ -1786,7 +1961,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 _conErrCnt = 0;
                 throw new MountControlException(ErrorCode.ErrTooManyRetries, msg);
             }
-            return new TransactionResult(TransactionStatus.Timeout, null);
+            return new TransactionResult(lastFailureWasShape ? TransactionStatus.BadShape : TransactionStatus.Timeout, null);
         }
 
         /// <summary>
@@ -1830,6 +2005,12 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     LastI1RunTime = dt;
                     break;
                 case 'X':
+                    if (cmdDataStr.StartsWith("0F", StringComparison.Ordinal))
+                    {
+                        // one reply carries both axes, so both read times are this send time
+                        LastJ1RunTime = dt;
+                        LastJ2ARunTime = dt;
+                    }
                     if (cmdDataStr == "0003")
                     {
                         switch (axis)

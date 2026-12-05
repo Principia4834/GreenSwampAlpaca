@@ -278,7 +278,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 if (rateChangeOnly)
                 {
                     _commands.SetStepSpeed(axis, speedInt); // I: Update speed without stopping
-                    _commands.GetAxisPositionCounter(axis); // read for plotting
                     return;
                 }
 
@@ -322,7 +321,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             }
 
             //_slewingSpeed[(int)axis] = rate; //store axis rate
-            _commands.GetAxisPositionCounter(axis); // read for plotting
         }
 
         /// <summary>
@@ -625,7 +623,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             //_slewingSpeed[(int)axis] = 0;
             RunWithStatusCheck(axis, "Stop", () => _commands.AxisStop(axis), status => status.FullStop);
-            _commands.GetAxisPositionCounter(axis); // read for plotting
         }
 
         /// <summary>
@@ -658,7 +655,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             //_slewingSpeed[(int)axis] = 0;
             RunWithStatusCheck(axis, "StopInstant", () => _commands.AxisStopInstant(axis), status => status.FullStop);
-            _commands.GetAxisPositionCounter(axis); // read for plotting
         }
 
         /// <summary>
@@ -734,8 +730,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 _commands.SetBreakPointIncrement(axis, 0); // M: send 0 steps
                 StartMotionChecked(axis); // J: Start moving
             }
-
-            _commands.GetAxisPositionCounter(axis); // read for plotting
         }
 
         /// <summary>
@@ -861,7 +855,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
 
                 _commands.SetSlewingTo((int)axis, forward, highSpeed);
             }
-            _commands.GetAxisPositionCounter(axis); // read for plotting
 
             //_targetPositions[(int)axis] = targetPosition;
         }
@@ -895,15 +888,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>array in degrees, could return array of NaN if no responses returned</returns>
         internal double[] GetPositionsInDegrees()
         {
-            var positions = new double[] { 0, 0 };
-
-            var x = _commands.GetAxisPositionNaN(Axis.Axis1);
-            if (!double.IsNaN(x)) { x = Units.Rad2Deg1(x); }
-            positions[0] = x;
-
-            var y = _commands.GetAxisPositionNaN(Axis.Axis2);
-            if (!double.IsNaN(y)) { y = Units.Rad2Deg1(y); }
-            positions[1] = y;
+            var positions = _commands.GetAxisPositionsNaN();
+            if (!double.IsNaN(positions[0])) { positions[0] = Units.Rad2Deg1(positions[0]); }
+            if (!double.IsNaN(positions[1])) { positions[1] = Units.Rad2Deg1(positions[1]); }
 
             return positions;
         }
@@ -914,15 +901,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>array in steps, could return array of NaN if no responses returned</returns>
         internal double[] GetSteps()
         {
-            var positions = new double[] { 0, 0 };
-
-            var x = _commands.GetAxisStepsNaN(Axis.Axis1);
-            positions[0] = x;
-
-            var y = _commands.GetAxisStepsNaN(Axis.Axis2);
-            positions[1] = y;
-
-            return positions;
+            _commands.TryGetSteps(out var x, out var y);
+            return [x, y];
         }
 
         /// <summary>
@@ -933,13 +913,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             try
             {
-                var positions = new double[] { 0, 0 };
-
-                var x = _commands.GetAxisStepsNaN(Axis.Axis1);
-                positions[0] = x;
-
-                var y = _commands.GetAxisStepsNaN(Axis.Axis2);
-                positions[1] = y;
+                _commands.TryGetSteps(out var x, out var y);
+                var positions = new[] { x, y };
 
                 if (double.IsNaN(positions[0]) || double.IsNaN(positions[1])){return;}
 

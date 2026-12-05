@@ -31,6 +31,11 @@ internal sealed class FaultInjectingSerialPort : ISerialPort
         get { lock (_lock) return _writes.ToList(); }
     }
 
+    public void ClearWrites()
+    {
+        lock (_lock) _writes.Clear();
+    }
+
     /// <summary>Blocks the next ReadExisting call for the given time to simulate a host stall.</summary>
     public void StallNextRead(int milliseconds) => Interlocked.Exchange(ref _readStallMs, milliseconds);
 
