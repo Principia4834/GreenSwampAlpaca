@@ -165,7 +165,7 @@ Files: `Mount.cs`, `Mount.Serial.cs`, `Mount.Lifecycle.cs`, `Mount.Tasks.cs`, `S
 3. **`CheckAxisLimits` debounce** (decided, Q3): require the limit condition on consecutive *new* position updates (keyed to `ReceiveSteps`, not timer ticks) before `HandleLimitAction`. Two samples is the GSServer precedent. A debounce keyed to ticks would count the same stale position twice.
 4. **`MountErrorHandler` transient/fatal handling** (decided, Q4): classify errors from the Transaction layer's typed result.
    - **Transient** (log, count, retry on the next tick, no `MountStop`): Timeout, Rejected, LockTimeout, a host stall, and any single failed poll. Retries are bounded by the consecutive-failure counter in item 1.
-   - **Fatal** (go to recovery, item 7): port closed or I/O exception, the consecutive-failure limit reached, `ErrTooManyRetries`, or a stale position beyond the watchdog limit.
+   - **Fatal** (recovery, item 7, is DEFERRED so these go to `MountStop()` for now): port closed or I/O exception, the consecutive-failure limit reached, `ErrTooManyRetries`, or a stale position beyond the watchdog limit.
    - If recovery is not possible or fails, the existing `MountStop()` path runs as today. Map each existing `MountErrorHandler` case to one of these classes when implementing, and keep today's behaviour for any case not clearly transient.
 5. Check the ignored return value of `WaitUpdateMountPosition` at `Mount.cs` 369, 1129 and `Mount.Tracking.cs` 389. Handle `false` explicitly (log and skip, do not use stale data).
 6. **Controller voltage every 5 seconds** (decided, Q2). Finding: the low-voltage flag is **not** read on each tick today. The per-tick call in `OnUpdateServerEvent` (`Mount.Serial.cs` ~771) is only the `:q` voltage query (`SkyGetControllerVoltage`). The flag comes from the axis status word (`Commands.cs` 591 advanced, 618 basic), is copied by `SkyWatcher.GetAxisStatus` (line 973), and is therefore refreshed only when something calls `GetAxisStatus` (goto, pulse and stop-confirmation status loops). Between slews it can be stale indefinitely.
@@ -223,7 +223,7 @@ No position filter is added at any of these touch points on advanced mounts.
 - Any change to `SerialOverUdpPort` or WiFi recovery.
 - `PositionFilter`, jump limits or confirm-by-agreement for advanced-capable mounts. For basic-set mounts a filter is not planned either; it is only a conditional fallback after measurement (Phase 3b, step 3), subject to Q7.
 - Value-based compensation for Transaction-layer faults at any higher layer.
-- GSServer SafeStop rounds, background stop retries, tracking restore after recovery, a recovery ladder or power-check, and the pulse-guide lane (from doc 4). Phase 4 item 7 is a deliberately minimal COM-only reopen.
+- GSServer SafeStop rounds, background stop retries, tracking restore after recovery, a recovery ladder or power-check, and the pulse-guide lane (from doc 4). Phase 4 item 7 (COM reopen) is DEFERRED by Andy (2026-12-05) pending an assessment of the GSServer recovery strategies.
 - Changes to the Simulator queue.
 
 ## 6. Decisions and open questions
@@ -237,7 +237,7 @@ No position filter is added at any of these touch points on advanced mounts.
 | 3 | Limit debounce | Add | Phase 4 item 3 |
 | 4 | `MountErrorHandler` | Transient/fatal handling with retry | Phase 4 item 4 |
 | 5 | Test seam | `InternalsVisibleTo` | Phase 0 item 2 |
-| 6 | Serial recovery | Minimal, COM only | Phase 4 item 7 |
+| 6 | Serial recovery | Minimal, COM only (DEFERRED 2026-12-05, see Phase 4 item 7) | Phase 4 item 7 |
 | 7 | Basic-set filter | Stays as a measured fallback only | Phase 3b item 3 |
 | 8 | Extra Axis1 status read every 5 s with the voltage read | Acceptable | Phase 4 item 6 |
 | 9 | Low-voltage latch | Fix it | Phase 4 item 6 |
@@ -281,13 +281,13 @@ This section records a full read of the tagged documents `1-` to `4-` (all four 
 | Poll uses one attempt (doc 1) | **Added** | Phase 1 item 11 |
 | Read stop replies (doc 3 weakness) | **Added** | Phase 1 item 11 |
 | Capability probe with `:X10F`, runtime fallback X0F to X0003 to basic (docs 2, 4 `4.5`) | **Added** | Phase 3 item 7 |
-| Power-loss check on recovery (doc 1) | **Added** | Phase 4 item 7 |
+| Power-loss check on recovery (doc 1) | **Added, but DEFERRED with Phase 4 item 7** | Phase 4 item 7 |
 | Stale position during commanded motion stops axes after about 2 s (docs 2, 4) | Covered | Phase 4 item 2 |
 | Limit debounce, one sample while slewing (docs 1, 3) | Covered (Q3 decided) | Phase 4 item 3. Confirm the one-sample-while-slewing rule is kept when implementing. |
 | Plausibility from commanded motion (doc 4 `4.4`) | Covered in part | T3 (Phase 5 item 4) uses a coarse limit. It may use the commanded rate where known, which is an implementation refinement. |
 | Fault-injection tests per fault-table row (doc 2) | Covered | Phase 0, and tests listed per phase |
 | Fallback settings as escape hatches; hardware matrix; safety drills; tester log replay (doc 4 verification rules) | **Added** | Section 9 |
-| `GsSerialPort.Write` reopen-once (doc 3 keep-list) | Gap | Not in Alpaca (`GsSerialPort` is a plain `SerialPort` subclass). Not added to the transport; the Mount-layer reopen in Phase 4 item 7 covers it, which keeps transport free of recovery policy. |
+| `GsSerialPort.Write` reopen-once (doc 3 keep-list) | Gap | Not in Alpaca (`GsSerialPort` is a plain `SerialPort` subclass). Not added to the transport; a Mount-layer reopen (Phase 4 item 7, DEFERRED) would cover it, which keeps transport free of recovery policy. |
 | PC sleep or hibernate stop (`ThrowIfPowerSuspended`, `TrySendSuspendStop`) (docs 1, 3) | **Question (Q-B)** | No equivalent exists in Alpaca. |
 | Reset-read agreement after a filter reset (doc 4 `4.6`) | Not applicable | Depends on `PositionFilter`. |
 | Link state in the UI, retry count 11 to 3, baud auto-detect (doc 4 `4.6`) | Not planned | Optional items. Retry count change would need field data, which needs the telemetry that is excluded. |
