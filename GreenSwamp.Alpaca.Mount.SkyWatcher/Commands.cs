@@ -61,9 +61,12 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private const int MaxStallRetries = 3;                          // free retries per command after a host stall
         private bool _replyOutstanding;                                 // a command was sent and its CR-terminated reply has not been read
         private bool _trailingData;                                     // data followed the CR of the last frame read
+        private int _lineEvents;                                        // incremented on every resync drain, failed attempt or stall retry; a pair spanning a change is discarded
+        private const int PairSpanRoundTrips = 4;                       // a pair whose span exceeds this many axis-1 round trips (midpoints more than 2 round trips apart) is read again
+        private const int PairSpanFloorMs = 20;                         // lower bound on the pair span limit, so a fast first read does not flag a normal second read
         private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
 
-        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply, BadShape }
+        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply, BadShape, PairGap }
 
         /// <summary>Where position samples come from: one :X10F for both axes, :X10003/:X20003 per axis, or :j per axis.</summary>
         internal enum PositionSource { Atomic, SingleAxis, Basic }
@@ -895,9 +898,57 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 return status;
             }
 
-            var first = TryGetAxisSteps(Axis.Axis1, out steps1);
-            var second = TryGetAxisSteps(Axis.Axis2, out steps2);
-            return first != TransactionStatus.Ok ? first : second;
+            return TryReadPair(1, out steps1, out steps2);
+        }
+
+        /// <summary>
+        /// Bracketed pair for the per-axis sources (:j or :X10003): axis 1 then axis 2 under one hold of the serial lock.
+        /// A failure of either read, a resync or retry between the reads, a change of position source, or a span
+        /// longer than the limit restarts the pair from axis 1. No quality flag is published; a pair that never
+        /// meets the rules is returned as a typed failure with both axes NaN.
+        /// </summary>
+        private TransactionStatus TryReadPair(int maxPairAttempts, out double steps1, out double steps2)
+        {
+            steps1 = double.NaN;
+            steps2 = double.NaN;
+            var acquired = false;
+            try
+            {
+                Monitor.TryEnter(_syncObject, ThreadLockTimeout, ref acquired);
+                if (!acquired) { return TransactionStatus.LockTimeout; }
+
+                var status = TransactionStatus.Timeout;
+                for (var attempt = 0; attempt < Math.Max(1, maxPairAttempts); attempt++)
+                {
+                    var source = EffectivePositionSource;
+                    var start = Stopwatch.GetTimestamp();
+                    status = TryGetAxisSteps(Axis.Axis1, out var first);
+                    if (status != TransactionStatus.Ok) { continue; }
+                    var middle = Stopwatch.GetTimestamp();
+                    var events = _lineEvents;   // any resync or retry after this point separates the two replies
+                    status = TryGetAxisSteps(Axis.Axis2, out var second);
+                    if (status != TransactionStatus.Ok) { continue; }
+                    var end = Stopwatch.GetTimestamp();
+
+                    var span = Stopwatch.GetElapsedTime(start, end).TotalMilliseconds;
+                    var limit = Math.Max(PairSpanFloorMs, PairSpanRoundTrips * Stopwatch.GetElapsedTime(start, middle).TotalMilliseconds);
+                    if (source != EffectivePositionSource || events != _lineEvents || span > limit)
+                    {
+                        LogTransactionWarning($"Position pair discarded|span {span:F0}ms|limit {limit:F0}ms");
+                        status = TransactionStatus.PairGap;
+                        continue;
+                    }
+
+                    steps1 = first;
+                    steps2 = second;
+                    return TransactionStatus.Ok;
+                }
+                return status;
+            }
+            finally
+            {
+                if (acquired) { Monitor.Exit(_syncObject); }
+            }
         }
 
         /// <summary>
@@ -916,7 +967,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 return [_positions[0], _positions[1]];
             }
 
-            return [GetAxisPositionNaN(Axis.Axis1), GetAxisPositionNaN(Axis.Axis2)];
+            if (TryReadPair(MaxCommandAttempts, out var steps1, out var steps2) != TransactionStatus.Ok)
+            {
+                return [double.NaN, double.NaN];
+            }
+            _positions[0] = StepToAngle(Axis.Axis1, (long)steps1);
+            _positions[1] = StepToAngle(Axis.Axis2, (long)steps2);
+            return [_positions[0], _positions[1]];
         }
 
         private TransactionStatus TryReadAxisSteps(Axis axis, out double steps)
@@ -1869,6 +1926,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             }
             _replyOutstanding = false;
             _trailingData = false;
+            _lineEvents++;
         }
 
         /// <summary>True if anything arrives straight after a complete reply, which means it may belong to an earlier command.</summary>
@@ -1945,11 +2003,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     Stopwatch.GetElapsedTime(started).TotalMilliseconds > _serial.ReadTimeout * 1.5)
                 {
                     stallRetries++;
+                    _lineEvents++;
                     LogTransactionWarning($"Host stall|{cmdData}|{Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}ms");
                     continue;
                 }
 
                 failedAttempts++;
+                _lineEvents++;
                 LogTransactionWarning($"Serial Retry:{_conErrCnt + failedAttempts}|{cmdData}|{ignoreWarnings}");
                 if (failedAttempts < attemptsAllowed) Thread.Sleep(10);
             }
