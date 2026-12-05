@@ -53,7 +53,20 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private const int ThreadLockTimeout = 50;                      // milliseconds
         private readonly object _syncObject = new();
         private int _conErrCnt;                                         // Number of continuous errors
-        private const int ConErrMax = 50;                               // Max number of allowed continuous errors
+        private const int ConErrMax = 50;                               // Max number of allowed continuous failed commands
+        private const int MaxCommandAttempts = 11;                      // Attempts for a command that is safe to resend
+        private const int ResyncQuietTime = 100;                        // ms the line must be quiet before a resend after an abandoned reply
+        private const int ResyncMaxTime = 500;                          // ms cap on the quiet-line drain
+        private const int ExtraDataWindow = 3;                          // ms to watch for extra data after a valid reply (one character time at 9600 baud plus 2)
+        private const int MaxStallRetries = 3;                          // free retries per command after a host stall
+        private bool _replyOutstanding;                                 // a command was sent and its CR-terminated reply has not been read
+        private bool _trailingData;                                     // data followed the CR of the last frame read
+        private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
+
+        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout }
+
+        /// <summary>Outcome of one command transaction. Reply is only set when Status is Ok.</summary>
+        internal readonly record struct TransactionResult(TransactionStatus Status, string Reply);
         private readonly int[] _stepsPerRev = [0, 0];                 // From mount :a or :X0002
         private readonly int[] _resolutionFactor = [1, 1];            // Step division factor from :a and :X0002
         private ISerialPort _serial;
@@ -820,14 +833,14 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             {
                 if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
                 {
-                    var response = CmdToMount(axis, 'X', "0003", true);    // 0x03(�03�): Position reading of the axis
+                    var response = CmdToMount(axis, 'X', "0003", true, 1);    // 0x03(�03�): Position reading of the axis, one attempt: the next poll is the retry
                     if (string.IsNullOrEmpty(response)) return double.NaN;
                     var iPosition = String32ToInt(response, true, _resolutionFactor[(int)axis]);
                     return iPosition;
                 }
                 else
                 {
-                    var response = CmdToMount(axis, 'j', null, true);
+                    var response = CmdToMount(axis, 'j', null, true, 1);
                     if (string.IsNullOrEmpty(response)) return double.NaN;
                     var iPosition = StringToLong(response);
                     iPosition -= 0x00800000;
@@ -1476,7 +1489,46 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <param name="cmdDataStr">The data need to send</param>
         /// <param name="ignoreWarnings">to ignore serial response issues</param>
         /// <returns>The response string from mount</returns>
-        private string CmdToMount(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings = false)
+        private string CmdToMount(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings = false, int maxAttempts = MaxCommandAttempts)
+        {
+            var result = TryCmdToMount(axis, command, cmdDataStr, ignoreWarnings, maxAttempts);
+            switch (result.Status)
+            {
+                case TransactionStatus.Ok:
+                    MountConnected = true;
+                    return result.Reply;
+                case TransactionStatus.LockTimeout:
+                    return null;
+                default:
+                    // sometimes :j will not return a response so this is used to ignore it
+                    if (ignoreWarnings) { return null; }
+
+                    try
+                    {
+                        // serial issue stop axes (Phase 2 moves this decision out of the transaction layer)
+                        lock (_syncObject)
+                        {
+                            SendRequest(Axis.Axis1, 'K', null);
+                            SendRequest(Axis.Axis2, 'K', null);
+                        }
+                    }
+                    catch (IOException ex)
+                    {
+                        MountConnected = false;
+                        throw new MountControlException(ErrorCode.ErrNotConnected, "IO Error", ex);
+                    }
+
+                    MountConnected = false;
+                    var timeout = new TimeoutException($"Null Response for :{command}{(int)axis + 1} {cmdDataStr}".Trim());
+                    Debug.WriteLine("OOPS: " + timeout.Message);
+                    throw new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout", timeout);
+            }
+        }
+
+        /// <summary>
+        /// One command transaction under the serial lock. Returns a typed result; serial exceptions still throw as before.
+        /// </summary>
+        internal TransactionResult TryCmdToMount(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings = false, int maxAttempts = MaxCommandAttempts)
         {
             MonitorEntry monitorItem;
             for (var i = 0; i <= 5; i++)
@@ -1490,65 +1542,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                         // Code that accesses resources that are protected by the lock.
                         try
                         {
-                            string responseString = null;
-                            for (var c = 0; c <= 10; c++)
-                            {
-                                _serial.DiscardInBuffer();
-                                _serial.DiscardOutBuffer();
-                                // send the request
-                                var dt = HiResDateTime.UtcNow;
-                                var cmdData = SendRequest(axis, command, cmdDataStr);
-                                // receive the response
-                                responseString = ReceiveResponse(axis, command, cmdData);
-                                // Debug.WriteLine(" " + dt.ToString("HH:mm:ss.fff") + " Command: " + cmdData +" " + HiResDateTime.UtcNow.ToString("HH:mm:ss.fff") + " Response: " + responseString);
-                                if (!string.IsNullOrEmpty(responseString))
-                                {
-                                    _conErrCnt = 0;
-                                    break;
-                                }
-
-                                _conErrCnt++;
-                                monitorItem = new MonitorEntry
-                                {
-                                    Datetime = HiResDateTime.UtcNow,
-                                    Device = MonitorDevice.Telescope,
-                                    Category = MonitorCategory.Mount,
-                                    Type = MonitorType.Warning,
-                                    Method = MethodBase.GetCurrentMethod()?.Name,
-                                    Thread = Environment.CurrentManagedThreadId,
-                                    Message =
-                                        $"Serial Retry:{_conErrCnt}|{cmdData}|{ignoreWarnings}"
-                                };
-                                LogMonitor(monitorItem);
-                                if (_conErrCnt > ConErrMax)
-                                {
-                                    var msg = "Count:" + _conErrCnt;
-                                    _conErrCnt = 0;
-                                    throw new MountControlException(ErrorCode.ErrTooManyRetries, msg);
-                                }
-                                Thread.Sleep(10);
-                            }
-
-                            if (string.IsNullOrEmpty(responseString))
-                            {
-                                // sometimes :j will not return a response so this is used to ignore it
-                                if (ignoreWarnings) { return null; }
-
-                                // serial issue stop axes
-                                SendRequest(Axis.Axis1, 'K', null);
-                                SendRequest(Axis.Axis2, 'K', null);
-                                throw new TimeoutException($"Null Response for :{command}{(int)axis + 1} {cmdDataStr}".Trim());
-                            }
-                            MountConnected = true;
-                            return responseString;
+                            return Transact(axis, command, cmdDataStr, ignoreWarnings, maxAttempts);
                         }
                         catch (TimeoutException ex)
                         {
-                            if (ignoreWarnings) { return null; }
-
-                            MountConnected = false;
+                            if (!ignoreWarnings) { MountConnected = false; }
                             Debug.WriteLine("OOPS: " + ex.Message);
-                            throw new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout", ex);
+                            return new TransactionResult(TransactionStatus.Timeout, null);
                         }
                         catch (IOException ex)
                         {
@@ -1586,7 +1586,197 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             monitorItem = new MonitorEntry
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = "Thread Lock Timeout" };
             LogMonitor(monitorItem);
-            return null;
+            return new TransactionResult(TransactionStatus.LockTimeout, null);
+        }
+
+        /// <summary>
+        /// Commands that only read from the mount, so a resend cannot repeat a change. Unknown commands are not inquiries.
+        /// </summary>
+        internal static bool IsInquiry(char command, string? cmdDataStr)
+        {
+            switch (command)
+            {
+                case 'a': case 'b': case 'c': case 'd': case 'e': case 'f': case 'g': case 'h': case 'i': case 'j':
+                case 'q': case 's': case 'D':
+                    return true;
+                case 'X':
+                    // X00xx reads and X0F (both axes plus timer)
+                    return cmdDataStr is { Length: >= 2 } && (cmdDataStr.StartsWith("00", StringComparison.Ordinal) || cmdDataStr.StartsWith("0F", StringComparison.Ordinal));
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Stop commands can always be resent.</summary>
+        private static bool IsStop(char command, string? cmdDataStr)
+        {
+            return command is 'K' or 'L' || (command == 'X' && cmdDataStr == "0504");
+        }
+
+        /// <summary>Number of hex digits after '=' for replies with a known shape, otherwise -1.</summary>
+        private static int ExpectedHexDigits(char command, string? cmdDataStr)
+        {
+            if (command == 'j') return 6;
+            if (command != 'X' || cmdDataStr == null) return -1;
+            if (cmdDataStr == "0003") return 8;
+            if (cmdDataStr.StartsWith("0F", StringComparison.Ordinal)) return 32;
+            return -1;
+        }
+
+        private bool HasValidShape(char command, string? cmdDataStr, string reply)
+        {
+            // workaround replies such as "!0" are accepted as built by the parser
+            if (reply[0] != '=') return true;
+
+            var digits = ExpectedHexDigits(command, cmdDataStr);
+            if (digits < 0)
+            {
+                var key = command == 'X' && cmdDataStr is { Length: >= 2 } ? "X" + cmdDataStr[..2] : command.ToString();
+                if (_unshapedCommandsLogged.Add(key))
+                {
+                    LogTransactionWarning($"No reply shape defined for :{key}, reply accepted");
+                }
+                return true;
+            }
+
+            if (reply.Length != digits + 1) return false;
+            for (var i = 1; i < reply.Length; i++)
+            {
+                if (!Uri.IsHexDigit(reply[i])) return false;
+            }
+            return true;
+        }
+
+        private void LogTransactionWarning(string message)
+        {
+            LogMonitor(new MonitorEntry
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = message });
+        }
+
+        /// <summary>
+        /// Bring the line to a known quiet state before a send. Uses ReadExisting only, so it does not depend on the transport.
+        /// </summary>
+        private void Resync()
+        {
+            var stray = _serial.ReadExisting();
+            if (_replyOutstanding || !string.IsNullOrEmpty(stray))
+            {
+                if (!_replyOutstanding) LogTransactionWarning($"Unexpected data before send: {stray.Trim()}");
+                DrainUntilQuiet();
+            }
+
+            _serial.DiscardInBuffer();
+            _serial.DiscardOutBuffer();
+        }
+
+        private void DrainUntilQuiet()
+        {
+            var total = Stopwatch.StartNew();
+            var quiet = Stopwatch.StartNew();
+            while (total.ElapsedMilliseconds < ResyncMaxTime)
+            {
+                if (!string.IsNullOrEmpty(_serial.ReadExisting()))
+                {
+                    quiet.Restart();
+                }
+                else if (quiet.ElapsedMilliseconds >= ResyncQuietTime)
+                {
+                    break;
+                }
+                Thread.Sleep(1);
+            }
+            _replyOutstanding = false;
+            _trailingData = false;
+        }
+
+        /// <summary>True if anything arrives straight after a complete reply, which means it may belong to an earlier command.</summary>
+        private bool HasExtraData()
+        {
+            if (_trailingData) { _trailingData = false; return true; }
+
+            var sw = Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < ExtraDataWindow)
+            {
+                if (!string.IsNullOrEmpty(_serial.ReadExisting())) return true;
+                Thread.Yield();
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// Send one command and match one reply. Inquiries and stops are resent on failure; other commands are sent once.
+        /// </summary>
+        private TransactionResult Transact(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings, int maxAttempts)
+        {
+            var inquiry = IsInquiry(command, cmdDataStr);
+            var attemptsAllowed = inquiry || IsStop(command, cmdDataStr) ? Math.Max(1, maxAttempts) : 1;
+            var failedAttempts = 0;
+            var stallRetries = 0;
+
+            while (failedAttempts < attemptsAllowed)
+            {
+                Resync();
+                var started = Stopwatch.GetTimestamp();
+                var cmdData = SendRequest(axis, command, cmdDataStr);
+                var reply = ReceiveResponse(axis, command, cmdData, out var rejected);
+
+                if (rejected)
+                {
+                    // the mount answered, so the link is working
+                    _conErrCnt = 0;
+                    return new TransactionResult(TransactionStatus.Rejected, null);
+                }
+
+                var noReply = string.IsNullOrEmpty(reply);
+                if (!noReply && !HasValidShape(command, cmdDataStr, reply))
+                {
+                    LogTransactionWarning($"Reply shape mismatch|{cmdData}|{reply}");
+                    reply = null;
+                    _replyOutstanding = true;
+                }
+                else if (!noReply && HasExtraData())
+                {
+                    if (inquiry)
+                    {
+                        LogTransactionWarning($"Extra data after reply|{cmdData}|{reply}");
+                        reply = null;
+                        _replyOutstanding = true;
+                    }
+                    else
+                    {
+                        // a resend could repeat a change, so the reply is kept and the status check (Phase 2) confirms the effect
+                        LogTransactionWarning($"Extra data after reply, accepted for non-inquiry|{cmdData}|{reply}");
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(reply))
+                {
+                    _conErrCnt = 0;
+                    return new TransactionResult(TransactionStatus.Ok, reply);
+                }
+
+                // a host stall is not a link fault, so it does not use an attempt
+                if (noReply && stallRetries < MaxStallRetries &&
+                    Stopwatch.GetElapsedTime(started).TotalMilliseconds > _serial.ReadTimeout * 1.5)
+                {
+                    stallRetries++;
+                    LogTransactionWarning($"Host stall|{cmdData}|{Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}ms");
+                    continue;
+                }
+
+                failedAttempts++;
+                LogTransactionWarning($"Serial Retry:{_conErrCnt + failedAttempts}|{cmdData}|{ignoreWarnings}");
+                if (failedAttempts < attemptsAllowed) Thread.Sleep(10);
+            }
+
+            _conErrCnt++;
+            if (_conErrCnt > ConErrMax)
+            {
+                var msg = "Count:" + _conErrCnt;
+                _conErrCnt = 0;
+                throw new MountControlException(ErrorCode.ErrTooManyRetries, msg);
+            }
+            return new TransactionResult(TransactionStatus.Timeout, null);
         }
 
         /// <summary>
@@ -1663,6 +1853,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
 
             //Serial.Transmit(commandStr.ToString());
             _serial.Write(commandStr.ToString());
+            _replyOutstanding = true;
 
             return commandStr.ToString().Trim();
         }
@@ -1675,18 +1866,31 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
 
             var sw = Stopwatch.StartNew();
             var readTimeout = _serial.ReadTimeout;
-            while (sw.ElapsedMilliseconds < readTimeout)
+            var finalRead = false;
+            _trailingData = false;
+            while (true)
             {
                 var data = _serial.ReadExisting();
-                foreach (var byt in data)
+                for (var n = 0; n < data.Length; n++)
                 {
+                    var byt = data[n];
                     // this code order is important
                     if (byt == '=' || byt == '!' || byt == EndChar) startReading = true;
                     if ((byt == EndChar) && (mBuffer.Length == 0)) continue;
                     if (startReading) mBuffer.Append(byt);
                     if (byt != EndChar) continue;
                     if (!startReading) continue;
+                    _replyOutstanding = false;
+                    _trailingData = n + 1 < data.Length;
                     return mBuffer.ToString();
+                }
+
+                if (finalRead) break;
+                if (sw.ElapsedMilliseconds >= readTimeout)
+                {
+                    // one last read so a reply that arrived as the timeout expired is not lost
+                    finalRead = true;
+                    continue;
                 }
                 Thread.Sleep(1);
             }
@@ -1697,8 +1901,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// Constructs a string from the response
         /// </summary>
         /// <returns></returns>
-        private string ReceiveResponse(Axis axis, char command, string cmdDataStr)
+        private string ReceiveResponse(Axis axis, char command, string cmdDataStr, out bool rejected)
         {
+            rejected = false;
             var receivedData = ReceiveResponse();
 
             var monitorItem = new MonitorEntry
@@ -1780,6 +1985,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"Abnormal Response|Axis|{axis}|Command|{command}|Received|{receivedData}|CommandStr|{cmdDataStr}|Message|{errorMsg}" };
                     LogMonitor(monitorItem);
                     if (!string.IsNullOrEmpty(subData)) { return subData; }
+                    // !0 to !9 are answers from the mount; a bare ! or !A is treated as line noise
+                    rejected = receivedData.Length == 2 && receivedData[1] is >= '0' and <= '9';
                     receivedData = null;
                     break;
                 default:

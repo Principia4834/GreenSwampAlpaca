@@ -1,6 +1,6 @@
 ﻿# Serial Transaction and Position Reads - Implementation Plan
 
-Last updated: 2026-12-05 16:31
+Last updated: 2026-12-05 16:40
 
 Prepared for Andy. Status: **PLAN ONLY - nothing implemented, nothing committed.**
 
@@ -302,7 +302,7 @@ This section records a full read of the tagged documents `1-` to `4-` (all four 
 
 - **Phase 0: done** (committed). `FaultInjectingSerialPort`, `InternalsVisibleTo` from SkyWatcher to the test project (test project now signed with the SkyWatcher `ASCOM.snk`), and three seed tests in `CommandsTransactionCharacterisationTests` (current behaviour: motion commands resent 11 times then `K` to both axes; a late reply is accepted by the next attempt). The `CarouselSettingsServiceTests.FirstRun_SeedsDefaultFile` test fails with and without these changes and is unrelated.
 
-## 9. Verification rules (from doc 4)
+- **Phase 1: done** (committed). All in `Commands.cs` (Transaction layer): `TryCmdToMount` returns a typed result (Ok, Timeout, Rejected, LockTimeout) and `CmdToMount` maps it to the old null or exception; final read after the timeout; `_replyOutstanding` with a read-based quiet-line drain (100 ms quiet, 500 ms cap) before a resend; stray data before a send also triggers the drain; reply-shape check for `j` (6 hex), `X0003` (8 hex) and `X0F` (32 hex), the shapes documented in doc 1, and other commands accepted and logged once; `IsInquiry` (a-j, q, s, D, X00xx, X0F) and stops resent, every other command sent once; `!0` to `!9` end the transaction as Rejected, a bare `!` or `!A` is treated as line noise; extra data after a reply discards and resends an inquiry, and is logged and accepted for a non-inquiry; host-stall retries (up to 3) do not use an attempt; `_conErrCnt` counts failed commands; `GetAxisStepsNaN` (the poll) makes one attempt. The seed tests were replaced by `CommandsTransactionTests`.\r\n- **Phase 1 deviations and notes:** (1) `LinkDown` is not a result yet; serial exceptions still throw as before, and Phase 4 classifies them. (2) The reply-shape table holds only the three documented shapes, because other shapes need captured replies from real mounts. (3) The `K` to both axes on failure and the `!2` `K` plus 500 ms sleep are unchanged; they are Phase 2. (4) A rejected reply resets `_conErrCnt`. (5) `D` is classed as an inquiry from the Alpaca code (`GetSiderealRate`); it is not in the GSServer list. (6) The always-on part of the drain is one immediate read plus the existing discards, so there is no extra wait on a healthy line.\r\n- Pre-existing failures, identical with and without these changes: `CarouselSettingsServiceTests.FirstRun_SeedsDefaultFile` and `TelescopeDriverTests.AsyncEquatorialSlew_WhenNotTracking_RejectsWithoutMotion`.\r\n\r\n## 9. Verification rules (from doc 4)
 
 1. Every step lands with its fault-port tests. A step without a test does not merge.
 2. Behaviour that changes timing (stricter drain, T3, the 5 s voltage cadence, link-derived timeouts) has a setting that restores the previous behaviour, so a tester's problem can be ruled in or out without a new build.
