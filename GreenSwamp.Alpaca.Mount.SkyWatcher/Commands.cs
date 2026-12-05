@@ -63,7 +63,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private bool _trailingData;                                     // data followed the CR of the last frame read
         private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
 
-        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout }
+        internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply }
 
         /// <summary>Outcome of one command transaction. Reply is only set when Status is Ok.</summary>
         internal readonly record struct TransactionResult(TransactionStatus Status, string Reply);
@@ -581,6 +581,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
             {
                 response = CmdToMount(axis, 'X', "0001");
+                if (string.IsNullOrEmpty(response)) { throw NoResponse(axis); }
                 var val = String32ToInt(response, true, 1);
                 if (IsBitSet(val, 0))
                 {
@@ -606,6 +607,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             }
 
             response = CmdToMount(axis, 'f', null);
+            if (response == null || response.Length < 4) { throw NoResponse(axis); }
 
             //check if at full stop = 1
             if ((response[2] & 0x01) == 0)
@@ -829,30 +831,46 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <returns>Cardinal encoder count</returns>
         internal double GetAxisStepsNaN(Axis axis)
         {
+            TryGetAxisSteps(axis, out var steps);
+            return steps;
+        }
+
+        /// <summary>
+        /// One-attempt position poll that reports why it failed, so the caller can count failures.
+        /// Serial exceptions are not swallowed here; they propagate to the caller.
+        /// </summary>
+        /// <returns>Ok, or the transaction failure; steps is NaN unless Ok</returns>
+        internal TransactionStatus TryGetAxisSteps(Axis axis, out double steps)
+        {
+            steps = double.NaN;
+            var advanced = SupportAdvancedCommandSet && AllowAdvancedCommandSet;
+            // one attempt: the next poll is the retry
+            var result = advanced
+                ? TryCmdToMount(axis, 'X', "0003", true, 1)    // 0x03(�03�): Position reading of the axis
+                : TryCmdToMount(axis, 'j', null, true, 1);
+            if (result.Status != TransactionStatus.Ok) { return result.Status; }
+            MountConnected = true;
+            if (string.IsNullOrEmpty(result.Reply)) { return TransactionStatus.BadReply; }
+
             try
             {
-                if (SupportAdvancedCommandSet && AllowAdvancedCommandSet)
+                if (advanced)
                 {
-                    var response = CmdToMount(axis, 'X', "0003", true, 1);    // 0x03(�03�): Position reading of the axis, one attempt: the next poll is the retry
-                    if (string.IsNullOrEmpty(response)) return double.NaN;
-                    var iPosition = String32ToInt(response, true, _resolutionFactor[(int)axis]);
-                    return iPosition;
+                    steps = String32ToInt(result.Reply, true, _resolutionFactor[(int)axis]);
                 }
                 else
                 {
-                    var response = CmdToMount(axis, 'j', null, true, 1);
-                    if (string.IsNullOrEmpty(response)) return double.NaN;
-                    var iPosition = StringToLong(response);
-                    iPosition -= 0x00800000;
-                    return iPosition;
+                    steps = StringToLong(result.Reply) - 0x00800000;
                 }
+                return TransactionStatus.Ok;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is FormatException or ArgumentException or OverflowException or IndexOutOfRangeException)
             {
+                steps = double.NaN;
                 var monitorItem = new MonitorEntry
-                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{ex.Message}|{ex.StackTrace}" };
+                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{ex.Message}|{result.Reply}" };
                 LogMonitor(monitorItem);
-                return double.NaN;
+                return TransactionStatus.BadReply;
             }
         }
 
@@ -882,10 +900,16 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                         break;
                     }
                 }
+                if (string.IsNullOrEmpty(response)) { throw NoResponse(axis); }
                 var iPosition = StringToLong(response);
                 if (!raw) { iPosition -= 0x00800000; }
                 return iPosition;
             }
+        }
+
+        private static MountControlException NoResponse(Axis axis)
+        {
+            return new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout");
         }
 
         /// <summary>
@@ -1503,21 +1527,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     // sometimes :j will not return a response so this is used to ignore it
                     if (ignoreWarnings) { return null; }
 
-                    try
-                    {
-                        // serial issue stop axes (Phase 2 moves this decision out of the transaction layer)
-                        lock (_syncObject)
-                        {
-                            SendRequest(Axis.Axis1, 'K', null);
-                            SendRequest(Axis.Axis2, 'K', null);
-                        }
-                    }
-                    catch (IOException ex)
-                    {
-                        MountConnected = false;
-                        throw new MountControlException(ErrorCode.ErrNotConnected, "IO Error", ex);
-                    }
-
+                    // no stop is sent here: the transaction layer reports the failure and the Device and Mount layers decide
                     MountConnected = false;
                     var timeout = new TimeoutException($"Null Response for :{command}{(int)axis + 1} {cmdDataStr}".Trim());
                     Debug.WriteLine("OOPS: " + timeout.Message);
@@ -1947,9 +1957,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                             break;
                         case "!2":
                             errorMsg = "Motor not Stopped: Valid command failed to run ( ie sending :G whilst motor is running )";
-                            // send stop
-                            SendRequest(axis, 'K', null);
-                            Thread.Sleep(500);
                             break;
                         case "!3":
                             errorMsg = "NonHex Param: Parameter contains a non uppercase Hex Char ";

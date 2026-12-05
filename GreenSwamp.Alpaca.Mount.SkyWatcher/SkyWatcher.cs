@@ -316,7 +316,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 _commands.SetStepSpeed(axis, speedInt); // I Set the axis step count
                 if (!rateChangeOnly)
                 {
-                    _commands.StartMotion(axis); // J Start motion
+                    StartMotionChecked(axis); // J Start motion
                     _commands.SetSlewing((int)axis, forward, highSpeed); // Set the axis status
                 }
             }
@@ -624,8 +624,30 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         internal void AxisStop(Axis axis)
         {
             //_slewingSpeed[(int)axis] = 0;
-            _commands.AxisStop(axis);
+            RunWithStatusCheck(axis, "Stop", () => _commands.AxisStop(axis), status => status.FullStop);
             _commands.GetAxisPositionCounter(axis); // read for plotting
+        }
+
+        /// <summary>
+        /// Runs a command that changes mount state. If the reply is lost the command may still have run, so read the
+        /// axis status once: if the effect is visible accept it, otherwise resend once, then let the failure propagate.
+        /// </summary>
+        private void RunWithStatusCheck(Axis axis, string name, Action command, Func<AxisStatus, bool> tookEffect)
+        {
+            try
+            {
+                command();
+            }
+            catch (MountControlException ex) when (ex.ErrorCode is ErrorCode.ErrNoResponseAxis1 or ErrorCode.ErrNoResponseAxis2)
+            {
+                // a failed status read propagates as the failure of this command
+                var effective = tookEffect(_commands.GetAxisStatus(axis));
+                var monitorItem = new MonitorEntry
+                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{name}|{axis}|reply lost|{(effective ? "took effect, no resend" : "no effect, resending once")}" };
+                LogMonitor(monitorItem);
+                if (effective) { return; }
+                command();
+            }
         }
 
         /// <summary>
@@ -635,7 +657,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         internal void AxisStopInstant(Axis axis)
         {
             //_slewingSpeed[(int)axis] = 0;
-            _commands.AxisStopInstant(axis);
+            RunWithStatusCheck(axis, "StopInstant", () => _commands.AxisStopInstant(axis), status => status.FullStop);
             _commands.GetAxisPositionCounter(axis); // read for plotting
         }
 
@@ -710,7 +732,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 }
                 _commands.SetGotoTargetIncrement(axis, movingSteps); // H:
                 _commands.SetBreakPointIncrement(axis, 0); // M: send 0 steps
-                _commands.StartMotion(axis); // J: Start moving
+                StartMotionChecked(axis); // J: Start moving
             }
 
             _commands.GetAxisPositionCounter(axis); // read for plotting
@@ -835,7 +857,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 }
                 _commands.SetGotoTargetIncrement(axis, movingSteps); // :H
                 _commands.SetBreakPointIncrement(axis, _breakSteps[(int)axis]); // :M
-                _commands.StartMotion(axis); // :J
+                StartMotionChecked(axis); // :J
 
                 _commands.SetSlewingTo((int)axis, forward, highSpeed);
             }
@@ -1208,7 +1230,12 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
 
         internal void StartMotion(Axis axis)
         {
-            _commands.StartMotion(axis);
+            StartMotionChecked(axis);
+        }
+
+        private void StartMotionChecked(Axis axis)
+        {
+            RunWithStatusCheck(axis, "StartMotion", () => _commands.StartMotion(axis), status => !status.FullStop);
         }
 
         internal void SetGotoTargetIncrement(Axis axis, long stepsCount)

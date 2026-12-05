@@ -73,7 +73,7 @@ namespace GreenSwamp.Alpaca.MountControl
             if (slewType == SlewType.SlewRaDec && Settings.AlignmentMode != AlignmentMode.AltAz)
             {
                 var rawPos = GetRawDegrees();
-                if (rawPos != null && !double.IsNaN(rawPos[0]))
+                if (rawPos != null && !double.IsNaN(rawPos[0]) && !double.IsNaN(rawPos[1]))
                 {
                     var axis1Distance = Math.Abs(simTarget[0] - rawPos[0]);
                     var axis2Distance = Math.Abs(simTarget[1] - rawPos[1]);

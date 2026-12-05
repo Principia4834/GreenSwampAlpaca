@@ -1,5 +1,6 @@
-﻿using GreenSwamp.Alpaca.Mount.Commands;
+using GreenSwamp.Alpaca.Mount.Commands;
 using GreenSwamp.Alpaca.Mount.SkyWatcher;
+using SkyErrorCode = GreenSwamp.Alpaca.Mount.SkyWatcher.ErrorCode;
 
 namespace GreenSwamp.Alpaca.MountControl.Tests;
 
@@ -33,16 +34,61 @@ public class CommandsTransactionTests
     }
 
     [Fact]
-    public void SilentPort_MotionCommandIsSentOnceThenStopsBothAxes()
+    public void SilentPort_MotionCommandIsSentOnceAndNoStopIsSent()
     {
         var (commands, port) = Create((_, _) => []);
 
-        Assert.Throws<MountControlException>(() => commands.StartMotion(Axis.Axis1));
+        var ex = Assert.Throws<MountControlException>(() => commands.StartMotion(Axis.Axis1));
 
-        // the K to both axes is the Phase 2 item; the resend of a motion command is gone
+        Assert.Equal(SkyErrorCode.ErrNoResponseAxis1, ex.ErrorCode);
         Assert.Equal(1, port.Writes.Count(w => w.StartsWith(":J1")));
-        Assert.Contains(port.Writes, w => w.StartsWith(":K1"));
-        Assert.Contains(port.Writes, w => w.StartsWith(":K2"));
+        Assert.DoesNotContain(port.Writes, w => w.StartsWith(":K"));
+    }
+
+    [Fact]
+    public void RejectedNotStopped_DoesNotSendStopOrWait()
+    {
+        var (commands, port) = Create((_, _) => [new ScriptedReply("!2\r", 2)]);
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Throws<MountControlException>(() => commands.SetMotionMode(Axis.Axis1, 1, 0, false));
+        sw.Stop();
+
+        Assert.DoesNotContain(port.Writes, w => w.StartsWith(":K"));
+        Assert.True(sw.ElapsedMilliseconds < 400, $"took {sw.ElapsedMilliseconds} ms");
+    }
+
+    [Fact]
+    public void DroppedStatusReply_ThrowsNoResponseAndDoesNotStop()
+    {
+        var (commands, port) = Create((_, _) => []);
+
+        var ex = Assert.Throws<MountControlException>(() => commands.GetAxisStatus(Axis.Axis2));
+
+        Assert.Equal(SkyErrorCode.ErrNoResponseAxis2, ex.ErrorCode);
+        Assert.DoesNotContain(port.Writes, w => w.StartsWith(":K"));
+    }
+
+    [Fact]
+    public void PositionCounter_BasicSet_ThrowsNoResponseInsteadOfParsingNull()
+    {
+        var (commands, _) = Create((_, _) => []);
+
+        var ex = Assert.Throws<MountControlException>(() => commands.GetAxisPositionCounter(Axis.Axis1));
+
+        Assert.Equal(SkyErrorCode.ErrNoResponseAxis1, ex.ErrorCode);
+    }
+
+    [Fact]
+    public void TryGetAxisSteps_ReportsTimeoutAndSuccess()
+    {
+        var (silent, _) = Create((_, _) => []);
+        Assert.Equal(Commands.TransactionStatus.Timeout, silent.TryGetAxisSteps(Axis.Axis1, out var none));
+        Assert.True(double.IsNaN(none));
+
+        var (ok, _) = Create((_, _) => [new ScriptedReply("=123456\r", 2)]);
+        Assert.Equal(Commands.TransactionStatus.Ok, ok.TryGetAxisSteps(Axis.Axis1, out var steps));
+        Assert.Equal(J123456, steps);
     }
 
     [Fact]
