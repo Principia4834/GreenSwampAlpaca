@@ -28,6 +28,7 @@ using System.Globalization;
 using System.IO.Ports;
 using System.Net;
 using System.Reflection;
+using SkyWatcherErrorCode = GreenSwamp.Alpaca.Mount.SkyWatcher.ErrorCode;
 
 namespace GreenSwamp.Alpaca.MountControl
 {
@@ -624,6 +625,9 @@ namespace GreenSwamp.Alpaca.MountControl
                 // Event to get mount positions and update UI
                 // Ensure CheckInterval is valid for MediaTimer (must be > 0)
                 var checkInterval = Settings.CheckInterval > 0 ? Settings.CheckInterval : 2000;
+                _positionHealth.Reset();
+                _voltageGate.Reset();
+                _limitDebounce.Reset();
                 _mediaTimer = MediaTimerFactory.Create();
                 _mediaTimer.Period = checkInterval;
                 _mediaTimer.Resolution = 5;
@@ -758,13 +762,14 @@ namespace GreenSwamp.Alpaca.MountControl
                 }
 
                 _loopCounter++;
+                if (Settings.Mount == MountType.SkyWatcher) { CheckPositionHealth(); }
                 CheckAxisLimits();
                 CheckPecTraining();
                 // Keep cached position state fresh even when UI is inactive.
                 UpdateSteps();
 
-                // Refresh controller voltage on every tick for SkyWatcher mounts
-                if (Settings.Mount == MountType.SkyWatcher && SkyQueue != null)
+                // Every 5 s: refresh controller voltage and read the Axis1 status so the low-voltage flag follows the status bit
+                if (Settings.Mount == MountType.SkyWatcher && SkyQueue != null && _voltageGate.Due())
                 {
                     try
                     {
@@ -772,16 +777,77 @@ namespace GreenSwamp.Alpaca.MountControl
                         ControllerVoltage = (double)SkyQueue.GetCommandResult(vs).Result;
                     }
                     catch { /* serial errors are non-fatal; keep last known value */ }
+
+                    try
+                    {
+                        var status = new SkyIsAxisFullStop(SkyQueue.NewId, SkyQueue, Axis.Axis1);
+                        _ = SkyQueue.GetCommandResult(status).Result;
+                    }
+                    catch { /* serial errors are non-fatal; keep last known low-voltage state */ }
                 }
             }
             catch (Exception ex)
             {
-                MountErrorHandler(ex);
+                if (MountErrorClassifier.IsTransient(ex))
+                {
+                    _transientTickErrors++;
+                    LogMount(new MonitorEntry
+                    {
+                        Datetime = HiResDateTime.UtcNow,
+                        Device = MonitorDevice.Server,
+                        Category = MonitorCategory.Mount,
+                        Type = MonitorType.Warning,
+                        Method = MethodBase.GetCurrentMethod()?.Name,
+                        Thread = Environment.CurrentManagedThreadId,
+                        Message = $"Transient serial error on timer tick (total {_transientTickErrors}): {ex.Message}"
+                    });
+                }
+                else
+                {
+                    MountErrorHandler(ex);
+                }
             }
             finally
             {
                 if (hasLock) { Monitor.Exit(_timerLock); }
             }
+        }
+
+        /// <summary>
+        /// Timer-tick position freshness check. A single missed poll is logged only; a stale position while moving
+        /// stops the axes once; consecutive missed polls raise a fatal error handled by MountErrorHandler.
+        /// </summary>
+        private void CheckPositionHealth()
+        {
+            var period = Settings.CheckInterval > 0 ? Settings.CheckInterval : 2000;
+            var state = _positionHealth.Evaluate(IsSlewing || IsPulseGuiding, period);
+            switch (state)
+            {
+                case PositionHealthState.Missed:
+                    LogPositionHealth($"Position poll missed ({_positionHealth.ConsecutiveMisses} consecutive)");
+                    break;
+                case PositionHealthState.Stale:
+                    LogPositionHealth($"Position is {_positionHealth.AgeMs} ms old while moving: stopping axes");
+                    MountStopAxes();
+                    break;
+                case PositionHealthState.Fatal:
+                    throw new MountControlException(SkyWatcherErrorCode.ErrTooManyRetries,
+                        $"No mount position received for {_positionHealth.ConsecutiveMisses} consecutive polls");
+            }
+        }
+
+        private void LogPositionHealth(string message)
+        {
+            LogMount(new MonitorEntry
+            {
+                Datetime = HiResDateTime.UtcNow,
+                Device = MonitorDevice.Server,
+                Category = MonitorCategory.Mount,
+                Type = MonitorType.Warning,
+                Method = MethodBase.GetCurrentMethod()?.Name,
+                Thread = Environment.CurrentManagedThreadId,
+                Message = message
+            });
         }
 
         private void OnPropertyChangedSkySettings(object sender, PropertyChangedEventArgs e)

@@ -386,7 +386,7 @@ namespace GreenSwamp.Alpaca.MountControl
                     double[] delta = [0.0, 0.0];
                     if (SkyPredictor.RaDecSet)
                     {
-                        WaitUpdateMountPosition(500);
+                        if (!WaitUpdateMountPosition(500)) break; // no fresh position: keep the current rate, retry next interval
                         var steps = _steps;
                         DateTime nextTime = HiResDateTime.UtcNow.AddMilliseconds(Settings.AltAzTrackingUpdateInterval);
                         var raDec = SkyPredictor.GetRaDecAtTime(nextTime);

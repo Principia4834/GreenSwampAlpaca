@@ -104,6 +104,10 @@ namespace GreenSwamp.Alpaca.MountControl
         // Diagnostics
         private ulong _loopCounter;
         private int _timerOverruns;
+        private readonly PositionFreshnessMonitor _positionHealth = new(() => Environment.TickCount64);
+        private readonly LimitDebouncer _limitDebounce = new();
+        private readonly PeriodicGate _voltageGate = new(() => Environment.TickCount64, 5000);
+        private int _transientTickErrors;
         private AltAzTrackingType _altAzTrackingMode;
         private ParkPosition? _parkSelected;
         //Raw step counts from hardware — backing field Steps
@@ -366,7 +370,7 @@ namespace GreenSwamp.Alpaca.MountControl
             get
             {
                 if (!IsConnected) return false;
-                WaitUpdateMountPosition();
+                if (!WaitUpdateMountPosition()) return _atHome; // no fresh position: keep the last known state
                 CheckHomeState();
                 return _atHome;
             }
@@ -1126,7 +1130,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 default:
                     throw new InvalidOperationException();
             }
-            WaitUpdateMountPosition(5000);
+            if (!WaitUpdateMountPosition(5000)) throw new TimeoutException("Timeout waiting for mount position update after SyncToAltAz");
             if (trackingstate)
             {
                 var internalAltAz = Transforms.CoordTypeToInternal(azimuth, altitude);
@@ -1571,6 +1575,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             _steps = steps;
             SetSteps(steps);
+            _positionHealth.RecordPosition();
             CheckHomeState();
             _mountPositionUpdatedEvent.Set();
         }

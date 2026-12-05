@@ -85,6 +85,12 @@ namespace GreenSwamp.Alpaca.MountControl
                 return;
             }
 
+            // Act only when the limit is seen on two distinct positions, so a single bad sample cannot trigger it
+            if (!_limitDebounce.Confirm(_positionHealth.Sequence))
+            {
+                return;
+            }
+
             LimitTriggered = true;
 
             if (primaryLimit)
@@ -99,6 +105,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
         private void ClearLimitWarningState()
         {
+            _limitDebounce.Reset();
             LimitWarningActive = false;
             LimitWarningMessage = string.Empty;
             LimitTriggered = false;

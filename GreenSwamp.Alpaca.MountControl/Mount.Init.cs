@@ -1,4 +1,4 @@
-/* Copyright(C) 2019-2026 Rob Morgan (robert.morgan.e@gmail.com)
+﻿/* Copyright(C) 2019-2026 Rob Morgan (robert.morgan.e@gmail.com)
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published
@@ -84,7 +84,23 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private void OnLowVoltageEvent(object sender, EventArgs e)
         {
-            _lowVoltageEventState = true;
+            // The flag follows the controller status bit; an event without state data is treated as low voltage
+            var lowVoltage = e is GreenSwamp.Alpaca.Mount.SkyWatcher.LowVoltageEventArgs args ? args.State : true;
+            _lowVoltageEventState = lowVoltage;
+            if (!lowVoltage)
+            {
+                LogMount(new MonitorEntry
+                {
+                    Datetime = HiResDateTime.UtcNow,
+                    Device = MonitorDevice.Server,
+                    Category = MonitorCategory.Mount,
+                    Type = MonitorType.Information,
+                    Method = MethodBase.GetCurrentMethod()?.Name,
+                    Thread = Environment.CurrentManagedThreadId,
+                    Message = "Mount low voltage condition cleared"
+                });
+                return;
+            }
             LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,

@@ -35,9 +35,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         #region Events
         public event EventHandler LowVoltageEvent; // Low voltage event
 
-        protected virtual void OnLowVoltageEvent()
+        protected virtual void OnLowVoltageEvent(bool state)
         {
-            LowVoltageEvent?.Invoke(this, EventArgs.Empty);
+            LowVoltageEvent?.Invoke(this, new LowVoltageEventArgs(state));
         }
         #endregion
 
@@ -105,7 +105,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             {
                 if (value == _lowVoltageEventState) return; // No change
                 _lowVoltageEventState = value;
-                OnLowVoltageEvent();
+                OnLowVoltageEvent(value);
             }
         }
         internal bool MonitorPulse { private get; set; } = true;
