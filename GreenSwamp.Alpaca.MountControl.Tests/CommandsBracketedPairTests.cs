@@ -62,14 +62,14 @@ public class CommandsBracketedPairTests
     {
         var j2Count = 0;
         var (commands, port) = CreateBasic((_, w) =>
-            Reply(w, w.StartsWith(":j2") && j2Count++ == 0 ? 100 : 2), 150);
+            Reply(w, w.StartsWith(":j2") && j2Count++ == 0 ? 300 : 2), 500);
 
         var positions = commands.GetAxisPositionsNaN();
 
         Assert.False(double.IsNaN(positions[0]) || double.IsNaN(positions[1]));
         Assert.Equal([":j1", ":j2", ":j1", ":j2"], port.Writes.Select(w => w[..3]).ToArray());
 
-        var (slow, _) = CreateBasic((_, w) => Reply(w, 100), 150);
+        var (slow, _) = CreateBasic((_, w) => Reply(w, 300), 500);
         var status = slow.TryGetSteps(out var s1, out var s2);
 
         Assert.Equal(Commands.TransactionStatus.PairGap, status);

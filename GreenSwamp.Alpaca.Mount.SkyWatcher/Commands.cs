@@ -62,8 +62,11 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private bool _replyOutstanding;                                 // a command was sent and its CR-terminated reply has not been read
         private bool _trailingData;                                     // data followed the CR of the last frame read
         private int _lineEvents;                                        // incremented on every resync drain, failed attempt or stall retry; a pair spanning a change is discarded
-        private const int PairSpanRoundTrips = 4;                       // a pair whose span exceeds this many axis-1 round trips (midpoints more than 2 round trips apart) is read again
-        private const int PairSpanFloorMs = 20;                         // lower bound on the pair span limit, so a fast first read does not flag a normal second read
+        private const int PairSpanLimitMs = 250;                        // fixed: a pair whose two reads span longer than this is read again; allows for USB hub load, no adaptive tuning
+        private const int ReplySpinTime = 20;                           // ms a reply wait spins (yielding) before it falls back to Thread.Sleep(1), which can sleep a whole 15.6 ms timer tick
+        private const int SuspectLineTime = 2000;                       // ms after a resync, retry or stall during which every reply gets the extra-data window
+        private long _suspectUntilTicks;                                // Environment.TickCount64 until which the line is treated as suspect
+        private bool _pairReadActive;                                   // inside TryReadPair: replies always get the extra-data window, because nothing else tells axis 1 from axis 2 on the basic set
         private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
 
         internal enum TransactionStatus { Ok, Timeout, Rejected, LockTimeout, BadReply, BadShape, PairGap, TimerReject }
@@ -933,6 +936,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 Monitor.TryEnter(_syncObject, ThreadLockTimeout, ref acquired);
                 if (!acquired) { return TransactionStatus.LockTimeout; }
 
+                _pairReadActive = true;
                 var status = TransactionStatus.Timeout;
                 for (var attempt = 0; attempt < Math.Max(1, maxPairAttempts); attempt++)
                 {
@@ -940,17 +944,15 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     var start = Stopwatch.GetTimestamp();
                     status = TryGetAxisSteps(Axis.Axis1, out var first);
                     if (status != TransactionStatus.Ok) { continue; }
-                    var middle = Stopwatch.GetTimestamp();
                     var events = _lineEvents;   // any resync or retry after this point separates the two replies
                     status = TryGetAxisSteps(Axis.Axis2, out var second);
                     if (status != TransactionStatus.Ok) { continue; }
                     var end = Stopwatch.GetTimestamp();
 
                     var span = Stopwatch.GetElapsedTime(start, end).TotalMilliseconds;
-                    var limit = Math.Max(PairSpanFloorMs, PairSpanRoundTrips * Stopwatch.GetElapsedTime(start, middle).TotalMilliseconds);
-                    if (source != EffectivePositionSource || events != _lineEvents || span > limit)
+                    if (source != EffectivePositionSource || events != _lineEvents || span > PairSpanLimitMs)
                     {
-                        LogTransactionWarning($"Position pair discarded|span {span:F0}ms|limit {limit:F0}ms");
+                        LogTransactionWarning($"Position pair discarded|span {span:F0}ms|limit {PairSpanLimitMs}ms");
                         status = TransactionStatus.PairGap;
                         continue;
                     }
@@ -963,7 +965,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             }
             finally
             {
-                if (acquired) { Monitor.Exit(_syncObject); }
+                if (acquired) { _pairReadActive = false; Monitor.Exit(_syncObject); }
             }
         }
 
@@ -1997,6 +1999,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             _serial.DiscardOutBuffer();
         }
 
+        /// <summary>A resync, failed attempt or stall: a pair spanning it is discarded, and for a while every reply is checked for stale data.</summary>
+        private void MarkLineEvent()
+        {
+            _lineEvents++;
+            _suspectUntilTicks = Environment.TickCount64 + SuspectLineTime;
+        }
+
         private void DrainUntilQuiet()
         {
             var total = Stopwatch.StartNew();
@@ -2015,7 +2024,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             }
             _replyOutstanding = false;
             _trailingData = false;
-            _lineEvents++;
+            MarkLineEvent();
         }
 
         /// <summary>True if anything arrives straight after a complete reply, which means it may belong to an earlier command.</summary>
@@ -2023,12 +2032,14 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             if (_trailingData) { _trailingData = false; return true; }
 
+            // a clean line gets one non-blocking look; the wait is only for pair reads (the basic set cannot tell axis 1 from axis 2) and for a line that has just had a fault
+            var window = _pairReadActive || Environment.TickCount64 < _suspectUntilTicks ? ExtraDataWindow : 0;
             var sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < ExtraDataWindow)
+            do
             {
                 if (!string.IsNullOrEmpty(_serial.ReadExisting())) return true;
-                Thread.Yield();
-            }
+                if (window > 0) Thread.Yield();
+            } while (sw.ElapsedMilliseconds < window);
             return false;
         }
 
@@ -2092,13 +2103,13 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     Stopwatch.GetElapsedTime(started).TotalMilliseconds > _serial.ReadTimeout * 1.5)
                 {
                     stallRetries++;
-                    _lineEvents++;
+                    MarkLineEvent();
                     LogTransactionWarning($"Host stall|{cmdData}|{Stopwatch.GetElapsedTime(started).TotalMilliseconds:F0}ms");
                     continue;
                 }
 
                 failedAttempts++;
-                _lineEvents++;
+                MarkLineEvent();
                 LogTransactionWarning($"Serial Retry:{_conErrCnt + failedAttempts}|{cmdData}|{ignoreWarnings}");
                 if (failedAttempts < attemptsAllowed) Thread.Sleep(10);
             }
@@ -2232,7 +2243,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     finalRead = true;
                     continue;
                 }
-                Thread.Sleep(1);
+                if (sw.ElapsedMilliseconds < ReplySpinTime) Thread.Yield(); else Thread.Sleep(1);
             }
             return null;
         }

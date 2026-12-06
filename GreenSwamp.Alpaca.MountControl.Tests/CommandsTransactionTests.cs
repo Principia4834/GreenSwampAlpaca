@@ -1,4 +1,4 @@
-using GreenSwamp.Alpaca.Mount.Commands;
+﻿using GreenSwamp.Alpaca.Mount.Commands;
 using GreenSwamp.Alpaca.Mount.SkyWatcher;
 using SkyErrorCode = GreenSwamp.Alpaca.Mount.SkyWatcher.ErrorCode;
 
@@ -131,6 +131,56 @@ public class CommandsTransactionTests
 
         Assert.Equal(J123456, result);
         Assert.Equal(2, port.Writes.Count);
+    }
+
+    [Fact]
+    public void ExtraDataAfterFault_IsWatchedForAndInquiryIsResent()
+    {
+        // the first attempt times out, so the line is suspect and the reply is watched for a stray frame that follows it
+        var (commands, port) = Create((index, _) => index switch
+        {
+            0 => [],
+            1 => [new ScriptedReply("=800000\r", 2), new ScriptedReply("=111111\r", 4)],
+            _ => [new ScriptedReply("=123456\r", 2)],
+        });
+
+        var result = commands.Get_j(Axis.Axis1);
+
+        Assert.Equal(J123456, result);
+        Assert.Equal(3, port.Writes.Count);
+    }
+
+    [Fact]
+    public void CleanLine_LateStrayFrame_IsNotWaitedForButNeverTakenAsTheNextReply()
+    {
+        // no fault and not a pair: the reply is accepted without waiting, and the next send finds and drains the stray frame
+        var (commands, port) = Create((index, _) => index switch
+        {
+            0 => [new ScriptedReply("=123456\r", 2), new ScriptedReply("=111111\r", 6)],
+            _ => [new ScriptedReply("=123456\r", 2)],
+        });
+
+        var first = commands.Get_j(Axis.Axis1);
+        Thread.Sleep(30);
+        var second = commands.Get_j(Axis.Axis1);
+
+        Assert.Equal(J123456, first);
+        Assert.Equal(J123456, second);
+        Assert.Equal(2, port.Writes.Count);
+    }
+
+    [Fact]
+    public void ReplyWait_ReturnsWithinOneTimerTick()
+    {
+        // Thread.Sleep(1) can sleep a whole 15.6 ms Windows tick; the reply wait spins first, so a 2 ms reply is not quantised
+        var (commands, _) = Create((_, _) => [new ScriptedReply("=123456\r", 2)]);
+        commands.Get_j(Axis.Axis1);
+
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 20; i++) { commands.Get_j(Axis.Axis1); }
+        sw.Stop();
+
+        Assert.True(sw.ElapsedMilliseconds / 20.0 < 12, $"average {sw.ElapsedMilliseconds / 20.0:F1} ms per transaction");
     }
 
     [Fact]

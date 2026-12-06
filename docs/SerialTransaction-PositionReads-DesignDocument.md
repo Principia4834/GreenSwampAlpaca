@@ -1,6 +1,6 @@
 ﻿# Serial Transaction and Position Reads - Design of the Changes on Branch `SerialFix`
 
-Last updated: 2026-12-06 09:01
+Last updated: 2026-12-06 13:30
 
 Prepared for Andy. This document describes what the branch changed (commits `98237a8` to `0cbf1d8`), layer by layer, and what it means for latency. It is a description of the code as it stands, not a plan. The phased plan and its per-phase status and deviations are in `SerialTransaction-PositionReads-ImplementationPlan.md`.
 
@@ -108,7 +108,8 @@ A host stall is retried without using up an attempt (up to 3 free retries). Comm
 | Reply-shape table | `j` = 6 hex, `X0003` = 8 hex, `X0F` = 32 hex. A mismatch is `BadShape`: drained and resent (inquiries), never decoded. Other commands are accepted and logged once. |
 | Inquiry-only resend | `IsInquiry` (a-j, q, s, D, `X00xx`, `X0F`) and stops (`K`, `L`, `X0504`) are resent; every other command is sent once, so a lost reply can no longer repeat a move. |
 | `!` replies | A `!0`-`!9` reply ends the transaction as `Rejected`. The field-proven workarounds (EQ6-R `q`/`W`, `O`, `!8`) are kept. |
-| Extra data | After a valid reply the line is watched for `ExtraDataWindow` (3 ms). Extra data discards the reply and the attempt fails. |
+| Extra data | After a valid reply the line is checked for stray data. Data in the same read as the reply, or one non-blocking `ReadExisting`, is always checked. The `ExtraDataWindow` (3 ms) wait is used only inside a basic-set pair read (nothing else tells axis 1 from axis 2) and for `SuspectLineTime` (2 s) after a resync, retry or stall. Extra data discards the reply and the attempt fails. A clean line pays no wait; a late stray frame is caught by the next send's resync. |
+| Reply wait | `ReceiveResponse` spins with `Thread.Yield()` for `ReplySpinTime` (20 ms), then falls back to `Thread.Sleep(1)`. `Sleep(1)` can sleep a whole 15.6 ms Windows timer tick, which put a floor under every reply however fast the link. |
 | Poll attempts | The position poll makes one attempt; the next timer tick is the retry. |
 | Failure counting | `_conErrCnt` counts failed commands, not attempts. |
 | Side effects removed | The `K` to both axes on a failed command and the `K` plus 500 ms sleep on `!2` are gone. |
@@ -170,7 +171,7 @@ One `:X10F` per sample returns both axes and the timer. Raw values are signed 32
 
 ### 5.3 Bracketed pair (basic and single-axis sources)
 
-Axis 1 then axis 2 are read under one hold of the serial lock so nothing is interleaved. The pair restarts from axis 1 if either read fails, if a resync/drain/failed attempt/stall retry happens between the two replies (`_lineEvents`), if the source changes mid-pair, or if the span exceeds `max(20 ms, 4 x axis-1 round trip)`. A pair that never qualifies is `PairGap` with both axes NaN. No quality flag is published and no filter is used.
+Axis 1 then axis 2 are read under one hold of the serial lock so nothing is interleaved. The pair restarts from axis 1 if either read fails, if a resync/drain/failed attempt/stall retry happens between the two replies (`_lineEvents`), if the source changes mid-pair, or if the span exceeds the fixed `PairSpanLimitMs` (250 ms, sized for USB hub load; it is not measured or adjusted at run time). A pair that never qualifies is `PairGap` with both axes NaN. No quality flag is published and no filter is used. Replies inside a pair always get the 3 ms extra-data window, because the basic reply carries no axis identity.
 
 ### 5.4 Status and other reads
 
@@ -235,11 +236,12 @@ No latency was measured on this branch (no telemetry, no hardware run for Phases
 |---|---|---|
 | Lock wait | Normally 0 | 50 ms x up to 6 tries plus 3 ms sleeps, about 320 ms, then `LockTimeout` (unchanged constants) |
 | Resync before send | One `ReadExisting`, no wait | `DrainUntilQuiet`: at least 100 ms quiet, capped at 500 ms, only if a reply was abandoned or stray data is present |
-| Extra-data check after a valid reply | **Up to 3 ms added to every transaction** (a busy yield loop) | Extra data fails the attempt and forces the drain above |
+| Extra-data check after a valid reply | One non-blocking `ReadExisting` on a clean line. Inside a basic-set pair, or within 2 s of a fault, up to 3 ms (a busy yield loop) | Extra data fails the attempt and forces the drain above |
+| Reply wait | Spins for up to 20 ms, so a reply is seen within about its wire time | After 20 ms falls back to `Thread.Sleep(1)`, which can quantise to a 15.6 ms tick |
 | Final read after timeout | None | One `ReadExisting` (negligible) |
 | Resend | None | Inquiries and stops only, up to 11 attempts each bounded by `ReadTimeout` (as before for inquiries; non-inquiries now send once, which is shorter) |
 
-At 115200 baud the 3 ms extra-data check can be comparable to the whole wire time of a read (4 ms), so on fast links it is the largest fixed addition. At 9600 baud it is small against 49 ms.
+At 115200 baud the 3 ms extra-data window would be comparable to the whole wire time of a read, so it is no longer paid on a clean line, except inside a basic-set pair where it is the only guard against an axis mix-up. The spin-then-sleep reply wait removes the timer-tick floor. At 9600 baud neither is large against 49 ms.
 
 ### 9.3 Position reads (the poll and every position consumer)
 
@@ -294,7 +296,7 @@ What the branch does not give: a confirmed multi-round stop (safe stop, Phase 4b
 
 | Operation | Expected effect on latency | Confidence |
 |---|---|---|
-| Advanced position sample | Same or lower (one transaction instead of two); up to 3 ms fixed check added | Medium; needs measurement |
+| Advanced position sample | Same or lower (one transaction instead of two); no fixed extra-data wait on a clean line | Medium; needs measurement |
 | Basic position sample | Slightly higher on retries (pair restart); lock held for both reads | Medium |
 | Precision GoTo loop | Lower by about one turnaround per iteration; longer worst case if a poll fails (up to 5 s wait) | Medium |
 | Slew start | Unchanged when healthy; shorter and safer on a lost reply | High |
@@ -313,3 +315,93 @@ What the branch does not give: a confirmed multi-round stop (safe stop, Phase 4b
 6. Phase 5 item 1: measure `:X10F` timer accuracy, `:X10006` frequency and clock reset behaviour on real mounts, and verify the T1 slack (20 ms plus 0.1%).
 7. Basic mounts: whether a measured position filter is needed remains open until a real basic-mount session.
 8. An optional `TryReadUntil` on `ISerialPort` would shorten the extra-data check and the drain, but it touches the WiFi class and has not been approved.
+
+## 11. Parameter reference
+
+Every value that controls the behaviour described above. Line numbers are from the working tree at commit `0cbf1d8` plus this document; they will drift as the files change. File paths are relative to the repository root `T:\source\repos\GreenSwampAlpacaServer`.
+
+Only the settings in section 11.6 can be changed without a rebuild. Everything else is a hard-coded constant (accepted by Andy) and has no setting or UI. Constants shown as "Phase" were added by that phase of the plan; "existing" means present before the branch.
+
+### 11.1 Transaction layer
+
+File: `GreenSwamp.Alpaca.Mount.SkyWatcher\Commands.cs`
+
+| Parameter | Value | Line | Description |
+|---|---|---|---|
+| `ThreadLockTimeout` | 50 ms | 53 (used 1867) | Time one `Monitor.TryEnter` waits for the serial lock. Existing. |
+| Lock tries | 6 (`i <= 5`) | 1863 | Number of lock attempts in `TryCmdToMount` before `LockTimeout`. Existing. |
+| Lock retry sleep | 3 ms | 1911 | Sleep between lock attempts. Together with the above, about 320 ms worst case. Existing. |
+| `ConErrMax` | 50 | 56 (used 2107) | Continuous failed commands allowed before the connection is treated as lost. Existing. |
+| `MaxCommandAttempts` | 11 | 57 | Attempts for an inquiry or stop command. Every other command is sent once. Default value of the `maxAttempts` argument (1834, 1859). Phase 1. |
+| `ResyncQuietTime` | 100 ms | 58 (used 2010) | Time the line must be quiet before the drain after an abandoned reply is considered finished. Phase 1. |
+| `ResyncMaxTime` | 500 ms | 59 (used 2004) | Upper cap on one `DrainUntilQuiet`. Phase 1. |
+| `ExtraDataWindow` | 3 ms | 60 (used 2036) | Time watched for extra bytes after a valid reply. Applied only inside a basic-set pair and while the line is suspect. Phase 1, narrowed 2026-12-06. |
+| `ReplySpinTime` | 20 ms | 66 (used 2246) | How long `ReceiveResponse` spins with `Thread.Yield()` before falling back to `Thread.Sleep(1)`. 2026-12-06. |
+| `SuspectLineTime` | 2000 ms | 67 (used 2006) | Time after a resync, retry or stall during which every reply gets the extra-data window (`_suspectUntilTicks`, line 68, set by `MarkLineEvent`). 2026-12-06. |
+| `MaxStallRetries` | 3 | 61 (used 2091) | Free retries per command after a host stall (an attempt that took longer than 1.5 x `ReadTimeout` with no reply). Phase 1. |
+| Stall factor | 1.5 x `ReadTimeout` | 2092 | Elapsed time above which a no-reply attempt is classed as a host stall. Hard-coded literal. Phase 1. |
+| Poll attempts | 1 | 887, 911, 917 | `maxAttempts` passed by `TryGetSteps` and the poll path, so the next timer tick is the retry. Position reads for other callers use `MaxCommandAttempts` (823, 977, 986, 1220). Phase 1/3. |
+
+### 11.2 Command-set adapter layer
+
+File: `GreenSwamp.Alpaca.Mount.SkyWatcher\Commands.cs`
+
+| Parameter | Value | Line | Description |
+|---|---|---|---|
+| `PositionRejectLimit` | 3 | 74 (used 1115) | Consecutive rejected, malformed or wrong-shape position replies before the source steps down (Atomic to SingleAxis to Basic). Timeouts and `TimerReject` do not count. Phase 3. |
+| `PairSpanLimitMs` | 250 ms | 65 (used 953) | Fixed limit on the span of a per-axis pair; a longer pair is read again. Replaces the earlier `max(20 ms, 4 x axis-1 round trip)` rule, which was too tight under timer quantisation and risked drift if adapted. Not a setting yet. Phase 3b, changed 2026-12-06. |
+| `AzgTiAdvancedSetSupportedVersion` | 3.40 | 513 (used 562) | For mount model 165 (AZ-GTi) only: firmware below this version has `SupportAdvancedCommandSet` set to false, so it reads `:j`. Existing. |
+
+### 11.3 Mount-timer validation (Transaction layer, advanced mounts)
+
+File: `GreenSwamp.Alpaca.Mount.SkyWatcher\Commands.cs`
+
+| Parameter | Value | Line | Description |
+|---|---|---|---|
+| `TimerResetUs` | 60,000,000 us (60 s) | 77 (used 1179) | T5: a timer step back larger than this is treated as a clock reset, logged and rebaselined. Smaller step backs are rejected by T2. Phase 5. |
+| `TimerToleranceMs` | 20 ms | 78 (used 1187) | T1: fixed slack on the host-side interval window. Phase 5. |
+| `TimerToleranceFraction` | 0.001 (0.1%) | 79 (used 1187) | T1: proportional slack, covers clock-rate difference over long gaps. Phase 5. |
+| `TimerRejectLimit` | 3 | 80 (used 1190) | Consecutive timer rejects before the baseline is replaced. Phase 5. |
+
+### 11.4 Device layer (T3 plausibility)
+
+File: `GreenSwamp.Alpaca.Mount.SkyWatcher\SkyWatcher.cs`
+
+| Parameter | Value | Line | Description |
+|---|---|---|---|
+| `PlausibilityCheckEnabled` | `true` | 912 (used 956) | Switch for the T3 check. `internal` property: it can be set from tests (via `InternalsVisibleTo`) but has no setting or UI. Applies only to the advanced `:X10F` path. Phase 5. |
+| `MaxPlausibleDegPerSecond` | 15.0 deg/s | 914 (used 941) | Largest axis rate allowed between two accepted samples, multiplied by the mount-timer interval. Well above any SkyWatcher slew rate. Phase 5. |
+| `PlausibleMarginDeg` | 1.0 deg | 915 (used 941) | Fixed margin added to the T3 limit per axis. Phase 5. |
+| T3 re-read | 1 | 956-961 | Number of immediate re-reads after a T3 violation before the last accepted position is kept. Hard-coded. Phase 5. |
+
+### 11.5 Mount, safety and consumer layer
+
+Files: `GreenSwamp.Alpaca.MountControl\PositionHealth.cs`, `Mount.cs`, `Mount.Serial.cs`, `Mount.Lifecycle.cs`
+
+| Parameter | Value | File and line | Description |
+|---|---|---|---|
+| `DefaultMaxConsecutiveMisses` | 3 | `PositionHealth.cs` 41 (used 100) | Consecutive missed polls needed (together with the age below) for a fatal position error. Phase 4. |
+| `DefaultStaleLimitMs` | 3000 ms | `PositionHealth.cs` 42 (used 100, 107) | Minimum position age for a fatal error, and the minimum stale limit while moving. Phase 4. |
+| Stale limit factor | `Math.Max(3000, 2 x tick period)` | `PositionHealth.cs` 107 | Age above which a moving mount (slew, MoveAxis or pulse guide) triggers one automatic `MountStopAxes` per episode. Phase 4. |
+| Monitor instance | defaults | `Mount.cs` 107 | `PositionFreshnessMonitor` created with the two defaults above and `Environment.TickCount64`. Reset on connect at `Mount.Serial.cs` 629. Phase 4. |
+| `LimitDebouncer` required hits | 2 distinct positions | `PositionHealth.cs` 128; instance `Mount.cs` 108; used `Mount.Lifecycle.cs` 89 | Number of distinct positions on which a limit must be seen before the limit action runs. Reset at `Mount.Serial.cs` 630 and `Mount.Lifecycle.cs` 108. Phase 4. |
+| Voltage / Axis-1 status interval | 5000 ms | `Mount.cs` 109; used `Mount.Serial.cs` 772 | `PeriodicGate` interval for the voltage read and the Axis-1 status read (was every tick). Reset at `Mount.Serial.cs` 629. Phase 4. |
+| Transient error classes | `TimeoutException`, `ErrNoResponseAxis1`, `ErrNoResponseAxis2` | `PositionHealth.cs` 186-188; used `Mount.Serial.cs` 791, `Mount.Lifecycle.cs` 403 | Errors on the timer tick treated as transient (log and count). Everything else is fatal (`MountStop`). Phase 4. |
+| MoveAxis stop sample interval | 200 ms | `Mount.Lifecycle.cs` 397 | Delay between velocity samples in `ConfirmMoveAxisStopAsync`. Existing. |
+| MoveAxis stable samples | 3 | `Mount.Lifecycle.cs` 425 | Consecutive stable velocity samples needed to confirm. Existing. |
+| MoveAxis confirmation window | 15 s | `Mount.Lifecycle.cs` 395, 409 | Time allowed for confirmation; also bounds the time a skipped transient read can delay it. Existing. |
+| MoveAxis velocity tolerance | `360 / stepsPerRev / elapsed + 1 arcsec` | `Mount.Lifecycle.cs` 420 | Tolerance in deg/s on the velocity comparison. Existing. |
+| `WaitUpdateMountPosition` timeout | 100 ms default | `Mount.cs` 1459 | Default wait for a fresh position. Existing. |
+| Position wait in callers | 500 ms / 5000 ms | `Mount.Tracking.cs` 389 (500); `Mount.cs` 1133, 1172; `Mount.Motion.cs` 638, 795 (5000) | Longer waits for tracking-rate update, sync and goto. A `false` result is now handled by the callers (Phase 4); the values are existing. |
+
+### 11.6 Settings that act on these changes (changeable without a rebuild)
+
+| Setting | Value | File and line | Description |
+|---|---|---|---|
+| `ReadTimeout` | 1000 ms in `appsettings.json` | `GreenSwamp.Alpaca.Server\appsettings.json` 203, 349, 487 | Serial read timeout per attempt. It scales the worst-case time of every retried command and the host-stall threshold (1.5 x). Model class `GreenSwamp.Alpaca.Settings\Models\SkySettings.cs` 48. |
+| `ReadTimeout` fallback | 5000 ms | `GreenSwamp.Alpaca.MountControl\SkySettings.cs` 56, 1786 | Used when the configured value is 0 or negative. |
+| `CheckInterval` | fallback 2000 ms | `Mount.Serial.cs` 627 (applied 632) | Timer period for the position poll. Sets the poll cadence and, through `2 x period`, the stale limit. |
+| `BaudRate` | 9600 in `appsettings.json` | `GreenSwamp.Alpaca.Server\appsettings.json` 86, 232, 378 | Link speed. It sets the wire time of every command (see section 9.1). |
+| `AltAzTrackingUpdateInterval` | 2500 ms | `appsettings.json` 73, 219, 365; `SkySettings.cs` 98 | Interval of the alt-az tracking-rate update that now waits for a fresh position. Existing. |
+
+Not parameters of this change: WiFi/UDP settings (not touched), and any telemetry (none implemented).
