@@ -745,7 +745,6 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
 
             if (_commands.SupportAdvancedCommandSet && _commands.AllowAdvancedCommandSet)
             {
-                var curPosition = _commands.GetAxisPosition(axis);
                 monitorItem = new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
@@ -754,7 +753,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     Type = MonitorType.Information,
                     Method = MethodBase.GetCurrentMethod()?.Name,
                     Thread = Environment.CurrentManagedThreadId,
-                    Message = $"axis|{axis}|Target|{targetPosition}|curPosition|{curPosition}"
+                    Message = $"axis|{axis}|Target|{targetPosition}"
                 };
                 LogMonitor(monitorItem);
 

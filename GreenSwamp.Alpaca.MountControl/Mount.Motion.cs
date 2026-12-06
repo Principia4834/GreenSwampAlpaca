@@ -461,7 +461,7 @@ namespace GreenSwamp.Alpaca.MountControl
                         Type = MonitorType.Information,
                         Method = MethodBase.GetCurrentMethod()?.Name,
                         Thread = Environment.CurrentManagedThreadId,
-                        Message = $"RaPreCorr|Dist:{axis1DistDeg:F4}deg|EstT:{estimatedSlewSec:F3}s|Adv:{raAdv:F6}deg"
+                        Message = $"RaPreCorr|Pos:{rawPos[0]:F4},{rawPos[1]:F4}deg|Dist:{axis1DistDeg:F4}deg|EstT:{estimatedSlewSec:F3}s|Adv:{raAdv:F6}deg"
                     };
                     LogMount(advItem);
                 }
@@ -671,6 +671,16 @@ namespace GreenSwamp.Alpaca.MountControl
                 if (rawPositions == null || double.IsNaN(rawPositions[0]) || double.IsNaN(rawPositions[1])) { break; }
                 deltaDegree[0] = Range.Range180((skyTarget[0] - rawPositions[0]));
                 deltaDegree[1] = Range.Range180(skyTarget[1] - rawPositions[1]);
+                LogMount(new MonitorEntry
+                {
+                    Datetime = HiResDateTime.UtcNow,
+                    Device = MonitorDevice.Server,
+                    Category = MonitorCategory.Server,
+                    Type = MonitorType.Information,
+                    Method = MethodBase.GetCurrentMethod()?.Name,
+                    Thread = Environment.CurrentManagedThreadId,
+                    Message = $"Pos|({rawPositions[0]:F4},{rawPositions[1]:F4})|Target|({skyTarget[0]:F4},{skyTarget[1]:F4})|Delta|({deltaDegree[0]:F4},{deltaDegree[1]:F4})|Try:{maxTries}"
+                });
                 if (Math.Abs(deltaDegree[0]) > 5.0 || Math.Abs(deltaDegree[1]) > 5.0)
                 {
                     var errorItem = new MonitorEntry
@@ -824,6 +834,16 @@ namespace GreenSwamp.Alpaca.MountControl
                     // wrapping, so delta[0] ˜ 0 for a pure Dec pulse and no Axis1 goto is issued.
                     deltaDegree[0] = Range.Range180(skyTargetNow[0] - rawPositions[0]);
                     deltaDegree[1] = Range.Range180(skyTargetNow[1] - rawPositions[1]);
+                    LogMount(new MonitorEntry
+                    {
+                        Datetime = HiResDateTime.UtcNow,
+                        Device = MonitorDevice.Server,
+                        Category = MonitorCategory.Server,
+                        Type = MonitorType.Information,
+                        Method = MethodBase.GetCurrentMethod()?.Name,
+                        Thread = Environment.CurrentManagedThreadId,
+                        Message = $"Pos|({rawPositions[0]:F4},{rawPositions[1]:F4})|Target|({skyTargetNow[0]:F4},{skyTargetNow[1]:F4})|Delta|({deltaDegree[0]:F4},{deltaDegree[1]:F4})"
+                    });
 
                     axis1AtTarget = Math.Abs(deltaDegree[0]) < gotoPrecision[0] || axis1AtTarget;
                     axis2AtTarget = Math.Abs(deltaDegree[1]) < gotoPrecision[1] || axis2AtTarget;
