@@ -1456,7 +1456,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// On timeout the method does not throw; instead it logs a warning to the monitor using
         /// `MonitorLog.LogToMonitor(...)`.
         /// </remarks>
-        public bool WaitUpdateMountPosition(int waitTime = 100, [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
+        public bool WaitUpdateMountPosition(int waitTime = 250, [System.Runtime.CompilerServices.CallerMemberName] string caller = "")
         {
             // Event-based position update waiting
             _mountPositionUpdatedEvent.Reset();

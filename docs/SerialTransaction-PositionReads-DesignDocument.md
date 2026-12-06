@@ -1,6 +1,6 @@
 ﻿# Serial Transaction and Position Reads - Design of the Changes on Branch `SerialFix`
 
-Last updated: 2026-12-06 13:30
+Last updated: 2026-12-06 14:52
 
 Prepared for Andy. This document describes what the branch changed (commits `98237a8` to `0cbf1d8`), layer by layer, and what it means for latency. It is a description of the code as it stands, not a plan. The phased plan and its per-phase status and deviations are in `SerialTransaction-PositionReads-ImplementationPlan.md`.
 
@@ -105,7 +105,7 @@ A host stall is retried without using up an attempt (up to 3 free retries). Comm
 | One outstanding command | `_replyOutstanding` is set on send and cleared when the CR is read. An abandoned reply forces a read-based drain before the next send. |
 | Final read | After the timeout loop one more `ReadExisting`, so a reply that arrived during a host stall is not lost and then misread as the next command's reply. |
 | Host-stall awareness | Stopwatch ticks around write and reply. A stall is retried (up to 3 free retries) and does not count as a mount failure. |
-| Reply-shape table | `j` = 6 hex, `X0003` = 8 hex, `X0F` = 32 hex. A mismatch is `BadShape`: drained and resent (inquiries), never decoded. Other commands are accepted and logged once. |
+| Reply-shape table | `TryGetReplyShape` (`Commands.cs` 1951). Strict (a mismatch is `BadShape`: drained and resent, never decoded): inquiries `a b c d e h i j m q s D` = 6 hex, `g` = 2, `f` = 3, `X0001 X0002 X0003 X0005 X0006 X0007 X000B X000E` = 8 hex, `X0F` = 32 hex. Every strict shape was confirmed on a real mount (COM3, 115,200 baud, firmware 3.2F, 2026-12-06). Advisory (logged once, reply accepted, because they are sent once): set and action commands `E F G H I J K L M O P S T U V W`, `X01 X02 X04 X05`. `W` accepts the synthetic `=000000` built from the EQ6-R `!0` reply. `:k` is not in the table (that mount replies `!0`). Commands with no entry are accepted and logged once. |
 | Inquiry-only resend | `IsInquiry` (a-j, q, s, D, `X00xx`, `X0F`) and stops (`K`, `L`, `X0504`) are resent; every other command is sent once, so a lost reply can no longer repeat a move. |
 | `!` replies | A `!0`-`!9` reply ends the transaction as `Rejected`. The field-proven workarounds (EQ6-R `q`/`W`, `O`, `!8`) are kept. |
 | Extra data | After a valid reply the line is checked for stray data. Data in the same read as the reply, or one non-blocking `ReadExisting`, is always checked. The `ExtraDataWindow` (3 ms) wait is used only inside a basic-set pair read (nothing else tells axis 1 from axis 2) and for `SuspectLineTime` (2 s) after a resync, retry or stall. Extra data discards the reply and the attempt fails. A clean line pays no wait; a late stray frame is caught by the next send's resync. |
@@ -255,7 +255,7 @@ At 115200 baud the 3 ms extra-data window would be comparable to the whole wire 
 
 - **Start of slew:** `AxisMoveSteps` on the advanced path reads the position (`GetAxisPositionCounter`, now an atomic `:X10F`) before `AxisSlewTo_Advanced`; latency is one read, as before. The `J` start is wrapped by `RunWithStatusCheck`: a lost reply now costs one extra status read (and at most one resend) instead of the previous repeated sends and `K` to both axes. A healthy start is unchanged.
 - **Precision GoTo loop (up to 5 iterations):** each iteration still takes a fresh `GetRawDegrees()` after `WaitUpdateMountPosition`. Andy rejected the cached-position alternative on freshness grounds (cached sample older by a round trip plus the queue hop, mostly on Axis 1). With the atomic read each iteration's fresh read is one transaction instead of two, so the loop is shorter by about one turnaround per iteration (about 20-40 ms at 9600 baud, an estimate).
-- **`WaitUpdateMountPosition`:** unchanged wait (100 ms default, 500 ms or 5000 ms in callers). Because a rejected or failed read publishes nothing, a waiter in that window now times out instead of being released. The callers now handle a `false` result (transient, logged, skip) instead of ignoring it, so stale data is not used, but a slew step can wait the full timeout (up to 5 s in precision GoTo) when a poll fails.
+- **`WaitUpdateMountPosition`:** default wait is now 250 ms (500 ms or 5000 ms in callers). Because a rejected or failed read publishes nothing, a waiter in that window now times out instead of being released; `SkyWatcher.UpdateSteps` reads once more when a pair is discarded (`PairGap`) to make that rare. The callers now handle a `false` result (transient, logged, skip) instead of ignoring it, so stale data is not used, but a slew step can wait the full timeout (up to 5 s in precision GoTo) when a poll fails.
 - **Watchdog during a slew:** if no position arrives for `max(3 s, 2 x timer period)` the axes are stopped. With the default 2 s timer period that is 4 s.
 - **Fatal path:** three missed polls and a 3 s-old position raise a fatal error; at the default 2 s period that is about 6 s from the last good position to `MountStop`.
 
@@ -391,7 +391,7 @@ Files: `GreenSwamp.Alpaca.MountControl\PositionHealth.cs`, `Mount.cs`, `Mount.Se
 | MoveAxis stable samples | 3 | `Mount.Lifecycle.cs` 425 | Consecutive stable velocity samples needed to confirm. Existing. |
 | MoveAxis confirmation window | 15 s | `Mount.Lifecycle.cs` 395, 409 | Time allowed for confirmation; also bounds the time a skipped transient read can delay it. Existing. |
 | MoveAxis velocity tolerance | `360 / stepsPerRev / elapsed + 1 arcsec` | `Mount.Lifecycle.cs` 420 | Tolerance in deg/s on the velocity comparison. Existing. |
-| `WaitUpdateMountPosition` timeout | 100 ms default | `Mount.cs` 1459 | Default wait for a fresh position. Existing. |
+| `WaitUpdateMountPosition` timeout | 250 ms default | `Mount.cs` 1459 | Default wait for a fresh position (was 100 ms; raised 2026-12-06 because `AtHome` timed out when a pair was discarded). |
 | Position wait in callers | 500 ms / 5000 ms | `Mount.Tracking.cs` 389 (500); `Mount.cs` 1133, 1172; `Mount.Motion.cs` 638, 795 (5000) | Longer waits for tracking-rate update, sync and goto. A `false` result is now handled by the callers (Phase 4); the values are existing. |
 
 ### 11.6 Settings that act on these changes (changeable without a rebuild)

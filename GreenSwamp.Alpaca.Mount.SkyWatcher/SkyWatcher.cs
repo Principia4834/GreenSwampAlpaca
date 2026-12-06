@@ -950,7 +950,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             try
             {
-                _commands.TryGetSteps(out var x, out var y, out var timerUs);
+                var pairStatus = _commands.TryGetSteps(out var x, out var y, out var timerUs);
+                // a pair discarded for spanning too long is read once more so a position is still published
+                if (pairStatus == Commands.TransactionStatus.PairGap) { _commands.TryGetSteps(out x, out y, out timerUs); }
                 if (double.IsNaN(x) || double.IsNaN(y)) { return; }
 
                 if (PlausibilityCheckEnabled && timerUs >= 0 && !IsPlausible(x, y, timerUs))

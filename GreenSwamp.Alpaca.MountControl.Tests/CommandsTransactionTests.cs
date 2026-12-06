@@ -199,6 +199,31 @@ public class CommandsTransactionTests
     }
 
     [Fact]
+    public void SetCommand_WithUnexpectedReplyDigits_IsAcceptedAndSentOnce()
+    {
+        var (commands, port) = Create((_, _) => [new ScriptedReply("=0000\r", 2)]);
+
+        commands.StartMotion(Axis.Axis1);
+
+        Assert.Equal(1, port.Writes.Count(w => w.StartsWith(":J1")));
+    }
+
+    [Fact]
+    public void StatusInquiry_WithSixDigitReply_IsNotAccepted_AndThreeDigitReplyIs()
+    {
+        var (commands, port) = Create((index, _) => index switch
+        {
+            0 => [new ScriptedReply("=000000\r", 2)],
+            _ => [new ScriptedReply("=601\r", 2)],
+        });
+
+        var status = commands.GetAxisStatus(Axis.Axis1);
+
+        Assert.True(status.FullStop);
+        Assert.Equal(2, port.Writes.Count);
+    }
+
+    [Fact]
     public void RejectedReply_EndsTheTransactionWithoutResend()
     {
         var (commands, port) = Create((_, _) => [new ScriptedReply("!4\r", 2)]);

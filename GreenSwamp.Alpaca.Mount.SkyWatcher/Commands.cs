@@ -1943,14 +1943,62 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             return command is 'K' or 'L' || (command == 'X' && cmdDataStr == "0504");
         }
 
-        /// <summary>Number of hex digits after '=' for replies with a known shape, otherwise -1.</summary>
-        private static int ExpectedHexDigits(char command, string? cmdDataStr)
+        /// <summary>
+        /// Reply shape from the Skywatcher command documents: hex digits after '=' (0 means '=' only). Strict shapes are inquiries,
+        /// where a wrong-shaped reply is never used. Set and action commands are not strict because they are sent once.
+        /// False for a command with no entry.
+        /// </summary>
+        private static bool TryGetReplyShape(char command, string? cmdDataStr, out int digits, out bool strict)
         {
-            if (command == 'j') return 6;
-            if (command != 'X' || cmdDataStr == null) return -1;
-            if (cmdDataStr == "0003") return 8;
-            if (cmdDataStr.StartsWith("0F", StringComparison.Ordinal)) return 32;
-            return -1;
+            digits = -1;
+            strict = false;
+            switch (command)
+            {
+                // digit counts confirmed on a real mount (COM3 probes, 2026-12-06)
+                case 'a': case 'b': case 'c': case 'd': case 'e': case 'h': case 'i': case 'j': case 'm': case 'q': case 's': case 'D':
+                    digits = 6;
+                    strict = true;
+                    return true;
+                case 'f':
+                    digits = 3;
+                    strict = true;
+                    return true;
+                case 'g':
+                    digits = 2;
+                    strict = true;
+                    return true;
+                case 'E': case 'F': case 'G': case 'H': case 'I': case 'J': case 'K': case 'L': case 'M': case 'O': case 'P':
+                case 'S': case 'T': case 'U': case 'V': case 'W':
+                    digits = 0;
+                    return true;
+                case 'X' when cmdDataStr is { Length: >= 2 }:
+                    if (cmdDataStr.StartsWith("0F", StringComparison.Ordinal))
+                    {
+                        digits = 32;
+                        strict = true;
+                        return true;
+                    }
+                    if (cmdDataStr.StartsWith("00", StringComparison.Ordinal))
+                    {
+                        // 32-bit reads: status, resolution, position, version, speed, home index, worm resolution
+                        if (cmdDataStr is "0001" or "0002" or "0003" or "0005" or "0006" or "0007" or "000B" or "000E")
+                        {
+                            digits = 8;
+                            strict = true;
+                            return true;
+                        }
+                        return false;
+                    }
+                    if (cmdDataStr.StartsWith("01", StringComparison.Ordinal) || cmdDataStr.StartsWith("02", StringComparison.Ordinal) ||
+                        cmdDataStr.StartsWith("04", StringComparison.Ordinal) || cmdDataStr.StartsWith("05", StringComparison.Ordinal))
+                    {
+                        digits = 0;
+                        return true;
+                    }
+                    return false;
+                default:
+                    return false;
+            }
         }
 
         private bool HasValidShape(char command, string? cmdDataStr, string reply)
@@ -1958,10 +2006,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             // workaround replies such as "!0" are accepted as built by the parser
             if (reply[0] != '=') return true;
 
-            var digits = ExpectedHexDigits(command, cmdDataStr);
-            if (digits < 0)
+            var key = command == 'X' && cmdDataStr is { Length: >= 2 } ? "X" + cmdDataStr[..2] : command.ToString();
+            if (!TryGetReplyShape(command, cmdDataStr, out var digits, out var strict))
             {
-                var key = command == 'X' && cmdDataStr is { Length: >= 2 } ? "X" + cmdDataStr[..2] : command.ToString();
                 if (_unshapedCommandsLogged.Add(key))
                 {
                     LogTransactionWarning($"No reply shape defined for :{key}, reply accepted");
@@ -1969,10 +2016,18 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 return true;
             }
 
-            if (reply.Length != digits + 1) return false;
-            for (var i = 1; i < reply.Length; i++)
+            var matches = reply.Length == digits + 1;
+            for (var i = 1; matches && i < reply.Length; i++)
             {
-                if (!Uri.IsHexDigit(reply[i])) return false;
+                matches = Uri.IsHexDigit(reply[i]);
+            }
+            if (matches || strict) return matches;
+
+            // a set command is sent once and the mount probably acted on it, so a wrong-shaped reply is logged and accepted;
+            // "=000000" for W is the reply built from the EQ6-R "!0" workaround
+            if (!(command == 'W' && reply == "=000000") && _unshapedCommandsLogged.Add("!" + key))
+            {
+                LogTransactionWarning($"Set command reply shape differs|:{key}|{reply}|accepted");
             }
             return true;
         }
@@ -2330,7 +2385,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     }
 
                     monitorItem = new MonitorEntry
-                    { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"Abnormal Response|Axis|{axis}|Command|{command}|Received|{receivedData}|CommandStr|{cmdDataStr}|Message|{errorMsg}" };
+                    { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = receivedData == "!0" && command is 'W' or 'q' ? MonitorType.Debug : MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"Abnormal Response|Axis|{axis}|Command|{command}|Received|{receivedData}|CommandStr|{cmdDataStr}|Message|{errorMsg}" };
                     LogMonitor(monitorItem);
                     if (!string.IsNullOrEmpty(subData)) { return subData; }
                     // !0 to !9 are answers from the mount; a bare ! or !A is treated as line noise

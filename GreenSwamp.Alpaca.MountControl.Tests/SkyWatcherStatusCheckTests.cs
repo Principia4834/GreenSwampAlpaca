@@ -5,12 +5,12 @@ namespace GreenSwamp.Alpaca.MountControl.Tests;
 
 /// <summary>
 /// Device-layer status check after a lost reply (plan Phase 2, item 7).
-/// Basic-set :f reply "=000000" is full stop; "=010000" is running.
+/// Basic-set :f reply (3 digits, as seen on a real mount) "=001" is full stop and initialised; "=011" is running.
 /// </summary>
 public class SkyWatcherStatusCheckTests
 {
-    private const string FullStop = "=000000\r";
-    private const string Running = "=010000\r";
+    private const string FullStop = "=001\r";
+    private const string Running = "=011\r";
 
     private static (SkyWatcher Sky, FaultInjectingSerialPort Port) Create(string statusReply)
     {
