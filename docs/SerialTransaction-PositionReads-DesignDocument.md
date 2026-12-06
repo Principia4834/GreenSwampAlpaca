@@ -1,0 +1,315 @@
+﻿# Serial Transaction and Position Reads - Design of the Changes on Branch `SerialFix`
+
+Last updated: 2026-12-06 09:01
+
+Prepared for Andy. This document describes what the branch changed (commits `98237a8` to `0cbf1d8`), layer by layer, and what it means for latency. It is a description of the code as it stands, not a plan. The phased plan and its per-phase status and deviations are in `SerialTransaction-PositionReads-ImplementationPlan.md`.
+
+Sources used: the four GSServer documents in `T:\GSS Support\Mount Motion\` (1 current workflow, 2 ideal workflow, 3 comparison R1-R10, 4 new plan), the Skywatcher Extended Command Set v1.17, the earlier GSServer assessments, the session history (decisions by Andy), and the code on this branch.
+
+## 1. Scope, constraints and status
+
+Constraints that shaped every design decision (set by Andy):
+
+| Constraint | Consequence in the code |
+|---|---|
+| No telemetry | No counters, histograms or quality-flagged snapshots. Evidence is the existing `MonitorType.Data` and `Warning` log entries only. |
+| WiFi code untouched | `SerialOverUdpPort` is unchanged. The drain, resync and extra-data logic use `ISerialPort.ReadExisting` only, so they work on any port. |
+| No position filters on advanced-command-set (`:X10F`) mounts | Advanced mounts get correct reads (one atomic transaction plus reply validation), not value filters. Basic mounts have no filter either; a filter remains a measured fallback only if real basic-mount tests need one. |
+| Clean separation of layers | Each layer handles only its own failures. A lower layer never makes a Motion or Safety decision. |
+| Hard-coded timings | New timings are constants (no settings, no UI), accepted by Andy for now. |
+
+Status: Phases 0, 1, 2, 3, 3b, 4 (items 1-6) and 5 (items 2-5) are implemented. **Not implemented:** Phase 4 item 7 (COM/USB recovery, deferred by Andy pending an assessment of the GSServer strategies), Phase 4b (safe stop), Phase 5 item 1 (hardware measurement, Andy's), Phase 6 (thread priority, link-derived timeouts) and the hand-controller and pulse-guide items in plan section 4A that are listed in section 9 below.
+
+Scale of the change: 20 source files, about 1,970 lines added and 130 removed, in `Commands.cs`, `SkyWatcher.cs`, a new `LowVoltageEventArgs.cs`, a new `PositionHealth.cs`, five `Mount.*` partial files, two csproj files and a new test project area.
+
+## 2. Architectural layered view
+
+Dependency direction is one way: Mount calls Device, Device calls Adapter, Adapter calls Transaction, Transaction calls Transport. Failures travel upward as typed results; nothing travels downward except commands.
+
+```mermaid
+flowchart TB
+	M["<b>MOUNT / SAFETY / CONSUMERS</b><br/>GreenSwamp.Alpaca.MountControl (Mount.*.cs, PositionHealth.cs)<br/>Owns: poll cadence, failure counting, freshness watchdog, limit debounce,<br/>transient/fatal classification, stop decisions, goto logic, voltage<br/>Receives: inferred 'no position', thrown typed exceptions"]
+	D["<b>DEVICE</b><br/>Mount.SkyWatcher / SkyWatcher.cs<br/>Owns: axis operations, status confirmation after a lost reply (R7),<br/>T3 plausibility of a value, low-voltage event, steps callback<br/>Receives: typed TransactionStatus, MountControlException(ErrNoResponseAxisN)"]
+	A["<b>COMMAND-SET ADAPTER</b><br/>Commands.cs (position / status methods)<br/>Owns: basic vs advanced selection, PositionSource ladder (Atomic, SingleAxis, Basic),<br/>:X10F decode, bracketed pair for per-axis reads, encode/decode, resolution factor<br/>Never: retry policy, stop the mount"]
+	T["<b>TRANSACTION</b><br/>Commands.cs (TryCmdToMount / Transact)<br/>Owns: one outstanding command, serial lock, resync/drain, send, receive, final read,<br/>host-stall classification, reply-shape check, extra-data check,<br/>inquiry-only resend, mount-timer reply validation (T1/T2/T5)<br/>Returns: TransactionStatus<br/>Never: sends K, sleeps for motion, changes the position source on a timeout"]
+	P["<b>TRANSPORT</b><br/>GsSerialPort (COM) / SerialOverUdpPort<br/>Bytes or datagrams only. Unchanged."]
+
+	C1(["CALLS DOWN<br/>queue commands: SkyUpdateSteps, SkyAxisSlew, SkyIsAxisFullStop ..."])
+	R1(["RESULTS UP<br/>typed TransactionStatus or MountControlException(ErrNoResponseAxisN)"])
+	C2(["CALLS DOWN<br/>method calls"])
+	R2(["RESULTS UP<br/>values, NaN, or typed status"])
+	C3(["CALLS DOWN<br/>TryCmdToMount(axis, command, data, ignoreWarnings, maxAttempts)"])
+	R3(["RESULTS UP<br/>TransactionStatus: Ok, Timeout, Rejected, LockTimeout,<br/>BadReply, BadShape, PairGap, TimerReject"])
+	C4(["CALLS DOWN<br/>ISerialPort: Write, ReadExisting, Discard*"])
+	R4(["RESULTS UP<br/>bytes read, or datagrams"])
+
+	M --> C1 --> D
+	D -.-> R1 -.-> M
+	D --> C2 --> A
+	A -.-> R2 -.-> D
+	A --> C3 --> T
+	T -.-> R3 -.-> A
+	T --> C4 --> P
+	P -.-> R4 -.-> T
+```
+
+Solid arrows are calls going down; dotted arrows are results coming back up. Each call and each result has its own box so the two directions do not share a connector.
+
+Note on the Transaction and Adapter layers: they live in the same class (`Commands`) and file, as in the original code. The separation is by method and by rule (what each method may decide), not by assembly. The plan's idea of extracting a separate `SerialTransaction` helper was not carried out.
+
+### 2.1 Error ownership
+
+| Failure | Owning layer | Handled by | What goes up |
+|---|---|---|---|
+| Late, missing or extra bytes; reply for an earlier command; host stall | Transaction | Final read, read-based drain, one outstanding command, stall retry | Nothing unless retries are exhausted |
+| Wrong reply length or shape | Transaction | Shape table; drain and resend (inquiries) | Nothing unless retries are exhausted |
+| Mount `!` reply, lock timeout, retries exhausted | Transaction | Typed status; no `K`, no sleep | The typed status |
+| Timer reply inconsistent (not newer, wrong interval) | Transaction | T1/T2/T5; one immediate re-read when more attempts are allowed | `TimerReject` (not a position-source step-down) |
+| Command may or may not have taken effect | Device | One status read, accept if visible, else resend once | Confirmed success or the failure |
+| Gross corruption in a position value (advanced path only) | Device | T3 plausibility; one re-read; keep last accepted | Nothing published (appears as a missed poll) |
+| Basic-set pair built across a resync | Adapter | Bracketed pair restarts from axis 1 | A good pair or `PairGap` |
+| Missed polls, stale position, link down | Mount | Miss counter, freshness watchdog, classifier | `MountStop` or a stop of the axes |
+| Limit reached | Mount | Debounce on two distinct positions | Stop, park or log |
+
+Rule used in review: an upper layer never compensates for a lower-layer fault by inspecting values on an advanced mount. The one value check (T3) lives in the Device layer because it judges a value, not a reply, and it is a coarse gross-corruption guard, not a tracker.
+
+## 3. Transport layer
+
+No code change. Two properties are relied on and one is deliberately not: `ReadExisting` and `Write` are used; `DiscardInBuffer` is still called but is not trusted (it is a no-op on `SerialOverUdpPort`), so correctness never depends on it.
+
+## 4. Transaction layer (`Commands.cs`)
+
+### 4.1 Flow of one transaction
+
+```mermaid
+flowchart TD
+	S([TryCmdToMount]) --> L{"lock _syncObject<br/>TryEnter 50 ms, up to 6 tries,<br/>3 ms sleeps"}
+	L -- not acquired --> LT[/LockTimeout/]
+	L -- acquired --> R["Resync<br/>ReadExisting; if reply outstanding or stray data:<br/>DrainUntilQuiet (quiet 100 ms, cap 500 ms);<br/>then DiscardIn/OutBuffer"]
+	R --> W["SendRequest<br/>stamp Last*RunTime, write, mark reply outstanding"]
+	W --> RX["ReceiveResponse<br/>read to CR or ReadTimeout, then one final read"]
+	RX --> C{classify}
+	C -- "elapsed well above ReadTimeout<br/>(host stall)" --> R
+	C -- "no reply / bad shape / extra data<br/>and attempts left (inquiry or stop only)" --> R
+	C -- "!n reply" --> RJ[/Rejected/]
+	C -- "attempts exhausted" --> F[/Timeout, BadReply or BadShape/]
+	C -- "valid reply" --> OK[/Ok/]
+```
+
+A host stall is retried without using up an attempt (up to 3 free retries). Commands that are not inquiries or stops are sent once, so only the "valid reply", "`!n` reply" and "attempts exhausted" exits apply to them.
+
+### 4.2 Behaviours added
+
+| Item | Behaviour |
+|---|---|
+| One outstanding command | `_replyOutstanding` is set on send and cleared when the CR is read. An abandoned reply forces a read-based drain before the next send. |
+| Final read | After the timeout loop one more `ReadExisting`, so a reply that arrived during a host stall is not lost and then misread as the next command's reply. |
+| Host-stall awareness | Stopwatch ticks around write and reply. A stall is retried (up to 3 free retries) and does not count as a mount failure. |
+| Reply-shape table | `j` = 6 hex, `X0003` = 8 hex, `X0F` = 32 hex. A mismatch is `BadShape`: drained and resent (inquiries), never decoded. Other commands are accepted and logged once. |
+| Inquiry-only resend | `IsInquiry` (a-j, q, s, D, `X00xx`, `X0F`) and stops (`K`, `L`, `X0504`) are resent; every other command is sent once, so a lost reply can no longer repeat a move. |
+| `!` replies | A `!0`-`!9` reply ends the transaction as `Rejected`. The field-proven workarounds (EQ6-R `q`/`W`, `O`, `!8`) are kept. |
+| Extra data | After a valid reply the line is watched for `ExtraDataWindow` (3 ms). Extra data discards the reply and the attempt fails. |
+| Poll attempts | The position poll makes one attempt; the next timer tick is the retry. |
+| Failure counting | `_conErrCnt` counts failed commands, not attempts. |
+| Side effects removed | The `K` to both axes on a failed command and the `K` plus 500 ms sleep on `!2` are gone. |
+
+### 4.3 Mount-timer reply validation (Phase 5)
+
+The `:X10F` reply is `=` + axis 1 (8 hex) + axis 2 (8 hex) + a 64-bit timer (16 hex), in microseconds, counting from 0 at power-up (Extended Command Set v1.17, sections 2.8 and 2.11). `ReadAtomicRaw` decodes it and `AcceptTimer` checks it against the last accepted reading under `_timerLock`:
+
+| Check | Rule |
+|---|---|
+| T2 | The timer must be strictly newer than the last accepted reading. |
+| T5 | A step back of more than 60 s is a clock reset (power cycle or `0B`): logged, baseline replaced, sample accepted. |
+| T1 | The mount interval must lie between (send of this read minus reply of the last read) and (reply of this read minus send of the last read), plus 20 ms and 0.1% slack. This binds a reply to its request without needing a host-to-mount clock offset. |
+| Rebaseline | Three consecutive rejects replace the baseline (forward `0B` jump or a stuck state). |
+
+Andy's decision: all timer uses are differences between two readings, so clock drift is ignored (the 0.1% allowance keeps it irrelevant over long gaps). A failure is `TransactionStatus.TimerReject`, which does not step the position source down. When more than one attempt is allowed a rejected timer is read once more at once.
+
+```mermaid
+flowchart TD
+    A([:X10F reply decoded: axis1, axis2, timer]) --> T5{"timer stepped back<br/>by more than 60 s?"}
+    T5 -- yes --> RB1["log clock reset<br/>replace baseline<br/>accept sample"]
+    T5 -- no --> T2{"timer strictly newer<br/>than last accepted?"}
+    T2 -- no --> RJ
+    T2 -- yes --> T1{"mount interval inside host window<br/>[send_k - reply_k-1, reply_k - send_k-1]<br/>+ 20 ms + 0.1%?"}
+    T1 -- yes --> OK[/"accept: update baseline, Ok"/]
+    T1 -- no --> RJ["reject: TimerReject<br/>count consecutive rejects"]
+    RJ --> N{"3 consecutive rejects?"}
+    N -- yes --> RB2["replace baseline"]
+    N -- no --> RR["one immediate re-read<br/>only if maxAttempts > 1"]
+```
+
+Known limitation (found while writing this document): `AcceptTimer` runs after the serial lock is released. If two threads sample at once (for example the timer poll and the pulse-guide thread's `UpdateSteps`), the later transaction can be accepted first and the earlier one then looks like a step back and is rejected as `TimerReject`. The poll uses one attempt, so that sample is a missed poll; three consecutive rejects are needed to rebaseline, so one occurrence is harmless, but it can add noise to the log. Moving the accept inside the lock would remove it. This is not fixed on the branch.
+
+## 5. Command-set adapter layer (`Commands.cs`)
+
+### 5.1 Position source ladder
+
+`PositionSource` is `Atomic` (`:X10F`), `SingleAxis` (`:X10003`/`:X20003`) or `Basic` (`:j`). Mounts without the advanced set always read `:j`.
+
+- A connect-time probe (`ProbePositionSource`, called from `LoadMountDefaults`) reads `:X10F`. A rejected, malformed or wrong-shape reply steps down. A silent mount does not (that is a link problem).
+- At run time, three consecutive rejected, malformed or wrong-shape samples step down one level. Timeouts and `TimerReject` do not count.
+- Only the position source changes, never the command set. The ladder goes Atomic to SingleAxis first (the previous advanced-mount behaviour) rather than straight to `:j`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Probe: connect (LoadMountDefaults)
+    Probe --> Atomic: :X10F valid and advanced set present
+    Probe --> SingleAxis: :X10F rejected, malformed or wrong shape
+    Probe --> Basic: no advanced command set
+    Atomic --> SingleAxis: 3 consecutive Rejected / BadShape / BadReply
+    SingleAxis --> Basic: 3 consecutive Rejected / BadShape / BadReply
+    Atomic --> Atomic: Timeout or TimerReject (no step-down)
+    SingleAxis --> SingleAxis: Timeout (no step-down)
+```
+
+### 5.2 Atomic read
+
+One `:X10F` per sample returns both axes and the timer. Raw values are signed 32-bit divided by the resolution factor. `TryGetSteps`, `GetAxisPositionsNaN`, `GetAxisPosition`, `GetAxisPositionNaN`, `GetAxisPositionCounter`, `GetStartupPosition` and `TryGetAxisSteps` use it on the Atomic source. `TryGetSteps` has an overload that also returns the timer (`-1` on the per-axis sources).
+
+### 5.3 Bracketed pair (basic and single-axis sources)
+
+Axis 1 then axis 2 are read under one hold of the serial lock so nothing is interleaved. The pair restarts from axis 1 if either read fails, if a resync/drain/failed attempt/stall retry happens between the two replies (`_lineEvents`), if the source changes mid-pair, or if the span exceeds `max(20 ms, 4 x axis-1 round trip)`. A pair that never qualifies is `PairGap` with both axes NaN. No quality flag is published and no filter is used.
+
+### 5.4 Status and other reads
+
+`GetAxisStatus` and the basic `GetAxisPositionCounter` throw `ErrNoResponseAxisN` on a missing reply instead of indexing or parsing null. `TryGetAxisSteps` returns a typed status and `GetAxisStepsNaN` wraps it, so the poll no longer swallows serial exceptions.
+
+## 6. Device layer (`SkyWatcher.cs`)
+
+| Change | Detail |
+|---|---|
+| Status confirmation (R7) | `RunWithStatusCheck` wraps `AxisStop`, `AxisStopInstant` and `StartMotion`. After a no-reply failure it reads axis status once. If the effect is visible (full stop for a stop; not full stop for `J`) it accepts; otherwise it resends once; then the failure propagates. The two direct pulse-guide `StartMotion` sites are not wrapped. |
+| Single atomic read for both axes | `GetPositionsInDegrees`, `GetSteps` and `UpdateSteps` take both axes from one transaction. The six discarded "read for plotting" position reads were removed. |
+| T3 plausibility | In `UpdateSteps`, on the advanced path only, each axis step change since the last accepted sample must fit `15 deg/s x mount-timer interval + 1 deg`. On failure one re-read; if that also fails the last accepted position is kept and a warning is logged. On by default (`PlausibilityCheckEnabled`, an `internal` property with no setting or UI). |
+| Low-voltage event | `OnLowVoltageEvent(bool state)` raises `LowVoltageEvent` with `LowVoltageEventArgs.State`, so the flag can clear as well as set. |
+| MoveAxis time base | `GetAxisPositionDate` on the advanced set returns one `:X10F` and the mount timer (as `DateTime` ticks, 10 per microsecond) as the sample time. The basic set keeps host send time. |
+
+## 7. Mount, safety and consumer layer (`GreenSwamp.Alpaca.MountControl`)
+
+New helpers in `PositionHealth.cs` (clock-injectable, unit tested):
+
+| Helper | Role |
+|---|---|
+| `PositionFreshnessMonitor` | Counts missed polls. Fatal needs 3 consecutive misses and a position at least 3 s old. Stale limit while moving is `max(3000 ms, 2 x timer period)`. |
+| `LimitDebouncer` | A limit counts only when seen on two distinct positions (keyed to the position sequence, not ticks). |
+| `PeriodicGate` | 5 s cadence for the voltage and Axis-1 status read. |
+| `MountErrorClassifier` | `ErrNoResponseAxis1/2` and `TimeoutException` are transient; everything else is fatal. |
+
+Wiring:
+
+- **Tick (`Mount.Serial.cs`):** `ReceiveSteps` records each stored position. A poll issued on the previous tick with no position since counts as a miss. One miss is logged only. Transient exceptions in the tick are logged and counted; fatal ones keep the `MountStop` path. The monitor resets before the timer starts. Poll failures are inferred from missing positions because `UpdateSteps` is fire and forget.
+- **Freshness watchdog:** while slewing, moving an axis or pulse guiding, a position older than the stale limit stops the axes once per episode (`MountStopAxes`).
+- **Limits (`Mount.Lifecycle.cs`):** `CheckAxisLimits` acts only on the debounced condition; `ClearLimitWarningState` resets the evidence.
+- **Ignored waits handled:** `AtHome` keeps the last known state, `SyncToAltAz` throws `TimeoutException` like `SyncToTargetRaDec`, and the alt-az tracking-rate update keeps the current rate and retries next interval (`Mount.Tracking.cs`).
+- **Voltage:** read every 5 s (was every tick) with an Axis-1 status read on the same cadence; failures keep the last value; the low-voltage latch now clears.
+- **MoveAxis stop confirmation:** a transient read failure skips that 200 ms sample; the 15 s window bounds the wait; a fatal error ends it as before.
+- **Not done:** COM/USB recovery (item 7) and safe stop (Phase 4b). A fatal error still calls `MountStop()`, and a failed stop is not retried in the background.
+
+## 8. Test support
+
+| Item | Purpose |
+|---|---|
+| `FaultInjectingSerialPort` | Scripted replies per command with delay, drop, truncate, noise, swap, throw on write and a stall injector. |
+| `InternalsVisibleTo` | `Mount.SkyWatcher` and `MountControl` expose internals to `MountControl.Tests`. |
+| Test classes | `CommandsTransactionTests`, `CommandsAtomicPositionTests`, `CommandsBracketedPairTests`, `CommandsMountTimerTests`, `SkyWatcherStatusCheckTests`, `PositionHealthTests`. |
+| Results at the last run | MountControl.Tests 96 passed, 3 skipped, 1 existing failure (`CarouselSettingsServiceTests.FirstRun_SeedsDefaultFile`). Server.Tests 128 passed, 1 existing failure (`TelescopeDriverTests.AsyncEquatorialSlew_WhenNotTracking_RejectsWithoutMotion`). |
+| Hardware | Andy tested Phases 1-3b with his harness and ConformU (all passed). Phases 4 and 5 have unit tests only; they have not been run on a real mount. |
+
+## 9. Latency implications
+
+### 9.1 How to read this section
+
+No latency was measured on this branch (no telemetry, no hardware run for Phases 4 and 5). The figures below are derived from the code constants and from the wire-time table in GSServer document 2 (8N1, 10 bits per character; appsettings default 9600 baud, `ReadTimeout` 1000 ms). They are estimates to be checked against real logs.
+
+| Wire time (doc 2) | 9600 baud | 115200 baud |
+|---|---|---|
+| `:X10F` (both axes) | 49 ms | 4.1 ms |
+| `:X10003` + `:X20003` | 37 ms | 3.1 ms |
+| `:j1` + `:j2` | 25 ms | 2.1 ms |
+
+### 9.2 Per-transaction cost components (all commands)
+
+| Component | Healthy line | Fault path |
+|---|---|---|
+| Lock wait | Normally 0 | 50 ms x up to 6 tries plus 3 ms sleeps, about 320 ms, then `LockTimeout` (unchanged constants) |
+| Resync before send | One `ReadExisting`, no wait | `DrainUntilQuiet`: at least 100 ms quiet, capped at 500 ms, only if a reply was abandoned or stray data is present |
+| Extra-data check after a valid reply | **Up to 3 ms added to every transaction** (a busy yield loop) | Extra data fails the attempt and forces the drain above |
+| Final read after timeout | None | One `ReadExisting` (negligible) |
+| Resend | None | Inquiries and stops only, up to 11 attempts each bounded by `ReadTimeout` (as before for inquiries; non-inquiries now send once, which is shorter) |
+
+At 115200 baud the 3 ms extra-data check can be comparable to the whole wire time of a read (4 ms), so on fast links it is the largest fixed addition. At 9600 baud it is small against 49 ms.
+
+### 9.3 Position reads (the poll and every position consumer)
+
+- **Advanced mount:** one `:X10F` replaces two single-axis reads. This removes one request/reply turnaround, one lock acquisition, and one resync and extra-data check per sample. Wire time is slightly longer than one `:X10003` (49 ms against about 18 ms per axis at 9600 baud) but shorter than two reads plus overhead is likely, so net latency is expected to be equal or better. This needs a real-mount log to confirm. The timer checks add only arithmetic under a lock (microseconds).
+- **Advanced mount fault cases:** a `TimerReject` costs one extra transaction when more than one attempt is allowed (not on the poll). A T3 rejection costs one extra read inside the queued `SkyUpdateSteps` command.
+- **Basic mount:** the bracketed pair holds the serial lock for both reads, so another thread can wait up to about two round trips for the line (it already retries the lock six times over 50 ms). A pair restart costs a further pair. This path adds no filter.
+- **Poll cadence:** the timer period is unchanged (default 2000 ms). Voltage is read every 5 s instead of every tick, which removes one transaction from most ticks and adds one status read every 5 s.
+- **Position age:** the position seen by consumers is unchanged in age for the same poll period. A failed poll still leaves the previous position; the age now grows visibly, and the watchdog (3 s minimum) acts on it.
+
+### 9.4 Slews (GoTo, precision GoTo, pulse GoTo)
+
+- **Start of slew:** `AxisMoveSteps` on the advanced path reads the position (`GetAxisPositionCounter`, now an atomic `:X10F`) before `AxisSlewTo_Advanced`; latency is one read, as before. The `J` start is wrapped by `RunWithStatusCheck`: a lost reply now costs one extra status read (and at most one resend) instead of the previous repeated sends and `K` to both axes. A healthy start is unchanged.
+- **Precision GoTo loop (up to 5 iterations):** each iteration still takes a fresh `GetRawDegrees()` after `WaitUpdateMountPosition`. Andy rejected the cached-position alternative on freshness grounds (cached sample older by a round trip plus the queue hop, mostly on Axis 1). With the atomic read each iteration's fresh read is one transaction instead of two, so the loop is shorter by about one turnaround per iteration (about 20-40 ms at 9600 baud, an estimate).
+- **`WaitUpdateMountPosition`:** unchanged wait (100 ms default, 500 ms or 5000 ms in callers). Because a rejected or failed read publishes nothing, a waiter in that window now times out instead of being released. The callers now handle a `false` result (transient, logged, skip) instead of ignoring it, so stale data is not used, but a slew step can wait the full timeout (up to 5 s in precision GoTo) when a poll fails.
+- **Watchdog during a slew:** if no position arrives for `max(3 s, 2 x timer period)` the axes are stopped. With the default 2 s timer period that is 4 s.
+- **Fatal path:** three missed polls and a 3 s-old position raise a fatal error; at the default 2 s period that is about 6 s from the last good position to `MountStop`.
+
+### 9.5 Pulse guiding
+
+- The pulse start time is still the host time stamped in `SendRequest` for the `:I` command (`LastI1RunTime`), and the duration wait still uses `Thread.Sleep(10)` steps, so guide-pulse timing is not changed by this branch.
+- After a pulse, `UpdateSteps()` is now one `:X10F` instead of two reads, which shortens the post-pulse tail by one turnaround.
+- The pulse thread still runs on `Task.Run` and calls `Commands` directly, so it contends for the serial lock with the queue and the poll. Lock waits are unchanged (up to about 320 ms before a `LockTimeout`). A transaction that takes longer than before is the main risk to pulse timing: the drain (100-500 ms) and the 3 ms extra-data check only apply on the fault path and per transaction respectively. A `StartMotion` or `:I` delayed by a draining poll would lengthen the actual pulse; this is the same exposure as before but with a longer fault-path drain.
+- Not changed: the pulse-start `LockTimeout` policy, the tracking-rate restore retry in the `finally` block and the pulse-thread priority. Plan section 4A proposes them; they remain open. In `finally`, `AxisStop` now goes through `RunWithStatusCheck`.
+- Concurrency note: the post-pulse `UpdateSteps` can overlap the timer poll, which is the situation for the timer-validation limitation in section 4.3.
+
+### 9.6 Axis movement (`MoveAxis`)
+
+- Starting or changing a MoveAxis rate uses `AxisSlew` and the status-confirm wrapper described above. On the advanced set a rate change is `AxisSlew_Advanced` (no stop and wait); on the basic set a direction or speed-mode change still stops, then polls status every 25 ms for up to 3.5 s. These loops are unchanged.
+- **Stop confirmation (`ConfirmMoveAxisStopAsync`):** samples every 200 ms and needs three stable velocity samples inside 15 s, so a normal confirmation takes at least about 600-800 ms. On advanced mounts each sample is one `:X10F` and uses the mount timer as the time base, so timestamp jitter from host send time and queueing no longer adds velocity error and a non-increasing timestamp cannot occur. A transient failed read now delays confirmation by one sample (200 ms) instead of ending it with an error; confirmation can therefore take longer on a noisy link but no longer fails on a single miss.
+- The 15 s limit and the "stopping stays pending" behaviour are unchanged.
+
+### 9.7 Hand controller actions
+
+- `GetRawSteps` calls use the atomic read on advanced mounts, so each anti-lash step sample is one transaction (the same number of transactions as before for a single axis, with the added timer validation).
+- **Not changed:** the anti-lash wait loops in `SendHcMoveSkyWatcher` still poll `SkyIsAxisFullStop` with no delay between transactions for up to 2 s per axis. The plan proposed a short delay (about 50 ms), but it is not implemented on this branch. The loop therefore saturates the serial line during a Dec or RA move as before, and any lost status reply is now handled by the transaction layer rather than by `K` to both axes.
+- The HC slew-rate application and the `SkyAxisMoveSteps` path are as before. Failures during an HC move are reported as typed failures to the queue consumer; there is no HC-specific recovery.
+
+### 9.8 Stop and abort
+
+| Path | Latency effect |
+|---|---|
+| `AxisStop` / `AxisStopInstant` (Device) | A healthy stop is unchanged (one transaction). On a lost reply: one status read (an inquiry, resent up to 11 times at `ReadTimeout`) and, if the axis has not stopped, one resend of the stop. Before the branch the transaction layer sent `K` to both axes and resent the stop up to 11 times. Worst case is about as long, but now the second axis is no longer stopped as a side effect of the first axis's failure. |
+| Stop commands in the Transaction layer | `K`, `L`, `X0504` are still resent up to 11 times; each failed attempt waits up to `ReadTimeout` (1000 ms in appsettings, 5000 ms if the setting is 0 or below). A dead link can therefore hold the serial lock for many seconds, as before. |
+| `AbortSlewAsync` / `AbortSlewCore` | Unchanged control flow: tracking off, cancellation request, then `SkyTasks(StopAxes)`. The stop goes through the command queue, so it waits behind whatever command the consumer is running (including a poll or status loop) and behind the serial lock. The 100 ms status polling and 5 s limit in `AxesStopValidate`, and the 10 s wait for slew cancellation, are unchanged. |
+| `MountStopAxes` | Calls `AxesStopValidate` (100 ms sleep, status loop to 5 s). Unchanged. |
+| Freshness-watchdog stop | New: during commanded motion a position older than `max(3 s, 2 x timer period)` triggers `MountStopAxes`. Time to first stop is the staleness limit plus the next timer tick (up to about 4-6 s at the default 2 s period). It is not a fast stop. Shortening it means a shorter timer period or a dedicated check. |
+| Fatal error | Three misses and 3 s of position age, then `MountStop`. Slower than the original GSServer plan's 2 s stale-motion stop at the default timer period. |
+
+What the branch does not give: a confirmed multi-round stop (safe stop, Phase 4b), a stop that bypasses the command queue and a serial lock held by another thread, or any recovery after the link fails. Until Phase 4b and item 7 exist, a stop that cannot reach the mount is reported but not retried in the background.
+
+### 9.9 Summary table
+
+| Operation | Expected effect on latency | Confidence |
+|---|---|---|
+| Advanced position sample | Same or lower (one transaction instead of two); up to 3 ms fixed check added | Medium; needs measurement |
+| Basic position sample | Slightly higher on retries (pair restart); lock held for both reads | Medium |
+| Precision GoTo loop | Lower by about one turnaround per iteration; longer worst case if a poll fails (up to 5 s wait) | Medium |
+| Slew start | Unchanged when healthy; shorter and safer on a lost reply | High |
+| Pulse guide | Timing unchanged; post-pulse read shorter; lock contention exposure unchanged | Medium |
+| MoveAxis stop confirmation | Longer by 200 ms per transient miss, but no longer fails on one miss; no timestamp jitter | Medium |
+| Hand controller | Unchanged (no delay added); transport fixes only | High |
+| Stop and abort | Healthy path unchanged; lost-reply path now confirms by status; stale-motion stop is 3-6 s at default timer | Medium |
+
+## 10. Known gaps and follow-up decisions
+
+1. Phase 4 item 7: COM and USB recovery (deferred). A fatal error still stops the mount via `MountStop()`.
+2. Phase 4b: safe stop with confirmation, background retry and tracking restore (agreed in principle; design needed first).
+3. Plan section 4A items not implemented: the hand-controller 50 ms status-loop delay, the pulse tracking-rate restore retry and typed pulse-start `LockTimeout`, the pulse `StartMotion` status check, and Phase 6 thread priority and link-derived timeouts.
+4. Timer validation accepted outside the serial lock (section 4.3): a possible spurious `TimerReject` under concurrent sampling.
+5. Hard-coded constants: the Phase 1 timings, the bracketed-pair limits, the 15 deg/s and 1 deg T3 values and the `PlausibilityCheckEnabled` switch have no setting. T3 uses constants, not the configured `MaxSlewRate`.
+6. Phase 5 item 1: measure `:X10F` timer accuracy, `:X10006` frequency and clock reset behaviour on real mounts, and verify the T1 slack (20 ms plus 0.1%).
+7. Basic mounts: whether a measured position filter is needed remains open until a real basic-mount session.
+8. An optional `TryReadUntil` on `ISerialPort` would shorten the extra-data check and the drain, but it touches the WiFi class and has not been approved.
