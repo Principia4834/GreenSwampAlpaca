@@ -34,7 +34,7 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
                 Thread = Environment.CurrentManagedThreadId,
                 Message = "Start"
             };
-            MonitorLog.LogToMonitor(monitorItem);
+            mount.LogMount(monitorItem);
             this._settings = settings;
             _mountQueue = mountQueue;
             _mount = mount;
@@ -110,7 +110,7 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"{reset.Successful}|{axis}"
             };
-            MonitorLog.LogToMonitor(monitorItem);
+            _mount.LogMount(monitorItem);
         }
 
         /// <summary>

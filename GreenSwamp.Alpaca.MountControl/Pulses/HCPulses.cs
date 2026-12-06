@@ -46,39 +46,6 @@ namespace GreenSwamp.Alpaca.MountControl.Pulses
             new HcPulseGuide { Speed = 7, Duration = 1000, Interval = 1000, Rate = 2.8 },
             new HcPulseGuide { Speed = 8, Duration = 1000, Interval = 1000, Rate = 3.5 }
         ];
-
-        /// <summary>
-        /// Gets a HcPulseGuide by speed number from the default list
-        /// </summary>
-        /// <param name="speed"></param>
-        /// <returns></returns>
-        public HcPulseGuide GetDefaultHcPulseGuide(int speed)
-        {
-            return !DefaultPulseGuides.Exists(x => x.Speed == speed) ? null : DefaultPulseGuides.Find(x => x.Speed.Equals(speed));
-        }
-    }
-
-    public class HcPulse
-    {
-
-        public int StartHcPulses( int direction, int interval, double rate)
-        {
-            try
-            {
-                var monitorItem = new MonitorEntry
-                    { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Server, Category = MonitorCategory.Mount, Type = MonitorType.Data, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{direction}|{interval}|{rate}" };
-                MonitorLog.LogToMonitor(monitorItem);
-
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e);
-                throw;
-            }
-
-            return 0;
-        }
-
     }
 }
 

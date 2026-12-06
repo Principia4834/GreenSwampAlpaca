@@ -31,13 +31,17 @@ namespace GreenSwamp.Alpaca.MountControl
     /// </summary>
     public class SkyPredictor
     {
+        private readonly int _deviceNumber;
+
         /// <summary>
         /// Initialise Right Ascension, Declination, Rates and ReferenceTime to default values.
         /// trackingRateProvider is required; each Mount passes () => SkyServer.CurrentTrackingRate(this).
         /// </summary>
-        public SkyPredictor(Func<double> trackingRateProvider)
+        public SkyPredictor(Func<double> trackingRateProvider, int deviceNumber)
         {
-            _trackingRateProvider = trackingRateProvider ?? throw new ArgumentNullException(nameof(trackingRateProvider));
+            _trackingRateProvider = trackingRateProvider
+                ?? throw new ArgumentNullException(nameof(trackingRateProvider));
+            _deviceNumber = deviceNumber;
             Reset();
         }
 
@@ -121,6 +125,7 @@ namespace GreenSwamp.Alpaca.MountControl
             var monitorItem = new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
+                DeviceNumber = _deviceNumber,
                 Device = MonitorDevice.Server,
                 Category = MonitorCategory.Server,
                 Type = MonitorType.Debug,
@@ -150,6 +155,7 @@ namespace GreenSwamp.Alpaca.MountControl
             var monitorItem = new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
+                DeviceNumber = _deviceNumber,
                 Device = MonitorDevice.Server,
                 Category = MonitorCategory.Server,
                 Type = MonitorType.Debug,
@@ -195,6 +201,7 @@ namespace GreenSwamp.Alpaca.MountControl
             var monitorItem = new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
+                DeviceNumber = _deviceNumber,
                 Device = MonitorDevice.Server,
                 Category = MonitorCategory.Server,
                 Type = MonitorType.Debug,
@@ -236,6 +243,7 @@ namespace GreenSwamp.Alpaca.MountControl
             var monitorItem = new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
+                DeviceNumber = _deviceNumber,
                 Device = MonitorDevice.Server,
                 Category = MonitorCategory.Server,
                 Type = MonitorType.Debug,
@@ -264,6 +272,7 @@ namespace GreenSwamp.Alpaca.MountControl
             var monitorItem = new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
+                DeviceNumber = _deviceNumber,
                 Device = MonitorDevice.Server,
                 Category = MonitorCategory.Server,
                 Type = MonitorType.Debug,

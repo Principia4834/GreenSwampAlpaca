@@ -552,7 +552,7 @@ namespace GreenSwamp.Alpaca.MountControl
             Settings = settings ?? throw new ArgumentNullException(nameof(settings));
             // Wire settings back-reference
             Settings._owner = this;
-            SkyPredictor = new SkyPredictor(() => CurrentTrackingRate());
+            SkyPredictor = new SkyPredictor(() => CurrentTrackingRate(), DeviceNumber);
 
             var monitorItem = new MonitorEntry
             {

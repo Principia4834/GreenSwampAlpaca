@@ -37,7 +37,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
             var received = _controllers.Command(command.ToLowerInvariant().Trim());
 
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Data, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{command}={received}" };
+            { Datetime = HiResDateTime.UtcNow, DeviceNumber = 99, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Data, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{command}={received}" };
             MonitorLog.LogToMonitor(monitorItem);
 
             return received;

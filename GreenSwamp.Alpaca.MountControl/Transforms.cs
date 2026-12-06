@@ -86,6 +86,7 @@ namespace GreenSwamp.Alpaca.Server.MountControl
                 var monitorItem = new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
+                    DeviceNumber = 99,
                     Device = MonitorDevice.Server,
                     Category = MonitorCategory.Server,
                     Type = MonitorType.Information,
@@ -142,6 +143,7 @@ namespace GreenSwamp.Alpaca.Server.MountControl
                 var monitorItem = new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
+                    DeviceNumber = 99,
                     Device = MonitorDevice.Server,
                     Category = MonitorCategory.Server,
                     Type = MonitorType.Information,
@@ -208,6 +210,7 @@ namespace GreenSwamp.Alpaca.Server.MountControl
                 var monitorItem = new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
+                    DeviceNumber = 99,
                     Device = MonitorDevice.Server,
                     Category = MonitorCategory.Server,
                     Type = MonitorType.Information,

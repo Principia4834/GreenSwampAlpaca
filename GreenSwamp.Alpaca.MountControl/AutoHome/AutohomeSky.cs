@@ -51,7 +51,7 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
                 Thread = Environment.CurrentManagedThreadId,
                 Message = "Start"
             };
-            MonitorLog.LogToMonitor(monitorItem);
+            mount.LogMount(monitorItem);
             this._settings = settings;
             _skyQueue = skyQueue;
             _mount = mount;
@@ -88,7 +88,7 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"{sensorStatus}"
             };
-            MonitorLog.LogToMonitor(monitorItem);
+            _mount.LogMount(monitorItem);
 
             switch (sensorStatus)
             {
@@ -152,7 +152,7 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"{reset.Successful}|{axis}"
             };
-            MonitorLog.LogToMonitor(monitorItem);
+            _mount.LogMount(monitorItem);
         }
 
         /// <summary>
@@ -390,7 +390,7 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"{positions[0]}|{positions[1]}|{degrees}|{axis}|{direction}"
             };
-            MonitorLog.LogToMonitor(monitorItem);
+            _mount.LogMount(monitorItem);
 
             _ = new SkyAxisStop(_skyQueue.NewId, _skyQueue, axis);
 

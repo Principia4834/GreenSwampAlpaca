@@ -39,89 +39,68 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>
         /// Handles MountControlException and SkyServerException for this mount instance.
         /// </summary>
-internal void MountErrorHandler(Exception ex)
-{
-    var monitorItem = new MonitorEntry
-    {
-        Datetime = HiResDateTime.UtcNow,
-        Device = MonitorDevice.Server,
-        Category = MonitorCategory.Server,
-        Type = MonitorType.Error,
-        Method = MethodBase.GetCurrentMethod()?.Name,
-        Thread = Environment.CurrentManagedThreadId,
-        Message = $"{ex.Message}|{ex.StackTrace}"
-    };
-    LogMount(monitorItem);
-
-    switch (ex)
-    {
-        case MountControlException mounterr:
-            switch (mounterr.ErrorCode)
-            {
-                case SkyWatcherErrorCode.ErrInvalidId:
-                case SkyWatcherErrorCode.ErrAlreadyConnected:
-                case SkyWatcherErrorCode.ErrNotConnected:
-                case SkyWatcherErrorCode.ErrInvalidData:
-                case SkyWatcherErrorCode.ErrSerialPortBusy:
-                case SkyWatcherErrorCode.ErrMountNotFound:
-                case SkyWatcherErrorCode.ErrNoResponseAxis1:
-                case SkyWatcherErrorCode.ErrNoResponseAxis2:
-                case SkyWatcherErrorCode.ErrAxisBusy:
-                case SkyWatcherErrorCode.ErrMaxPitch:
-                case SkyWatcherErrorCode.ErrMinPitch:
-                case SkyWatcherErrorCode.ErrUserInterrupt:
-                case SkyWatcherErrorCode.ErrAlignFailed:
-                case SkyWatcherErrorCode.ErrUnimplemented:
-                case SkyWatcherErrorCode.ErrWrongAlignmentData:
-                case SkyWatcherErrorCode.ErrQueueFailed:
-                case SkyWatcherErrorCode.ErrTooManyRetries:
-                default:
-                    MountStop();
-                    _mountError = mounterr;
-                    break;
-            }
-            break;
-
-        case SkyServerException skyerr:
-            switch (skyerr.ErrorCode)
-            {
-                case ErrorCode.ErrMount:
-                case ErrorCode.ErrExecutingCommand:
-                case ErrorCode.ErrUnableToDeqeue:
-                case ErrorCode.ErrSerialFailed:
-                default:
-                    MountStop();
-                    _mountError = skyerr;
-                    break;
-            }
-            break;
-
-        default:
-            _mountError = ex;
-            MountStop();
-            break;
-    }
-}
-
-        /// <summary>Checks command object for errors and unsuccessful execution.</summary>
-        /// <returns>true if errors found or not successful</returns>
-        private static bool CheckSkyErrors(ISkyCommand command)
+        internal void MountErrorHandler(Exception ex)
         {
-            if (command.Exception != null)
+            var monitorItem = new MonitorEntry
             {
-                var monitorItem = new MonitorEntry
-                {
-                    Datetime = HiResDateTime.UtcNow,
-                    Device = MonitorDevice.Server,
-                    Category = MonitorCategory.Server,
-                    Type = MonitorType.Warning,
-                    Method = MethodBase.GetCurrentMethod()?.Name,
-                    Thread = Environment.CurrentManagedThreadId,
-                    Message = $"{command.Successful}|{command.Exception.Message}|{command.Exception.StackTrace}"
-                };
-                MonitorLog.LogToMonitor(monitorItem);
+                Datetime = HiResDateTime.UtcNow,
+                Device = MonitorDevice.Server,
+                Category = MonitorCategory.Server,
+                Type = MonitorType.Error,
+                Method = MethodBase.GetCurrentMethod()?.Name,
+                Thread = Environment.CurrentManagedThreadId,
+                Message = $"{ex.Message}|{ex.StackTrace}"
+            };
+            LogMount(monitorItem);
+
+            switch (ex)
+            {
+                case MountControlException mounterr:
+                    switch (mounterr.ErrorCode)
+                    {
+                        case SkyWatcherErrorCode.ErrInvalidId:
+                        case SkyWatcherErrorCode.ErrAlreadyConnected:
+                        case SkyWatcherErrorCode.ErrNotConnected:
+                        case SkyWatcherErrorCode.ErrInvalidData:
+                        case SkyWatcherErrorCode.ErrSerialPortBusy:
+                        case SkyWatcherErrorCode.ErrMountNotFound:
+                        case SkyWatcherErrorCode.ErrNoResponseAxis1:
+                        case SkyWatcherErrorCode.ErrNoResponseAxis2:
+                        case SkyWatcherErrorCode.ErrAxisBusy:
+                        case SkyWatcherErrorCode.ErrMaxPitch:
+                        case SkyWatcherErrorCode.ErrMinPitch:
+                        case SkyWatcherErrorCode.ErrUserInterrupt:
+                        case SkyWatcherErrorCode.ErrAlignFailed:
+                        case SkyWatcherErrorCode.ErrUnimplemented:
+                        case SkyWatcherErrorCode.ErrWrongAlignmentData:
+                        case SkyWatcherErrorCode.ErrQueueFailed:
+                        case SkyWatcherErrorCode.ErrTooManyRetries:
+                        default:
+                            MountStop();
+                            _mountError = mounterr;
+                            break;
+                    }
+                    break;
+
+                case SkyServerException skyerr:
+                    switch (skyerr.ErrorCode)
+                    {
+                        case ErrorCode.ErrMount:
+                        case ErrorCode.ErrExecutingCommand:
+                        case ErrorCode.ErrUnableToDeqeue:
+                        case ErrorCode.ErrSerialFailed:
+                        default:
+                            MountStop();
+                            _mountError = skyerr;
+                            break;
+                    }
+                    break;
+
+                default:
+                    _mountError = ex;
+                    MountStop();
+                    break;
             }
-            return !command.Successful || command.Exception != null;
         }
 
         #endregion
@@ -444,7 +423,7 @@ internal void MountErrorHandler(Exception ex)
                             var skyMountVersion1 = new SkyMountVersion(q.NewId, q, Axis.Axis1);
                             _mountVersion[0] = (string)q.GetCommandResult(skyMountVersion1).Result;
                             var skyMountVersion2 = new SkyMountVersion(q.NewId, q, Axis.Axis2);
-                            _mountVersion[1] = (string)q.GetCommandResult(skyMountVersion2  ).Result;
+                            _mountVersion[1] = (string)q.GetCommandResult(skyMountVersion2).Result;
                             break;
                         case MountTaskName.StepsPerRevolution:
                             var skyMountRevolutions = new SkyGetStepsPerRevolution(q.NewId, q);
@@ -478,52 +457,6 @@ internal void MountErrorHandler(Exception ex)
 
         #region Axes Stop Validate
 
-        /// <summary>
-        /// Waits up to 5 s for a single axis to reach a full stop.
-        /// Used by MoveAxis(rate=0) to block until the specific axis has physically stopped,
-        /// without affecting the other axis which may still be moving.
-        /// </summary>
-        public bool AxisStopValidate(Axis axis)
-        {
-            if (!IsMountRunning) { return true; }
-            var stopwatch = Stopwatch.StartNew();
-            switch (Settings.Mount)
-            {
-                case MountType.Simulator:
-                    var mq = SimQueue!;
-                    while (stopwatch.Elapsed.TotalMilliseconds <= 5000)
-                    {
-                        Thread.Sleep(100);
-                        try
-                        {
-                            var status = new CmdAxisStatus(mq.NewId, mq, axis);
-                            var result = mq.GetCommandResult(status);
-                            if (!result.Successful) return false;
-                            if (((Alpaca.Mount.Simulator.AxisStatus)result.Result).Stopped) return true;
-                        }
-                        catch (InvalidOperationException) { return false; }
-                        catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { return false; }
-                    }
-                    return false;
-                case MountType.SkyWatcher:
-                    var sq = SkyQueue!;
-                    while (stopwatch.Elapsed.TotalMilliseconds <= 5000)
-                    {
-                        Thread.Sleep(100);
-                        try
-                        {
-                            var statusCmd = new SkyIsAxisFullStop(sq.NewId, sq, axis);
-                            var result = sq.GetCommandResult(statusCmd);
-                            if (!result.Successful) return false;
-                            if (Convert.ToBoolean(result.Result)) return true;
-                        }
-                        catch (InvalidOperationException) { return false; }
-                    }
-                    return false;
-                default:
-                    throw new InvalidOperationException();
-            }
-        }
 
         /// <summary>
         /// Stops axes and waits up to 5 s for them to reach a full stop.

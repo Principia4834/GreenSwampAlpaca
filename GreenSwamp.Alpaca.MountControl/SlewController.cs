@@ -218,7 +218,7 @@ namespace GreenSwamp.Alpaca.MountControl
             catch (OperationCanceledException) when (setupTimeoutCts.IsCancellationRequested)
             {
                 SlewClientKeyId = string.Empty;
-                MonitorLog.LogToMonitor(new MonitorEntry
+                operation.Mount.LogMount(new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
                     Device = MonitorDevice.Server,
@@ -253,20 +253,22 @@ namespace GreenSwamp.Alpaca.MountControl
 
             CancellationTokenSource? ctsToCancel = null;
             Task? taskToAwait = null;
+            SlewOperation? operationTocancel = null;
 
             lock (_stateLock)
             {
                 ctsToCancel = _currentOperationCts;
                 taskToAwait = _movementTask;
+                operationTocancel = _currentOperation;
             }
 
-            if (ctsToCancel == null)
+            if (ctsToCancel == null || operationTocancel == null)
             {
                 // No active operation to cancel
                 return;
             }
 
-            MonitorLog.LogToMonitor(new MonitorEntry
+            operationTocancel.Mount.LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
                 Device = MonitorDevice.Server,
@@ -295,7 +297,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 catch (TimeoutException)
                 {
                     // Movement didn't stop in time - force abort via hardware
-                    MonitorLog.LogToMonitor(new MonitorEntry
+                    operationTocancel.Mount.LogMount(new MonitorEntry
                     {
                         Datetime = HiResDateTime.UtcNow,
                         Device = MonitorDevice.Server,
@@ -368,7 +370,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"Starting {operation.SlewType} to [{operation.Target[0]:F4}, {operation.Target[1]:F4}]"
             };
-            MonitorLog.LogToMonitor(log);
+            operation.Mount.LogMount(log);
 
             ct.ThrowIfCancellationRequested();
 
@@ -449,7 +451,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"Executing {operation.SlewType} movement"
             };
-            MonitorLog.LogToMonitor(log);
+            operation.Mount.LogMount(log);
 
             // Delegate to mount-specific implementation (SimGoTo/SkyGoTo)
             // These methods handle the actual motor control and movement monitoring
@@ -469,7 +471,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private async Task HandleCancellationAsync(SlewOperation operation)
         {
-            MonitorLog.LogToMonitor(new MonitorEntry
+            operation.Mount.LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
                 Device = MonitorDevice.Server,
@@ -491,7 +493,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private async Task HandleErrorAsync(SlewOperation operation, Exception ex)
         {
-            MonitorLog.LogToMonitor(new MonitorEntry
+            operation.Mount.LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
                 Device = MonitorDevice.Server,
@@ -546,7 +548,7 @@ namespace GreenSwamp.Alpaca.MountControl
             }
             catch (Exception ex)
             {
-                MonitorLog.LogToMonitor(new MonitorEntry
+                mount?.LogMount(new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
                     Device = MonitorDevice.Server,
@@ -599,7 +601,7 @@ namespace GreenSwamp.Alpaca.MountControl
             }
             catch (Exception ex)
             {
-                MonitorLog.LogToMonitor(new MonitorEntry
+                _currentOperation?.Mount.LogMount(new MonitorEntry
                 {
                     Datetime = HiResDateTime.UtcNow,
                     Device = MonitorDevice.Server,
