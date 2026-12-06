@@ -1935,9 +1935,9 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
             if (Enum.IsDefined(value)) return;
 
             var monitorItem = new MonitorEntry
-            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Driver, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = FormattableString.Invariant($"{Convert.ToInt32(value)}|{propertyOrMethod}|{valueName}") };
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Driver, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = FormattableString.Invariant($"{Convert.ToInt32(value, CultureInfo.InvariantCulture)}|{propertyOrMethod}|{valueName}") };
             LogMonitor(monitorItem);
-            throw new InvalidValueException(valueName, Convert.ToInt32(value).ToString(CultureInfo.InvariantCulture), expected);
+            throw new InvalidValueException(valueName, $"{Convert.ToInt32(value, CultureInfo.InvariantCulture)}", expected);
         }
 
         /// <summary>
