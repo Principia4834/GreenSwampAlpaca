@@ -384,6 +384,17 @@ namespace GreenSwamp.Alpaca.MountControl
         private void StartMoveAxisStopCheck(int axis, int version) =>
             _ = Task.Run(() => ConfirmMoveAxisStopAsync(axis, version));
 
+        /// <summary>
+        /// Confirms that the specified axis has stopped moving at the expected velocity.
+        /// MoveAxisStopConfirmSeconds is the maximum time to wait for confirmation. If the axis velocity cannot be confirmed 
+        /// within this period, a TimeoutException is thrown. Set to 5 seconds.
+        /// </summary>
+        /// <param name="axis">The zero-based index of the axis to confirm.</param>
+        /// <param name="version">The version of the MoveAxis stop operation being confirmed.</param>
+        /// <returns>A task that represents the asynchronous confirmation operation.</returns>
+        /// <exception cref="InvalidOperationException">The mount stops, position data is invalid, timestamps are not increasing, 
+        /// or axis resolution information is invalid.</exception>
+        /// <exception cref="TimeoutException">The axis velocity cannot be confirmed within the confirmation period.</exception>
         private async Task ConfirmMoveAxisStopAsync(int axis, int version)
         {
             try
@@ -392,7 +403,8 @@ namespace GreenSwamp.Alpaca.MountControl
                 (double Position, double Seconds)? previous = null;
                 double previousRate = 0;
                 var stableSamples = 0;
-                while (timer.Elapsed.TotalSeconds < 15)
+                const int MoveAxisStopConfirmSeconds = 5;
+                while (timer.Elapsed.TotalSeconds < MoveAxisStopConfirmSeconds)
                 {
                     await Task.Delay(200).ConfigureAwait(false);
                     if (!IsMoveAxisStopCheckCurrent(axis, version)) return;
@@ -406,7 +418,7 @@ namespace GreenSwamp.Alpaca.MountControl
                         LogMount($"MoveAxis stop position read failed, sample skipped|axis:{axis + 1}|{ex.Message}");
                         continue;
                     }
-                    if (timer.Elapsed.TotalSeconds >= 15) break;
+                    if (timer.Elapsed.TotalSeconds >= MoveAxisStopConfirmSeconds) break;
                     var expectedRate = GetMoveAxisStopRate(axis);
                     if (!double.IsFinite(sample.Position) || !double.IsFinite(expectedRate) || _stepsPerRevolution[axis] <= 0)
                         throw new InvalidOperationException($"Invalid MoveAxis stop position, rate or axis resolution for axis {axis + 1}.");
@@ -445,7 +457,7 @@ namespace GreenSwamp.Alpaca.MountControl
                     previous = sample;
                     previousRate = expectedRate;
                 }
-                throw new TimeoutException($"MoveAxis stop velocity was not confirmed within 15 seconds for axis {axis + 1}.");
+                throw new TimeoutException($"MoveAxis stop velocity was not confirmed within {MoveAxisStopConfirmSeconds} seconds for axis {axis + 1}.");
             }
             catch (Exception ex)
             {
