@@ -43,6 +43,29 @@ namespace GreenSwamp.Alpaca.Server.Pages
         private List<AlpacaDevice> _alpacaDevices = [];
         private Dictionary<int, GreenSwamp.Alpaca.Settings.Models.SkySettings> _deviceSettings = [];
 
+        private const string MountControlPanelZoneIdentifier = "mount-control-panels";
+
+        private enum MountControlPanelKind
+        {
+            GoToSlew,
+            HandController,
+            MountInfo
+        }
+
+        private sealed class MountControlPanelItem(MountControlPanelKind kind, int order)
+        {
+            public MountControlPanelKind Kind { get; } = kind;
+            public string Zone { get; set; } = MountControlPanelZoneIdentifier;
+            public int Order { get; set; } = order;
+        }
+
+        private readonly List<MountControlPanelItem> _mountControlPanels =
+        [
+            new(MountControlPanelKind.GoToSlew, 0),
+            new(MountControlPanelKind.HandController, 1),
+            new(MountControlPanelKind.MountInfo, 2)
+        ];
+
         private const long UiClientId = GreenSwamp.Alpaca.MountControl.Mount.UiInternalClientId;
 
         protected override void OnInitialized()
@@ -76,6 +99,12 @@ namespace GreenSwamp.Alpaca.Server.Pages
                 ActiveViews.Touch(_viewSessionId, keys[index]);
                 NavManager.NavigateTo($"/mount-control/{keys[index]}");
             }
+        }
+
+        private void OnMountControlPanelDropped(MudItemDropInfo<MountControlPanelItem> dropInfo)
+        {
+            dropInfo.Item.Zone = dropInfo.DropzoneIdentifier;
+            _mountControlPanels.UpdateOrder(dropInfo, panel => panel.Order, 0);
         }
 
         private void OnStateChanged(object? sender, EventArgs e) =>

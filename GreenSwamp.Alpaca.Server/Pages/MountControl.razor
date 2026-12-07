@@ -64,36 +64,54 @@ else
                 </MudPaper>
 
                 @* -- Inline control panels and buttons ---------------------- *@
-                <MudStack Row="true" Justify="Justify.Center" AlignItems="AlignItems.Stretch" Spacing="3" Wrap="Wrap.Wrap" Class="mb-3">
-
-                    <MudPaper Elevation="1" Class="pa-3" Style="min-width:18.75rem">
-                        <GoToPanel State="@s"
-                                   DeviceNumber="@dn"
-                                   IsUiClientConnected="@isUiClientConnected" />
-                    </MudPaper>
-
-                    <MudPaper Id="@($"gs-measure-hand-{dn}")" Elevation="1" Class="pa-3">
-                        <PanelHeader Title="@Loc["MCtl_HandController"]"
-                                     PopOutUrl="@($"/popout/hand/{dn}")"
-                                     PopOutKey="@($"gs-popout-hand-{dn}")"
-                                     PopOutWidth="460" PopOutHeight="600"
-                                     PopOutMeasureId="@($"gs-measure-hand-{dn}")"
-                                     Disabled="@(!isUiClientConnected)" />
-                        <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
-                    </MudPaper>
-
-                    <MudPaper Elevation="1" Class="pa-3">
-                        <PanelHeader Title="@Loc["MCtl_MountInfo"]"
-                                     PopOutUrl="@($"/popout/mount-info/{dn}")"
-                                     PopOutKey="@($"gs-popout-mount-info-{dn}")"
-                                     PopOutWidth="560" PopOutHeight="560" />
-                        <MountInfo State="@s"
-                                   DeviceNumber="@dn"
-                                   IsConnected="@isUiClientConnected"
-                                   AlignmentMode="@ms?.AlignmentMode"
-                                   DeviceLabel="@TabLabel(dn)" />
-                    </MudPaper>
-                </MudStack>
+                <MudDropContainer T="MountControlPanelItem"
+                                  Items="@_mountControlPanels"
+                                  ItemsSelector="@((item, dropZone) => item.Zone == dropZone)"
+                                  ItemDropped="OnMountControlPanelDropped">
+                    <ChildContent>
+                        <MudDropZone T="MountControlPanelItem"
+                                     Identifier="@MountControlPanelZoneIdentifier"
+                                     Class="gs-mount-control-panel-drop-zone"
+                                     ItemsClassSelector="@(_ => "gs-mount-control-panel-drop-item")"
+                                     AllowReorder="true" />
+                    </ChildContent>
+                    <ItemRenderer>
+                        @if (context.Kind == MountControlPanelKind.GoToSlew)
+                        {
+                            <MudPaper @key="context.Kind" Elevation="1" Class="pa-3" Style="min-width:18.75rem">
+                                <GoToPanel State="@s"
+                                           DeviceNumber="@dn"
+                                           IsUiClientConnected="@isUiClientConnected" />
+                            </MudPaper>
+                        }
+                        else if (context.Kind == MountControlPanelKind.HandController)
+                        {
+                            <MudPaper @key="context.Kind" Id="@($"gs-measure-hand-{dn}")" Elevation="1" Class="pa-3">
+                                <PanelHeader Title="@Loc["MCtl_HandController"]"
+                                             PopOutUrl="@($"/popout/hand/{dn}")"
+                                             PopOutKey="@($"gs-popout-hand-{dn}")"
+                                             PopOutWidth="460" PopOutHeight="600"
+                                             PopOutMeasureId="@($"gs-measure-hand-{dn}")"
+                                             Disabled="@(!isUiClientConnected)" />
+                                <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
+                            </MudPaper>
+                        }
+                        else if (context.Kind == MountControlPanelKind.MountInfo)
+                        {
+                            <MudPaper @key="context.Kind" Elevation="1" Class="pa-3">
+                                <PanelHeader Title="@Loc["MCtl_MountInfo"]"
+                                             PopOutUrl="@($"/popout/mount-info/{dn}")"
+                                             PopOutKey="@($"gs-popout-mount-info-{dn}")"
+                                             PopOutWidth="560" PopOutHeight="560" />
+                                <MountInfo State="@s"
+                                           DeviceNumber="@dn"
+                                           IsConnected="@isUiClientConnected"
+                                           AlignmentMode="@ms?.AlignmentMode"
+                                           DeviceLabel="@TabLabel(dn)" />
+                            </MudPaper>
+                        }
+                    </ItemRenderer>
+                </MudDropContainer>
 
                 @* -- Bottom action bar ------------------------------------- *@
                 <MudPaper Elevation="1" Class="px-2 py-2 mt-3" Style="height:4rem;">
