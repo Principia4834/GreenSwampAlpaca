@@ -1,0 +1,36 @@
+﻿@page "/popout/mount-info/{DeviceNumber:int}"
+@layout ChartWindowLayout
+@using GreenSwamp.Alpaca.Server.Pages.Charts
+@using GreenSwamp.Alpaca.Settings.Services
+@inject IVersionedSettingsService SettingsService
+
+<PageTitle>@Loc["MCtl_MountInfo"] @DeviceNumber</PageTitle>
+
+<PopOutShell DeviceNumber="@DeviceNumber">
+    <MudText Typo="Typo.h6" Class="gs-panel-heading mb-2">@Loc["MCtl_MountInfo"]</MudText>
+    <MountInfo State="@context.State"
+               DeviceNumber="@DeviceNumber"
+               IsConnected="@context.IsConnected"
+               AlignmentMode="@AlignmentMode"
+               DeviceLabel="@DeviceLabel" />
+</PopOutShell>
+
+@code {
+    [Parameter] public int DeviceNumber { get; set; }
+
+    private string? AlignmentMode => SettingsService.GetAllDeviceSettings()
+        .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.AlignmentMode;
+
+    private string DeviceLabel
+    {
+        get
+        {
+            var deviceName = SettingsService.GetAlpacaDevices()
+                .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.DeviceName;
+
+            return string.IsNullOrWhiteSpace(deviceName)
+                ? Loc["Home_DefaultDeviceName", DeviceNumber].Value
+                : deviceName;
+        }
+    }
+}

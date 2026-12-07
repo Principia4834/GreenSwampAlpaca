@@ -1,0 +1,14 @@
+﻿@page "/popout/status/{DeviceNumber:int}"
+@layout ChartWindowLayout
+@using GreenSwamp.Alpaca.Server.Pages.Charts
+
+<PageTitle>@Loc["MStat_Status"] @DeviceNumber</PageTitle>
+
+<PopOutShell DeviceNumber="@DeviceNumber">
+    <MudText Typo="Typo.h6" Class="gs-panel-heading mb-2">@Loc["MStat_Status"]</MudText>
+    <MountStateIndicators State="@context.State" />
+</PopOutShell>
+
+@code {
+    [Parameter] public int DeviceNumber { get; set; }
+}

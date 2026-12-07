@@ -55,79 +55,11 @@ else
 
                 @* -- State icon row ----------------------------------------- *@
                 <MudPaper Elevation="1" Class="px-2 py-2 mb-3" Style="height:4rem;">
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.Center">
-
-                        @* -- Status indicators (left) *@
-                        <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
-
-                            <MudTooltip Text="@(s.AtHome ? Loc["State_AtHome"].Value : Loc["State_NotAtHome"].Value)" Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@Icons.Material.Filled.Home"
-                                         Color="@(s.AtHome ? Color.Success : Color.Default)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(s.AtPark ? Loc["State_Parked"].Value : Loc["State_Unparked"].Value)" Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@Icons.Material.Filled.LocalParking"
-                                         Color="@(s.AtPark ? Color.Info : Color.Default)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(s.Slewing ? Loc["State_Slewing"].Value : Loc["State_Stationary"].Value)" Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@Icons.Material.Filled.Moving"
-                                         Color="@(s.Slewing ? Color.Warning : Color.Default)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(s.Tracking ? Loc["State_TrackingWithRate", s.TrackingRate].Value : Loc["State_TrackingOff"].Value)"
-                                        Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@Icons.Material.Filled.TrackChanges"
-                                         Color="@(s.Tracking ? Color.Success : Color.Default)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(s.IsPulseGuidingDec || s.IsPulseGuidingRa ? Loc["State_PulseGuidingActive"].Value : Loc["State_PulseGuidingOff"].Value)"
-                                        Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@PulseIcon"
-                                         Color="@(s.IsPulseGuidingDec || s.IsPulseGuidingRa ? Color.Warning : Color.Default)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(s.SideOfPier == PointingState.Normal ? Loc["State_PierEast"].Value : Loc["State_PierWest"].Value)"
-                                        Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@(s.SideOfPier == PointingState.Normal ? Icons.Material.Filled.NorthEast : Icons.Material.Filled.NorthWest)"
-                                         Color="@(s.ConnectedClientCount > 0 ? Color.Success : Color.Default)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(GetLimitTootltip(s))"
-                                        Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Icon="@LimitsOnIcon"
-                                         Color="@(GetLimitIconColor(s))"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            <MudTooltip Text="@(s.VoiceActive ? Loc["State_VoiceOn"].Value : Loc["State_VoiceOff"].Value)" Placement="Placement.Bottom" Arrow="true">
-                                <MudIcon Color="@(s.VoiceActive ? Color.Success : Color.Default)"
-                                         Icon="@(s.VoiceActive ? Icons.Material.Filled.RecordVoiceOver : Icons.Material.Filled.VoiceOverOff)"
-                                         Size="Size.Large" />
-                            </MudTooltip>
-
-                            @* -- Connections --------------------------------------- *@
-                            <MudTooltip Text="@(s.ConnectedClientCount > 0 ? Loc["State_ActiveConnections", s.ConnectedClientCount].Value : (s.HasEverBeenConnected ? Loc["State_NoActiveConnectionsWas"].Value : Loc["State_NoConnections"].Value))"
-                                        Placement="Placement.Bottom" Arrow="true">
-                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0">
-                                    <MudIcon Icon="@(s.ConnectedClientCount > 0 ? Icons.Material.Filled.Link : Icons.Material.Filled.LinkOff)"
-                                             Color="@(s.ConnectedClientCount > 0 ? Color.Success : Color.Default)"
-                                             Size="Size.Large" />
-                                    <MudText Typo="Typo.h4"
-                                             Color="@(s.ConnectedClientCount > 0 ? Color.Success : (s.HasEverBeenConnected ? Color.Warning : Color.Default))">
-                                        : @s.ConnectedClientCount
-                                    </MudText>
-                                </MudStack>
-                            </MudTooltip>
-
-                        </MudStack>
-
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="1" Style="height:100%;">
+                        <MountStateIndicators State="@s" />
+                        <PopOutButton Url="@($"/popout/status/{dn}")"
+                                      WindowKey="@($"gs-popout-status-{dn}")"
+                                      Width="700" Height="140" />
                     </MudStack>
                 </MudPaper>
 
@@ -151,7 +83,10 @@ else
                     </MudPaper>
 
                     <MudPaper Elevation="1" Class="pa-3">
-                        <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["MCtl_MountInfo"]</MudText>
+                        <PanelHeader Title="@Loc["MCtl_MountInfo"]"
+                                     PopOutUrl="@($"/popout/mount-info/{dn}")"
+                                     PopOutKey="@($"gs-popout-mount-info-{dn}")"
+                                     PopOutWidth="560" PopOutHeight="560" />
                         <MountInfo State="@s"
                                    DeviceNumber="@dn"
                                    IsConnected="@isUiClientConnected"
