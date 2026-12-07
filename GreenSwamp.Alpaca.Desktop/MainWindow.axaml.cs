@@ -44,6 +44,9 @@ public partial class MainWindow : Window
     // macOS needs nothing: WKWebView already stores its data per user.
     private static void ConfigureEnvironment(WebViewEnvironmentRequestedEventArgs e)
     {
+#if DEBUG
+        e.EnableDevTools = true;   // temporary, for diagnosing the gamepad
+#endif
         var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GreenSwampAlpaca", "webview");
         var cache = Path.Combine(data, "cache");
         switch (e)
