@@ -414,7 +414,7 @@ namespace GreenSwamp.Alpaca.MountControl
                     try { sample = ReadMoveAxisPosition(axis); }
                     catch (Exception ex) when (MountErrorClassifier.IsTransient(ex))
                     {
-                        // the 15 s window bounds the retries; only a fatal error ends the confirmation early
+                        // the 5 s window bounds the retries; only a fatal error ends the confirmation early
                         LogMount($"MoveAxis stop position read failed, sample skipped|axis:{axis + 1}|{ex.Message}");
                         continue;
                     }
