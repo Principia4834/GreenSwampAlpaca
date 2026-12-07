@@ -81,7 +81,11 @@ else
                             <MudPaper @key="context.Kind" Elevation="1" Class="pa-3" Style="min-width:18.75rem">
                                 <GoToPanel State="@s"
                                            DeviceNumber="@dn"
-                                           IsUiClientConnected="@isUiClientConnected" />
+                                           IsUiClientConnected="@isUiClientConnected">
+                                    <MudDragHandle T="MountControlPanelItem" Class="gs-mount-panel-drag-handle">
+                                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
+                                    </MudDragHandle>
+                                </GoToPanel>
                             </MudPaper>
                         }
                         else if (context.Kind == MountControlPanelKind.HandController)
@@ -92,7 +96,11 @@ else
                                              PopOutKey="@($"gs-popout-hand-{dn}")"
                                              PopOutWidth="460" PopOutHeight="600"
                                              PopOutMeasureId="@($"gs-measure-hand-{dn}")"
-                                             Disabled="@(!isUiClientConnected)" />
+                                             Disabled="@(!isUiClientConnected)">
+                                    <MudDragHandle T="MountControlPanelItem" Class="gs-mount-panel-drag-handle">
+                                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
+                                    </MudDragHandle>
+                                </PanelHeader>
                                 <HandControllerPanel DeviceNumber="@dn" IsEnabled="@isUiClientConnected" IsActive="@(GetConfiguredDeviceNumbers().IndexOf(dn) == ActiveTabIndex)" />
                             </MudPaper>
                         }
@@ -102,7 +110,11 @@ else
                                 <PanelHeader Title="@Loc["MCtl_MountInfo"]"
                                              PopOutUrl="@($"/popout/mount-info/{dn}")"
                                              PopOutKey="@($"gs-popout-mount-info-{dn}")"
-                                             PopOutWidth="560" PopOutHeight="560" />
+                                             PopOutWidth="560" PopOutHeight="560">
+                                    <MudDragHandle T="MountControlPanelItem" Class="gs-mount-panel-drag-handle">
+                                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
+                                    </MudDragHandle>
+                                </PanelHeader>
                                 <MountInfo State="@s"
                                            DeviceNumber="@dn"
                                            IsConnected="@isUiClientConnected"

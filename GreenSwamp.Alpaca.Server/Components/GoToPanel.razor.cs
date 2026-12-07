@@ -16,6 +16,7 @@ namespace GreenSwamp.Alpaca.Server.Components
         [Parameter, EditorRequired] public TelescopeStateModel State { get; set; } = new();
         [Parameter] public int DeviceNumber { get; set; }
         [Parameter] public bool IsUiClientConnected { get; set; }
+        [Parameter] public RenderFragment? ChildContent { get; set; }
 
         private enum CoordMode { RaDec, AltAz }
 

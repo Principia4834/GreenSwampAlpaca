@@ -15,7 +15,9 @@
                          PopOutKey="@($"gs-popout-actions-{DeviceNumber}")"
                          PopOutWidth="260" PopOutHeight="520"
                          PopOutMeasureId="@($"gs-measure-goto-{DeviceNumber}")" PopOutMeasureExtraHeight="49"
-                         Disabled="@(!IsUiClientConnected)" />
+                         Disabled="@(!IsUiClientConnected)">
+                @ChildContent
+            </PanelHeader>
             <MudStack Spacing="3" Class="mt-1">
                 @* Mount control buttons: Park, Home, Tracking etc *@
                 <div id="@($"gs-measure-goto-{DeviceNumber}")" style="display:flex;width:max-content">

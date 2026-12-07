@@ -1,5 +1,6 @@
 ﻿@* Panel heading with a pop-out button at the right. The button is disabled with Disabled (e.g. no mount connected). *@
 <MudStack Row="true" AlignItems="AlignItems.Center" Class="mb-2">
+    @ChildContent
     <MudText Typo="Typo.h5" Class="gs-panel-heading">@Title</MudText>
     <MudSpacer />
     <PopOutButton Url="@PopOutUrl"
@@ -12,6 +13,8 @@
 </MudStack>
 
 @code {
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
 
     /// <summary>Route of the pop-out page, e.g. "/popout/hand/0".</summary>
