@@ -417,6 +417,9 @@ namespace GreenSwamp.Alpaca.MountControl
             _abortSlewInProgress ||
             _slewState != SlewType.SlewNone;
 
+        // True while a functioning Ra/Dec slew that returns to tracking owns the client-visible Tracking value
+        public bool TrackingVisibleDuringSlew => _slewController?.TrackingVisibleDuringSlew == true;
+
         // True from the moment an abort is accepted until the cancelled slew has finished and tracking is restored
         public bool AbortSlewInProgress => _abortSlewInProgress;
 

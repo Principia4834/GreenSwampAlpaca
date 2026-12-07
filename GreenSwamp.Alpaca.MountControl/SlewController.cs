@@ -54,6 +54,7 @@ namespace GreenSwamp.Alpaca.MountControl
         private string _slewClientKeyId = string.Empty;
         
         private bool _isSlewing;
+        private volatile bool _trackingMask;
         private SlewType _currentSlewType = SlewType.SlewNone;
         private bool _disposed;
 
@@ -82,6 +83,12 @@ namespace GreenSwamp.Alpaca.MountControl
                 }
             }
         }
+
+        /// <summary>
+        /// True while a functioning Ra/Dec slew that returns to tracking owns the client-visible Tracking value.
+        /// Set before setup stops the mount and cleared when the slew ends, fails or is cancelled.
+        /// </summary>
+        public bool TrackingVisibleDuringSlew => _trackingMask;
 
         /// <summary>
         /// Gets the current type of slew operation being executed.
@@ -192,12 +199,14 @@ namespace GreenSwamp.Alpaca.MountControl
                 }
 
                 SlewClientKeyId = clientRefId;
+                _trackingMask = operation.SlewType == SlewType.SlewRaDec && operation.TrackingAfterSlew;
 
                 // ===== PHASE 1: SETUP (< 1 second) =====
                 var setupResult = await SetupPhaseAsync(operation, combinedCts.Token);
 
                 if (!setupResult.CanProceed)
                 {
+                    _trackingMask = false;
                     SlewClientKeyId = string.Empty;
                     return setupResult;
                 }
@@ -217,6 +226,7 @@ namespace GreenSwamp.Alpaca.MountControl
             }
             catch (OperationCanceledException) when (setupTimeoutCts.IsCancellationRequested)
             {
+                _trackingMask = false;
                 SlewClientKeyId = string.Empty;
                 operation.Mount.LogMount(new MonitorEntry
                 {
@@ -232,6 +242,7 @@ namespace GreenSwamp.Alpaca.MountControl
             }
             catch
             {
+                _trackingMask = false;
                 SlewClientKeyId = string.Empty;
                 throw;
             }
@@ -418,6 +429,12 @@ namespace GreenSwamp.Alpaca.MountControl
 
                 // ===== PHASE 3: COMPLETION =====
                 await operation.CompleteAsync(ct);
+
+                // Tracking is already restored by CompleteAsync; the client's settle time only holds Slewing true.
+                // Cancellation during the settle throws and takes the normal abort path.
+                var settleSeconds = operation.Mount.SlewSettleTime;
+                if (settleSeconds > 0)
+                    await Task.Delay(TimeSpan.FromSeconds(settleSeconds), ct);
             }
             catch (OperationCanceledException)
             {
@@ -471,6 +488,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private async Task HandleCancellationAsync(SlewOperation operation)
         {
+            _trackingMask = false;
             operation.Mount.LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
@@ -493,6 +511,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private async Task HandleErrorAsync(SlewOperation operation, Exception ex)
         {
+            _trackingMask = false;
             operation.Mount.LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,
@@ -518,6 +537,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             lock (_stateLock)
             {
+                _trackingMask = false;
                 IsSlewing = false;
                 CurrentSlewType = SlewType.SlewNone;
                 SlewClientKeyId = string.Empty;

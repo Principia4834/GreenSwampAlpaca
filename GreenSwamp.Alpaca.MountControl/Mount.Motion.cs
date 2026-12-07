@@ -160,10 +160,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
             SimTasks(MountTaskName.StopAxes);
 
-            // Keep Slewing true until settling is done, without delaying cancellation.
-            var settleTime = _slewSettleTime;
-            if (settleTime > 0)
-                token.WaitHandle.WaitOne(TimeSpan.FromSeconds(settleTime));
+            // SlewSettleTime is applied by SlewController after tracking has been restored.
             token.ThrowIfCancellationRequested();
 
             return success;
@@ -584,9 +581,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
             SkyTasks(MountTaskName.StopAxes);
 
-            if (_slewSettleTime > 0)
-                Thread.Sleep((int)TimeSpan.FromSeconds(_slewSettleTime).TotalMilliseconds);
-
+            // SlewSettleTime is applied by SlewController after tracking has been restored.
             return success;
         }
         

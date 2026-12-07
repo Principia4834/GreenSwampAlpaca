@@ -542,7 +542,7 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.SideOfPier), _mount.SideOfPier)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.SiderealTime), _mount.SiderealTime)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.Slewing), _mount.IsSlewing)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
-                    try { deviceState.Add(new StateValue(nameof(ITelescopeV4.Tracking), _mount.Tracking || _mount.SlewState == SlewType.SlewRaDec)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
+                    try { deviceState.Add(new StateValue(nameof(ITelescopeV4.Tracking), _mount.Tracking || _mount.SlewState == SlewType.SlewRaDec || _mount.TrackingVisibleDuringSlew)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.UTCDate), HiResDateTime.UtcNow)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
                     try { deviceState.Add(new StateValue(DateTime.Now)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
 
@@ -1029,7 +1029,7 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
         {
             get
             {
-                var r = _mount.Tracking || _mount.SlewState == SlewType.SlewRaDec;
+                var r = _mount.Tracking || _mount.SlewState == SlewType.SlewRaDec || _mount.TrackingVisibleDuringSlew;
 
                 var monitorItem = new MonitorEntry
                 { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Driver, Type = MonitorType.Data, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{r}" };
