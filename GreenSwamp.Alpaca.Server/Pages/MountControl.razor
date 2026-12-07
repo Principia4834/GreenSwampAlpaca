@@ -71,8 +71,8 @@ else
                     <ChildContent>
                         <MudDropZone T="MountControlPanelItem"
                                      Identifier="@MountControlPanelZoneIdentifier"
-                                     Class="gs-mount-control-panel-drop-zone"
-                                     ItemsClassSelector="@(_ => "gs-mount-control-panel-drop-item")"
+                                     Class="d-flex flex-wrap justify-center align-stretch gap-3"
+                                     ItemsClassSelector="@(_ => "d-flex")"
                                      AllowReorder="true" />
                     </ChildContent>
                     <ItemRenderer>
@@ -82,7 +82,7 @@ else
                                 <GoToPanel State="@s"
                                            DeviceNumber="@dn"
                                            IsUiClientConnected="@isUiClientConnected">
-                                    <MudDragHandle T="MountControlPanelItem" Class="gs-mount-panel-drag-handle">
+                                    <MudDragHandle T="MountControlPanelItem" Class="d-inline-flex align-center" Style="cursor: grab;">
                                         <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
                                     </MudDragHandle>
                                 </GoToPanel>
@@ -97,7 +97,7 @@ else
                                              PopOutWidth="460" PopOutHeight="600"
                                              PopOutMeasureId="@($"gs-measure-hand-{dn}")"
                                              Disabled="@(!isUiClientConnected)">
-                                    <MudDragHandle T="MountControlPanelItem" Class="gs-mount-panel-drag-handle">
+                                    <MudDragHandle T="MountControlPanelItem" Class="d-inline-flex align-center" Style="cursor: grab;">
                                         <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
                                     </MudDragHandle>
                                 </PanelHeader>
@@ -111,7 +111,7 @@ else
                                              PopOutUrl="@($"/popout/mount-info/{dn}")"
                                              PopOutKey="@($"gs-popout-mount-info-{dn}")"
                                              PopOutWidth="560" PopOutHeight="560">
-                                    <MudDragHandle T="MountControlPanelItem" Class="gs-mount-panel-drag-handle">
+                                    <MudDragHandle T="MountControlPanelItem" Class="d-inline-flex align-center" Style="cursor: grab;">
                                         <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
                                     </MudDragHandle>
                                 </PanelHeader>

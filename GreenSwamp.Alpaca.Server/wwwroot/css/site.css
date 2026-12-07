@@ -505,28 +505,6 @@ h1.gs-home-title[tabindex="-1"]:focus-visible {
     background-color: var(--mud-palette-surface);
 }
 
-.gs-mount-control-panel-drop-zone {
-    display: flex;
-    flex-flow: row wrap;
-    justify-content: center;
-    align-items: stretch;
-    gap: 0.75rem;
-}
-
-.gs-mount-control-panel-drop-item {
-    display: flex;
-}
-
-.gs-mount-panel-drag-handle {
-    display: inline-flex;
-    align-items: center;
-    cursor: grab;
-}
-
-.gs-mount-panel-drag-handle:active {
-    cursor: grabbing;
-}
-
 /* ============================================================
    ApexCharts toolbar + export menu (global override)
    NOTE: Unscoped because Apex toolbar/menu are not under
