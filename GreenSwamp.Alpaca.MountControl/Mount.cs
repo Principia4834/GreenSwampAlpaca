@@ -370,7 +370,7 @@ namespace GreenSwamp.Alpaca.MountControl
             get
             {
                 if (!IsConnected) return false;
-                if (!WaitUpdateMountPosition()) return _atHome; // no fresh position: keep the last known state
+                if (!WaitUpdateMountPosition(500)) return _atHome; // no fresh position: keep the last known state
                 CheckHomeState();
                 return _atHome;
             }

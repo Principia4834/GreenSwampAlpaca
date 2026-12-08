@@ -50,7 +50,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private readonly string[] _axisStringVersion = new string[2];   // Readable string version format
         private readonly int[] _axisModel = new int[2];                 // Mount Model Number
         private readonly long[] _highSpeedRatio = new long[2];          // HiSpeed multiplier  EQ6Pro, AZEeQ5, EQ8 = 16   AZeQ6 = 32
-        private const int ThreadLockTimeout = 50;                      // milliseconds
+        private const int ThreadLockTimeout = 75; // milliseconds
         private readonly object _syncObject = new();
         private int _conErrCnt;                                         // Number of continuous errors
         private const int ConErrMax = 50;                               // Max number of allowed continuous failed commands
