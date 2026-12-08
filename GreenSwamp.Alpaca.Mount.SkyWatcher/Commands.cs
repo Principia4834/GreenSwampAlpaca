@@ -89,7 +89,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private int _positionRejects;
 
         /// <summary>Outcome of one command transaction. Reply is only set when Status is Ok.</summary>
-        internal readonly record struct TransactionResult(TransactionStatus Status, string Reply);
+        /// <summary>SentAt is taken as the request finishes writing and RepliedAt as the reply is read, for the successful attempt only (Stopwatch ticks).</summary>
+        internal readonly record struct TransactionResult(TransactionStatus Status, string Reply, long SentAt = 0, long RepliedAt = 0);
         private readonly int[] _stepsPerRev = [0, 0];                 // From mount :a or :X0002
         private readonly int[] _resolutionFactor = [1, 1];            // Step division factor from :a and :X0002
         private ISerialPort _serial;
@@ -1154,31 +1155,35 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             raw2 = 0;
             timerUs = -1;
             var status = TransactionStatus.TimerReject;
+            var r1 = 0;
+            var r2 = 0;
+            var t = -1L;
+
+            // runs inside the serial lock; the shape (= plus 32 hex) was checked by the transaction, so the hex fields are valid hex
+            TransactionStatus Accept(TransactionResult result)
+            {
+                if (!int.TryParse(result.Reply.AsSpan(1, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out r1) ||
+                    !int.TryParse(result.Reply.AsSpan(9, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out r2) ||
+                    !long.TryParse(result.Reply.AsSpan(17, 16), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out t) ||
+                    t < 0)
+                {
+                    return TransactionStatus.BadReply;
+                }
+                return AcceptTimer(t, result.SentAt, result.RepliedAt) ? TransactionStatus.Ok : TransactionStatus.TimerReject;
+            }
+
             for (var read = 0; read < (maxAttempts > 1 ? 2 : 1) && status == TransactionStatus.TimerReject; read++)
             {
-                var sentAt = Stopwatch.GetTimestamp();
-                var result = TryCmdToMount(Axis.Axis1, 'X', "0F00000000", true, maxAttempts);
-                var repliedAt = Stopwatch.GetTimestamp();
-                status = result.Status;
-                if (status != TransactionStatus.Ok) { break; }
-
-                // shape (= plus 32 hex) was checked by the transaction, so the hex fields below are valid hex
-                if (!int.TryParse(result.Reply.AsSpan(1, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw1) ||
-                    !int.TryParse(result.Reply.AsSpan(9, 8), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out raw2) ||
-                    !long.TryParse(result.Reply.AsSpan(17, 16), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out timerUs) ||
-                    timerUs < 0)
+                status = TryCmdToMount(Axis.Axis1, 'X', "0F00000000", true, maxAttempts, Accept).Status;
+                if (status == TransactionStatus.Ok)
                 {
-                    status = TransactionStatus.BadReply;
-                    break;
-                }
-
-                if (AcceptTimer(timerUs, sentAt, repliedAt))
-                {
+                    raw1 = r1;
+                    raw2 = r2;
+                    timerUs = t;
                     MountConnected = true;
                     _positionRejects = 0;
                     return TransactionStatus.Ok;
                 }
-                status = TransactionStatus.TimerReject;
             }
 
             NotePositionOutcome(status);
@@ -1880,7 +1885,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <summary>
         /// One command transaction under the serial lock. Returns a typed result; serial exceptions still throw as before.
         /// </summary>
-        internal TransactionResult TryCmdToMount(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings = false, int maxAttempts = MaxCommandAttempts)
+        internal TransactionResult TryCmdToMount(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings = false, int maxAttempts = MaxCommandAttempts,
+            Func<TransactionResult, TransactionStatus>? accept = null)
         {
             MonitorEntry monitorItem;
             for (var i = 0; i <= 5; i++)
@@ -1894,7 +1900,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                         // Code that accesses resources that are protected by the lock.
                         try
                         {
-                            return Transact(axis, command, cmdDataStr, ignoreWarnings, maxAttempts);
+                            return Transact(axis, command, cmdDataStr, ignoreWarnings, maxAttempts, accept);
                         }
                         catch (TimeoutException ex)
                         {
@@ -2123,7 +2129,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <summary>
         /// Send one command and match one reply. Inquiries and stops are resent on failure; other commands are sent once.
         /// </summary>
-        private TransactionResult Transact(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings, int maxAttempts)
+        private TransactionResult Transact(Axis axis, char command, string? cmdDataStr, bool ignoreWarnings, int maxAttempts,
+            Func<TransactionResult, TransactionStatus>? accept = null)
         {
             var inquiry = IsInquiry(command, cmdDataStr);
             var attemptsAllowed = inquiry || IsStop(command, cmdDataStr) ? Math.Max(1, maxAttempts) : 1;
@@ -2136,7 +2143,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 Resync();
                 var started = Stopwatch.GetTimestamp();
                 var cmdData = SendRequest(axis, command, cmdDataStr);
+                var sentAt = Stopwatch.GetTimestamp();
                 var reply = ReceiveResponse(axis, command, cmdData, out var rejected);
+                var repliedAt = Stopwatch.GetTimestamp();
 
                 if (rejected)
                 {
@@ -2172,7 +2181,10 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 if (!string.IsNullOrEmpty(reply))
                 {
                     _conErrCnt = 0;
-                    return new TransactionResult(TransactionStatus.Ok, reply);
+                    var good = new TransactionResult(TransactionStatus.Ok, reply, sentAt, repliedAt);
+                    // the caller's check runs here, under the serial lock, so samples are accepted in the order they were read
+                    var verdict = accept?.Invoke(good) ?? TransactionStatus.Ok;
+                    return verdict == TransactionStatus.Ok ? good : new TransactionResult(verdict, null, sentAt, repliedAt);
                 }
 
                 // a host stall is not a link fault, so it does not use an attempt
