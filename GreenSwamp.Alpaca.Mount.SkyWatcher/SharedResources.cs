@@ -145,6 +145,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         ErrMaxPitch = 103,              // Target position elevation angle is too high
         ErrMinPitch = 104,			    // Target position elevation angle is too low
         ErrUserInterrupt = 105,	        // User forced termination
+        ErrCommandRejected = 106,       // The mount answered with an error reply (!n)
+        ErrBadReply = 107,              // The mount answered but the reply was malformed, the wrong shape or failed the timer check
         ErrAlignFailed = 200,		    // Calibration telescope failed
         ErrUnimplemented = 300,           // Unimplemented method
         ErrWrongAlignmentData = 400,	// The alignment data is incorrect.

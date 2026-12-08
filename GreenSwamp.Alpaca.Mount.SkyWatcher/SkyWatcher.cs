@@ -1166,7 +1166,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 var status = _commands.TryGetSteps(out var steps1, out var steps2, out var timerUs);
                 if (status != Commands.TransactionStatus.Ok || timerUs < 0)
                 {
-                    throw new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout");
+                    throw Commands.StatusException(status == Commands.TransactionStatus.Ok ? Commands.TransactionStatus.BadReply : status, axis, ":X10F", pollRead: true);
                 }
                 return new Tuple<double?, DateTime>(axis == Axis.Axis1 ? steps1 : steps2, new DateTime(timerUs * 10));
             }

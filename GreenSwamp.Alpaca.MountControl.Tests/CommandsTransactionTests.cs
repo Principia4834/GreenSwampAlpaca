@@ -51,8 +51,10 @@ public class CommandsTransactionTests
         var (commands, port) = Create((_, _) => [new ScriptedReply("!2\r", 2)]);
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
-        Assert.Throws<MountControlException>(() => commands.SetMotionMode(Axis.Axis1, 1, 0, false));
+        var ex = Assert.Throws<MountControlException>(() => commands.SetMotionMode(Axis.Axis1, 1, 0, false));
         sw.Stop();
+
+        Assert.Equal(SkyErrorCode.ErrCommandRejected, ex.ErrorCode);
 
         Assert.DoesNotContain(port.Writes, w => w.StartsWith(":K"));
         Assert.True(sw.ElapsedMilliseconds < 400, $"took {sw.ElapsedMilliseconds} ms");

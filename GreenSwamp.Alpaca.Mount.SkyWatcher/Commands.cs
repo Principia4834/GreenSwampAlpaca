@@ -1072,6 +1072,26 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             return new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout");
         }
 
+        /// <summary>
+        /// The exception for a failed transaction. Silence is ErrNoResponseAxisN; a mount that answered with !n is
+        /// ErrCommandRejected; any other bad reply is ErrBadReply. A position poll passes pollRead so a rejection stays a
+        /// bad reply, which the tick treats as transient while the position source steps down.
+        /// </summary>
+        internal static MountControlException StatusException(TransactionStatus status, Axis axis, string? detail = null, Exception? inner = null, bool pollRead = false)
+        {
+            var suffix = string.IsNullOrEmpty(detail) ? "" : " " + detail;
+            switch (status)
+            {
+                case TransactionStatus.Timeout:
+                case TransactionStatus.LockTimeout:
+                    return new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout" + suffix, inner);
+                case TransactionStatus.Rejected when !pollRead:
+                    return new MountControlException(ErrorCode.ErrCommandRejected, "Rejected" + suffix, inner);
+                default:
+                    return new MountControlException(ErrorCode.ErrBadReply, status + suffix, inner);
+            }
+        }
+
         /// <summary>The source the position reads use now. Mounts without the advanced set always read :j.</summary>
         internal PositionSource EffectivePositionSource =>
             SupportAdvancedCommandSet && AllowAdvancedCommandSet ? PositionReadSource : PositionSource.Basic;
@@ -1219,10 +1239,11 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <summary>Raw position of one axis from an atomic read; throws ErrNoResponseAxisN on failure.</summary>
         private int AtomicAxisRaw(Axis axis)
         {
-            if (ReadAtomicRaw(MaxCommandAttempts, out var raw1, out var raw2) != TransactionStatus.Ok)
+            var status = ReadAtomicRaw(MaxCommandAttempts, out var raw1, out var raw2);
+            if (status != TransactionStatus.Ok)
             {
-                MountConnected = false;
-                throw NoResponse(axis);
+                if (status is TransactionStatus.Timeout or TransactionStatus.LockTimeout) { MountConnected = false; }
+                throw StatusException(status, axis, ":X10F");
             }
             return axis == Axis.Axis1 ? raw1 : raw2;
         }
@@ -1848,10 +1869,11 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     if (ignoreWarnings) { return null; }
 
                     // no stop is sent here: the transaction layer reports the failure and the Device and Mount layers decide
-                    MountConnected = false;
-                    var timeout = new TimeoutException($"Null Response for :{command}{(int)axis + 1} {cmdDataStr}".Trim());
-                    Debug.WriteLine("OOPS: " + timeout.Message);
-                    throw new MountControlException(axis == Axis.Axis1 ? ErrorCode.ErrNoResponseAxis1 : ErrorCode.ErrNoResponseAxis2, "Timeout", timeout);
+                    // a mount that answered (rejected, bad reply) is still connected
+                    if (result.Status == TransactionStatus.Timeout) { MountConnected = false; }
+                    var failure = new TimeoutException($"{(result.Status == TransactionStatus.Timeout ? "Null Response" : result.Status.ToString())} for :{command}{(int)axis + 1} {cmdDataStr}".Trim());
+                    Debug.WriteLine("OOPS: " + failure.Message);
+                    throw StatusException(result.Status, axis, $":{command}{(int)axis + 1} {cmdDataStr}".Trim(), failure);
             }
         }
 
