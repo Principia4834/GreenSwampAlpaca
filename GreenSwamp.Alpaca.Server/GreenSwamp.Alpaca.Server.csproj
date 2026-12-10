@@ -53,12 +53,12 @@
     <PackageReference Include="Blazor-ApexCharts" Version="8.0.0" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="H.NotifyIcon" Version="2.4.1" />
-    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="10.0.16" />
     <!-- Windows Service host lifetime support — no-op on Linux/RPi at runtime -->
-    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.14" Condition="'$(TargetFramework)' == 'net10.0'" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.16" Condition="'$(TargetFramework)' == 'net10.0'" />
     <!-- Linux systemd service lifetime support — no-op on Windows/RPi at runtime -->
-    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.14" />
-    <PackageReference Include="MudBlazor" Version="9.14.0" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" Version="10.0.16" />
+    <PackageReference Include="MudBlazor" Version="9.15.0" />
     <PackageReference Include="MudBlazor.Translations" Version="3.7.0" />
   </ItemGroup>
 
