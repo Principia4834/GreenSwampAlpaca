@@ -64,7 +64,10 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private int _lineEvents;                                        // incremented on every resync drain, failed attempt or stall retry; a pair spanning a change is discarded
         private const int PairSpanLimitMs = 250;                        // fixed: a pair whose two reads span longer than this is read again; allows for USB hub load, no adaptive tuning
         private const int ReplySpinTime = 20;                           // ms a reply wait spins (yielding) before it falls back to Thread.Sleep(1), which can sleep a whole 15.6 ms timer tick
-        private const int SuspectLineTime = 2000;                       // ms after a resync, retry or stall during which every reply gets the extra-data window
+        private const int BaseTime = 50;                                // ms added to the line time of a request and its reply to give the reply wait
+        private const int WaitFloor = 100;                              // ms minimum reply wait
+        private const int ReplyGapTime = 50;                            // ms of silence after some reply bytes arrived before the attempt is abandoned
+        private const int SuspectLineTime = 2000; // ms after a resync, retry or stall during which every reply gets the extra-data window
         private long _suspectUntilTicks;                                // Environment.TickCount64 until which the line is treated as suspect
         private bool _pairReadActive;                                   // inside TryReadPair: replies always get the extra-data window, because nothing else tells axis 1 from axis 2 on the basic set
         private readonly HashSet<string> _unshapedCommandsLogged = [];  // commands without a reply shape, logged once
@@ -125,6 +128,9 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// <summary>Alpaca device number stamped on every MonitorEntry created by this Commands instance.</summary>
         internal int DeviceNumber { get; set; }
 
+        /// <summary>Line speed in bits per second, 0 if unknown. Set by Initialize.</summary>
+        internal int LineBitRate { get; set; }
+
         #endregion
 
         #region Methods
@@ -144,6 +150,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         internal void Initialize(ISerialPort serial)
         {
             _serial = serial;
+            LineBitRate = serial is System.IO.Ports.SerialPort sp ? sp.BaudRate : 0;
             if (_serial?.IsOpen == true)
             {
                 //Serial.DataReceived += DataReceived;
@@ -2144,7 +2151,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 var started = Stopwatch.GetTimestamp();
                 var cmdData = SendRequest(axis, command, cmdDataStr);
                 var sentAt = Stopwatch.GetTimestamp();
-                var reply = ReceiveResponse(axis, command, cmdData, out var rejected);
+                var reply = ReceiveResponse(axis, command, cmdData, ReplyWait(command, cmdDataStr, cmdData, inquiry), out var rejected);
                 var repliedAt = Stopwatch.GetTimestamp();
 
                 if (rejected)
@@ -2211,6 +2218,23 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 throw new MountControlException(ErrorCode.ErrTooManyRetries, msg);
             }
             return new TransactionResult(lastFailureWasShape ? TransactionStatus.BadShape : TransactionStatus.Timeout, null);
+        }
+
+        /// <summary>
+        /// Reply wait in ms: line time of request and reply plus BaseTime, clamped to WaitFloor..ReadTimeout. 
+        /// Only inquiries and stops (which are resent) get the short wait; anything else, or an unknown line speed or 
+        /// reply shape, keeps ReadTimeout. This does not cover the partial-reply gap timeout (ReplyGapTime), which 
+        /// applies to every command, including set commands.
+        /// </summary>
+        private int ReplyWait(char command, string? cmdDataStr, string cmdData, bool inquiry)
+        {
+            var readTimeout = _serial.ReadTimeout;
+            if (LineBitRate <= 0 || !(inquiry || IsStop(command, cmdDataStr)) ||
+                !TryGetReplyShape(command, cmdDataStr, out var digits, out _)) return readTimeout;
+
+            var wireChars = cmdData.Length + 1 + digits + 2;
+            var wait = BaseTime + 2.0 * wireChars * 10 * 1000 / LineBitRate;
+            return (int)Math.Clamp(wait, Math.Min(WaitFloor, readTimeout), readTimeout);
         }
 
         /// <summary>
@@ -2298,19 +2322,20 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             return commandStr.ToString().Trim();
         }
 
-        private string ReceiveResponse()
+        private string ReceiveResponse(int readTimeout)
         {
             // format "::e1\r=020883\r"
             var mBuffer = new StringBuilder(15);
             var startReading = false;
 
             var sw = Stopwatch.StartNew();
-            var readTimeout = _serial.ReadTimeout;
+            var gap = new Stopwatch();
             var finalRead = false;
             _trailingData = false;
             while (true)
             {
                 var data = _serial.ReadExisting();
+                if (data.Length > 0) gap.Restart();
                 for (var n = 0; n < data.Length; n++)
                 {
                     var byt = data[n];
@@ -2326,6 +2351,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 }
 
                 if (finalRead) break;
+                // some bytes arrived and then the line went quiet: abandon the attempt early
+                if (gap.IsRunning && gap.ElapsedMilliseconds >= ReplyGapTime) break;
                 if (sw.ElapsedMilliseconds >= readTimeout)
                 {
                     // one last read so a reply that arrived as the timeout expired is not lost
@@ -2341,10 +2368,10 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// Constructs a string from the response
         /// </summary>
         /// <returns></returns>
-        private string ReceiveResponse(Axis axis, char command, string cmdDataStr, out bool rejected)
+        private string ReceiveResponse(Axis axis, char command, string cmdDataStr, int readTimeout, out bool rejected)
         {
             rejected = false;
-            var receivedData = ReceiveResponse();
+            var receivedData = ReceiveResponse(readTimeout);
 
             var monitorItem = new MonitorEntry
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Data, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{cmdDataStr}|{receivedData}", DeviceNumber = DeviceNumber };
