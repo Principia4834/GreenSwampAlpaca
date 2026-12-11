@@ -142,6 +142,23 @@ public class CommandsMountTimerTests
         Assert.Equal(2, calls);
     }
 
+    [Fact]
+    public void HostWindow_StartsAtTheSuccessfulWrite_NotBeforeAnEarlierSilentAttempt()
+    {
+        var (commands, port, setTimer) = Create();
+        setTimer(1_000_000);
+        Assert.Equal(Commands.TransactionStatus.Ok, Read(commands, out _));
+
+        // the first attempt is lost; the late attempt answers with a timer only 1 ms on, which cannot fit the host time
+        // that passed before that attempt was written
+        var calls = 0;
+        port.Responder = (_, _) => calls++ == 0 ? [] : [new ScriptedReply($"=0000100000001000{1_001_000:X16}\r", 2)];
+
+        var positions = commands.GetAxisPositionsNaN();
+
+        Assert.True(double.IsNaN(positions[0]));
+    }
+
     [Theory]
     [InlineData(100, 1.0, true)]            // 100 steps in 1 s: tracking and small slews
     [InlineData(1_000_000, 1.0, true)]      // about 16 deg of 360 in 1 s is within the 15 deg/s limit plus margin

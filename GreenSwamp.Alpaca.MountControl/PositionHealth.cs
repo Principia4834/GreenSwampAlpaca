@@ -185,7 +185,8 @@ namespace GreenSwamp.Alpaca.MountControl
             {
                 TimeoutException => true,
                 MountControlException mce => mce.ErrorCode is SkyWatcherErrorCode.ErrNoResponseAxis1
-                                                           or SkyWatcherErrorCode.ErrNoResponseAxis2,
+                                                           or SkyWatcherErrorCode.ErrNoResponseAxis2
+                                                           or SkyWatcherErrorCode.ErrBadReply,
                 _ => false
             };
         }

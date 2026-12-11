@@ -66,6 +66,8 @@ namespace GreenSwamp.Alpaca.MountControl
                         case SkyWatcherErrorCode.ErrMountNotFound:
                         case SkyWatcherErrorCode.ErrNoResponseAxis1:
                         case SkyWatcherErrorCode.ErrNoResponseAxis2:
+                        case SkyWatcherErrorCode.ErrCommandRejected:
+                        case SkyWatcherErrorCode.ErrBadReply:
                         case SkyWatcherErrorCode.ErrAxisBusy:
                         case SkyWatcherErrorCode.ErrMaxPitch:
                         case SkyWatcherErrorCode.ErrMinPitch:

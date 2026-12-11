@@ -403,6 +403,26 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
+        private const double GotoRampTimeSec = 1.5;       // combined ramp-up + ramp-down
+        private const double GotoActivePollGapSec = 0.125;   // gap before each status read near the end of a slew
+        private const double GotoQuietCheckSec = 1.0;        // per-axis status read interval while the slew is still expected to run
+
+        /// <summary>
+        /// Estimated duration of one axis slew: ramp time + distance / max slew rate.
+        /// Returns NaN when the rate is not positive or the distance is not a number.
+        /// </summary>
+        internal static double EstimateAxisSlewSec(double distanceDeg, double maxRateDegSec)
+            => maxRateDegSec > 0 && !double.IsNaN(distanceDeg)
+                ? GotoRampTimeSec + Math.Abs(distanceDeg) / maxRateDegSec
+                : double.NaN;
+
+        /// <summary>
+        /// Time (seconds from slew start) at which status polling switches from the quiet 1 s check
+        /// to the fast poll: estimate less a lead of 2 s + 5%. Zero when there is no estimate.
+        /// </summary>
+        internal static double QuietPollEndSec(double estimateSec)
+            => double.IsNaN(estimateSec) ? 0.0 : Math.Max(0.0, estimateSec - (2.0 + 0.05 * estimateSec));
+
         /// <summary>
         /// SkyWatcher GOTO slew operation
         /// </summary>
@@ -438,15 +458,20 @@ namespace GreenSwamp.Alpaca.MountControl
             // Model: t = rampTime + axis1Distance / maxSlewRate (valid for long slews that reach full speed).
             // Only applied for GEM/Polar RaDec slews; AltAz uses SkyPredictor in the precision loop instead.
             var axis1GoTarget = skyTarget[0];
+            var rawPos = GetRawDegrees();
+            var maxSlewRateDegSec = Settings.MaxSlewRate;
+            double[] axisEstimateSec = [double.NaN, double.NaN];
+            if (rawPos != null)
+            {
+                axisEstimateSec[0] = EstimateAxisSlewSec(skyTarget[0] - rawPos[0], maxSlewRateDegSec);
+                axisEstimateSec[1] = EstimateAxisSlewSec(skyTarget[1] - rawPos[1], maxSlewRateDegSec);
+            }
             if (slewType == SlewType.SlewRaDec && Settings.AlignmentMode != AlignmentMode.AltAz)
             {
-                var rawPos = GetRawDegrees();
                 if (rawPos != null && !double.IsNaN(rawPos[0]))
                 {
-                    const double rampTimeSec = 1.5;   // combined ramp-up + ramp-down
-                    const double maxSlewRateDegSec = 3.5;
                     var axis1DistDeg = Math.Abs(skyTarget[0] - rawPos[0]);
-                    var estimatedSlewSec = rampTimeSec + axis1DistDeg / maxSlewRateDegSec;
+                    var estimatedSlewSec = double.IsNaN(axisEstimateSec[0]) ? GotoRampTimeSec : axisEstimateSec[0];
                     var driftSign = Settings.Latitude >= 0 ? +1.0 : -1.0;
                     var raAdv = driftSign * (Settings.SiderealRate / 3600.0) * estimatedSlewSec;
                     axis1GoTarget = skyTarget[0] + raAdv;
@@ -467,69 +492,60 @@ namespace GreenSwamp.Alpaca.MountControl
             _ = new SkyAxisGoToTarget(SkyQueue!.NewId, SkyQueue, Axis.Axis1, axis1GoTarget);
             _ = new SkyAxisGoToTarget(SkyQueue!.NewId, SkyQueue, Axis.Axis2, skyTarget[1]);
 
-            var axis1Stopped = false;
-            var axis2Stopped = false;
             var firstSlewCompleted = false;
             var abortReason = string.Empty;
 
+            // Each axis is read once per second until shortly before its estimated finish
+            // (quiet period), then at the fast poll rate until it reports full stop.
+            bool[] stopped = [false, false];
+            double[] quietEnd = [QuietPollEndSec(axisEstimateSec[0]), QuietPollEndSec(axisEstimateSec[1])];
+            double[] nextQuietCheck = [GotoQuietCheckSec, GotoQuietCheckSec];
+            var lastReadEnd = 0.0;
+
+            double DueSec(int ax)
+            {
+                if (nextQuietCheck[ax] < quietEnd[ax]) return nextQuietCheck[ax];
+                return Math.Max(quietEnd[ax], lastReadEnd + GotoActivePollGapSec);
+            }
+
             while (stopwatch.Elapsed.TotalSeconds <= timer)
             {
-                // Poll Axis1 if not yet confirmed stopped
-                if (!axis1Stopped)
-                {
-                    token.WaitHandle.WaitOne(125);
-                    token.ThrowIfCancellationRequested();
+                var ax = stopped[0] ? 1 : stopped[1] ? 0 : (DueSec(0) <= DueSec(1) ? 0 : 1);
+                var label = ax == 0 ? "Axis1" : "Axis2";
 
-                    try
+                var waitSec = DueSec(ax) - stopwatch.Elapsed.TotalSeconds;
+                if (waitSec > 0) token.WaitHandle.WaitOne(TimeSpan.FromSeconds(waitSec));
+                token.ThrowIfCancellationRequested();
+
+                try
+                {
+                    var statusCmd = new SkyIsAxisFullStop(SkyQueue.NewId, SkyQueue, ax == 0 ? Axis.Axis1 : Axis.Axis2);
+                    var status = SkyQueue.GetCommandResult(statusCmd);
+                    if (!status.Successful)
                     {
-                        var statusX = new SkyIsAxisFullStop(SkyQueue.NewId, SkyQueue, Axis.Axis1);
-                        var x = SkyQueue.GetCommandResult(statusX);
-                        if (!x.Successful)
-                        {
-                            abortReason = "Axis1 status query unsuccessful";
-                            break;
-                        }
-                        axis1Stopped = Convert.ToBoolean(x.Result);
-                    }
-                    catch (InvalidOperationException ex)
-                    {
-                        abortReason = $"Axis1 InvalidOperationException: {ex.Message}";
+                        abortReason = $"{label} status query unsuccessful";
                         break;
                     }
+                    stopped[ax] = Convert.ToBoolean(status.Result);
                 }
-
-                // Poll Axis2 if not yet confirmed stopped — always, every iteration
-                if (!axis2Stopped)
+                catch (InvalidOperationException ex)
                 {
-                    token.WaitHandle.WaitOne(125);
-                    token.ThrowIfCancellationRequested();
-
-                    try
-                    {
-                        var id = SkyQueue.NewId;
-                        var statusY = new SkyIsAxisFullStop(id, SkyQueue, Axis.Axis2);
-                        var y = SkyQueue.GetCommandResult(statusY);
-                        if (!y.Successful)
-                        {
-                            abortReason = "Axis2 status query unsuccessful";
-                            break;
-                        }
-                        axis2Stopped = Convert.ToBoolean(y.Result);
-                    }
-                    catch (InvalidOperationException ex)
-                    {
-                        abortReason = $"Axis2 InvalidOperationException: {ex.Message}";
-                        break;
-                    }
+                    abortReason = $"{label} InvalidOperationException: {ex.Message}";
+                    break;
                 }
+
+                lastReadEnd = stopwatch.Elapsed.TotalSeconds;
+                nextQuietCheck[ax] = lastReadEnd + GotoQuietCheckSec;
 
                 // Only exit when both axes are confirmed stopped
-                if (!axis1Stopped || !axis2Stopped) continue;
+                if (!stopped[0] || !stopped[1]) continue;
 
                 firstSlewCompleted = true;
                 break;
             }
 
+            var axis1Stopped = stopped[0];
+            var axis2Stopped = stopped[1];
             var elapsedSeconds = stopwatch.Elapsed.TotalSeconds;
             stopwatch.Stop();
 
@@ -541,7 +557,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Type = MonitorType.Information,
                 Method = MethodBase.GetCurrentMethod()?.Name,
                 Thread = Environment.CurrentManagedThreadId,
-                Message = $"Seconds|{elapsedSeconds:F3}|A1Stopped|{axis1Stopped}|A2Stopped|{axis2Stopped}|Completed|{firstSlewCompleted}|Abort|{abortReason}|Target|{target[0]}|{target[1]}"
+                Message = $"Seconds|{elapsedSeconds:F3}|A1Stopped|{axis1Stopped}|A2Stopped|{axis2Stopped}|Completed|{firstSlewCompleted}|Abort|{abortReason}|Target|{target[0]}|{target[1]}|EstA1|{axisEstimateSec[0]:F3}|EstA2|{axisEstimateSec[1]:F3}"
             };
             LogMount(monitorItem);
 

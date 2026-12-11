@@ -137,6 +137,8 @@ public class PositionHealthTests
     [Theory]
     [InlineData(SkyWatcherErrorCode.ErrNoResponseAxis1, true)]
     [InlineData(SkyWatcherErrorCode.ErrNoResponseAxis2, true)]
+    [InlineData(SkyWatcherErrorCode.ErrBadReply, true)]
+    [InlineData(SkyWatcherErrorCode.ErrCommandRejected, false)]
     [InlineData(SkyWatcherErrorCode.ErrTooManyRetries, false)]
     [InlineData(SkyWatcherErrorCode.ErrNotConnected, false)]
     public void Classifier_MountControlException(SkyWatcherErrorCode code, bool transient)

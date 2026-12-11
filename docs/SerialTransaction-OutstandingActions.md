@@ -1,7 +1,7 @@
 # Serial Transaction - Outstanding Actions (handover for a new session)
 
-Date: 2026-12-10 14:02
-Branch: `SerialUpdates` (repo `T:\source\repos\GreenSwampAlpacaServer`)
+Date: 2026-12-11 09:25
+Branch: `master` (repo `T:\source\repos\GreenSwampAlpacaServer`)
 Owner: Andy. Co-worker on the comparison: Rob Morgan (GS.Mounts, https://github.com/rmorgan001/GS.Mounts).
 
 Purpose: this document replaces a long working session. A new session should be able to start from it
