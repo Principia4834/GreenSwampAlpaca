@@ -48,103 +48,106 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         public void SetConnected(long id, bool value)
         {
-            if (value)
+            lock (_connectLock)
             {
-                if (_connectStates.IsEmpty)
+                if (value)
                 {
+                    if (!_connectStates.TryAdd(id, true))
+                        LogMount($"WARNING duplicate connect for ClientId {id} | Mount:{Id} | clients sharing an id will disconnect each other");
+
+                    if (_starting) return; // a start is already in flight; it covers this client
+
+                    if (_stopOps == 0 && IsMountRunning)
+                    {
+                        LogMount($"Add|{id}|AlreadyRunning|Mount:{Id}");
+                        return;
+                    }
+
                     // Reset connection error so a repeated failure always triggers a new toast.
                     _lastConnectionError = null;
-                    Connecting = true;
+                    _starting = true;
+                    _lastOp = _lastOp.ContinueWith(_ => StartWork(), TaskScheduler.Default);
+                    LogMount($"Add|{id}|StartingAsync|Mount:{Id}");
                 }
-
-                if (!IsMountRunning)
+                else
                 {
-                    // Phase 1: Start mount initialization in background to comply with ASCOM <1 second return requirement
-                    _ = Task.Run(() =>
+                    if (!_connectStates.TryRemove(id, out _))
                     {
-                        try
-                        {
-                            MountStart();
+                        LogMount($"WARNING disconnect for unknown ClientId {id} | Mount:{Id}");
+                        return;
+                    }
+                    LogMount($"Remove|{id}|Mount:{Id}");
 
-                            // Hardware succeeded — add to connected set before clearing Connecting so the
-                            // 200 ms TelescopeStateService tick always sees IsConnected = true on the same
-                            // tick that Connecting transitions to false. This ensures the "Mount Connected"
-                            // voice announcement fires on the correct state transition.
-                            _connectStates.TryAdd(id, true);
-                            _hasEverBeenConnected = true;
-                            _lastConnectionError = null;
-                            Connecting = false;
-
-                            var completionItem = new MonitorEntry
-                            {
-                                Datetime = HiResDateTime.UtcNow,
-                                Device = MonitorDevice.Server,
-                                Category = MonitorCategory.Server,
-                                Type = MonitorType.Information,
-                                Method = nameof(SetConnected),
-                                Thread = Environment.CurrentManagedThreadId,
-                                Message = $"Connection complete|Mount:{Id}|LoopCount:{_loopCounter}"
-                            };
-                            LogMount(completionItem);
-                        }
-                        catch (Exception ex)
-                        {
-                            // TryAdd was never called — IsConnected is already false.
-                            _lastConnectionError = ex.Message;
-
-                            // MountErrorHandler calls MountStop() and stores _mountError.
-                            MountErrorHandler(ex);
-
-                            Connecting = false;
-
-                            var errorItem = new MonitorEntry
-                            {
-                                Datetime = HiResDateTime.UtcNow,
-                                Device = MonitorDevice.Server,
-                                Category = MonitorCategory.Server,
-                                Type = MonitorType.Error,
-                                Method = nameof(SetConnected),
-                                Thread = Environment.CurrentManagedThreadId,
-                                Message = $"Connection failed|Mount:{Id}|Error:{ex.Message}"
-                            };
-                            LogMount(errorItem);
-                        }
-                    });
-
-                    // Return immediately - connection proceeds in background
-                    var startItem = new MonitorEntry
-                    {
-                        Datetime = HiResDateTime.UtcNow,
-                        Device = MonitorDevice.Server,
-                        Category = MonitorCategory.Server,
-                        Type = MonitorType.Information,
-                        Method = MethodBase.GetCurrentMethod()?.Name,
-                        Thread = Environment.CurrentManagedThreadId,
-                        Message = $"Add|{id}|StartingAsync|Connecting:{Connecting}"
-                    };
-                    LogMount(startItem);
-                    return; // Early return - Connecting remains true until background task completes
+                    // If a start is in flight, StartWork stops the mount when it completes.
+                    if (_connectStates.IsEmpty && !_starting)
+                        QueueStop();
                 }
-
-                // Mount already running — add this client immediately; no hardware init needed.
-                _connectStates.TryAdd(id, true);
-                var monitorItem = new MonitorEntry
-                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Server, Category = MonitorCategory.Server, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"Add|{id}|AlreadyRunning" };
-                LogMount(monitorItem);
             }
-            else
+        }
+
+        // Caller must hold _connectLock. Connecting stays true until the stop has run.
+        private void QueueStop()
+        {
+            _stopOps++;
+            _lastOp = _lastOp.ContinueWith(_ => StopWork(), TaskScheduler.Default);
+        }
+
+        private void StartWork()
+        {
+            try
             {
-                if (_connectStates.Count == 1) { Connecting = true; }
-                var successfullyRemoved = _connectStates.TryRemove(id, out _);
-                if (_connectStates.IsEmpty)
+                lock (_connectLock)
                 {
-                    MountStop();
+                    if (_connectStates.IsEmpty) // every client left before the start began
+                    {
+                        QueueStop();
+                        _starting = false;
+                        return;
+                    }
                 }
-                var monitorItem = new MonitorEntry
-                { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Server, Category = MonitorCategory.Server, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"Remove|{id}|{successfullyRemoved}" };
-                LogMount(monitorItem);
+
+                if (!IsMountRunning) MountStart();
+
+                lock (_connectLock)
+                {
+                    _hasEverBeenConnected = true;
+                    _lastConnectionError = null;
+                    // Clients left during the start: hand over to a stop before clearing _starting
+                    // so Connecting never dips to false between the two.
+                    if (_connectStates.IsEmpty) QueueStop();
+                    _starting = false;
+                }
+                LogMount($"Connection complete|Mount:{Id}|LoopCount:{_loopCounter}");
             }
-            Connecting = false;
+            catch (Exception ex)
+            {
+                _lastConnectionError = ex.Message;
+                try { MountErrorHandler(ex); } catch { /* handler stops the mount; nothing more to do */ }
+                lock (_connectLock)
+                {
+                    _connectStates.Clear();
+                    _starting = false;
+                }
+                LogMount($"Connection failed|Mount:{Id}|Error:{ex.Message}");
+            }
+        }
+
+        private void StopWork()
+        {
+            try
+            {
+                bool stop;
+                lock (_connectLock) { stop = _connectStates.IsEmpty && !_starting; }
+                if (stop) MountStop();
+            }
+            catch (Exception ex)
+            {
+                LogMount($"Disconnect stop failed|Mount:{Id}|Error:{ex.Message}");
+            }
+            finally
+            {
+                lock (_connectLock) { _stopOps--; }
+            }
         }
 
         /// <summary>
@@ -720,7 +723,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"Forced disconnect of {count} client(s) for breaking settings change | Mount:{Id}"
             });
-            _connectStates.Clear();
+            lock (_connectLock) { _connectStates.Clear(); }
             MountStop();
         }
 

@@ -181,13 +181,17 @@ namespace GreenSwamp.Alpaca.MountControl
         private ConnectType _connectType = ConnectType.None;
         private Exception? _serialError;
         private readonly ConcurrentDictionary<long, bool> _connectStates = new();
-        public bool Connecting { get; private set; }
+        private readonly object _connectLock = new();
+        private volatile bool _starting;
+        private int _stopOps; // modified under _connectLock
+        private Task _lastOp = Task.CompletedTask; // serialises start/stop work
+        public bool Connecting => _starting || Volatile.Read(ref _stopOps) > 0;
         // Set on first ever connection; cleared only by server restart (in-memory)
         private volatile bool _hasEverBeenConnected;
 
         // Well-known internal client IDs
         // 0 is the ASCOM Alpaca default ClientId for the internal Blazor UI (AlpacaRequestContext.ClientId defaults to 0)
-        public const long UiInternalClientId = 0L;
+        public const long UiInternalClientId = -2L;
         // -1 is used only as a temporary synthetic entry during EmergencyStopAll reconnect; never a real ASCOM client
         private const long InternalEmergencyClientId = -1L;
 
@@ -599,7 +603,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>
         /// Gets whether the mount is currently connected
         /// </summary>
-        public bool IsConnected => !_connectStates.IsEmpty;
+        public bool IsConnected => !_starting && (Volatile.Read(ref _stopOps) > 0 || !_connectStates.IsEmpty);
 
         /// <summary>
         /// Gets whether the mount is currently running
@@ -661,8 +665,11 @@ namespace GreenSwamp.Alpaca.MountControl
 
             // Step 1: Immediately cut off all external clients so no further commands
             // can enter the hardware queues while the stop sequence runs
-            foreach (var key in _connectStates.Keys.Where(k => k != UiInternalClientId).ToList())
-                _connectStates.TryRemove(key, out _);
+            lock (_connectLock)
+            {
+                foreach (var key in _connectStates.Keys.Where(k => k != UiInternalClientId).ToList())
+                    _connectStates.TryRemove(key, out _);
+            }
 
             // Step 2: Ensure mount hardware is running so the stop command can reach the controller.
             // Only add the synthetic emergency entry when _connectStates is completely empty;
@@ -697,7 +704,7 @@ namespace GreenSwamp.Alpaca.MountControl
             // clear all remaining connections and fully stop the mount hardware.
             if (!onlyUiClientConnected)
             {
-                _connectStates.Clear();
+                lock (_connectLock) { _connectStates.Clear(); }
                 MountStop();
             }
         }

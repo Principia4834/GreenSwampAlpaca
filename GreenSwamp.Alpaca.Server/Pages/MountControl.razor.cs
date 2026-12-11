@@ -202,9 +202,9 @@ namespace GreenSwamp.Alpaca.Server.Pages
         {
             try
             {
-                var telescope = DeviceManager.GetTelescope((uint)dn);
+                var mount = MountRegistry.GetInstance(dn) ?? throw new InvalidOperationException("Mount not found");
                 var connect = !IsUiClientConnected(dn);
-                await Task.Run(() => telescope.Connected = connect);
+                await Task.Run(() => mount.SetConnected(UiClientId, connect));
             }
             catch (Exception ex)
             {
