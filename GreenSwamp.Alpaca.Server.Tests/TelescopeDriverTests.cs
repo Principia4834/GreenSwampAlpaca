@@ -35,7 +35,11 @@ public class TelescopeDriverTests
         var telescope = CreateTelescope();
 
         if (useTarget)
+        {
+            telescope.TargetRightAscension = 1;
+            telescope.TargetDeclination = 0;
             Assert.Throws<ASCOM.InvalidOperationException>(() => telescope.SlewToTargetAsync());
+        }
         else
             Assert.Throws<ASCOM.InvalidOperationException>(() => telescope.SlewToCoordinatesAsync(0, 0));
 
