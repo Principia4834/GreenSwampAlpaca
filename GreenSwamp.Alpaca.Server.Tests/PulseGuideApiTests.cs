@@ -1,4 +1,5 @@
-﻿using System.Net;
+﻿using System.Globalization;
+using System.Net;
 using System.Reflection;
 using System.Text.Json;
 using ASCOM.Alpaca;
@@ -37,7 +38,7 @@ public class PulseGuideApiTests
             using var client = new HttpClient { BaseAddress = new Uri(app.Urls.Single()) };
             foreach (var direction in new[] { -1, 4, 9, 99 })
             {
-                using var response = await SendPulse(client, direction.ToString());
+                using var response = await SendPulse(client, direction.ToString(CultureInfo.InvariantCulture));
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 Assert.Equal(0x401, json.RootElement.GetProperty("ErrorNumber").GetInt32());
@@ -47,7 +48,7 @@ public class PulseGuideApiTests
 
             foreach (var direction in new[] { 0, 1, 2, 3 })
             {
-                using var response = await SendPulse(client, direction.ToString());
+                using var response = await SendPulse(client, direction.ToString(CultureInfo.InvariantCulture));
                 Assert.Equal(HttpStatusCode.OK, response.StatusCode);
                 using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
                 Assert.Equal(0, json.RootElement.GetProperty("ErrorNumber").GetInt32());
