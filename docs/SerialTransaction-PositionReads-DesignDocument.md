@@ -76,7 +76,7 @@ Note on the Transaction and Adapter layers: they live in the same class (`Comman
 |---|---|---|---|
 | Late, missing or extra bytes; reply for an earlier command; host stall | Transaction | Final read, read-based drain, one outstanding command, stall retry | Nothing unless retries are exhausted |
 | Wrong reply length or shape | Transaction | Shape table; drain and resend (inquiries) | Nothing unless retries are exhausted |
-| Mount `!` reply, lock timeout, retries exhausted | Transaction | Typed status; no `K`, no sleep | The typed status from `TryCmdToMount`. The throwing wrapper `CmdToMount` turns `Timeout`, `Rejected` and `BadShape` into `MountControlException(ErrNoResponseAxisN)` (and sets `MountConnected=false`), returns null on `LockTimeout`, and an `IOException` becomes `ErrNotConnected`. More than `ConErrMax` (50) failed commands raises `ErrTooManyRetries` |
+| Mount `!` reply, lock timeout, retries exhausted | Transaction | Typed status; no `K`, no sleep | The typed status from `TryCmdToMount`. The throwing wrapper `CmdToMount` turns `Timeout`, `Rejected` and `BadShape` into `MountControlException(ErrNoResponseAxisN)` (and sets `MountConnected=false`), returns null on `LockTimeout`, and an `IOException` becomes `ErrNotConnected`. More than `ConErrMax` (10) failed commands raises `ErrTooManyRetries` |
 | Timer reply inconsistent (not newer, wrong interval) | Transaction | T1/T2/T5; one immediate re-read when more attempts are allowed | `TimerReject` (not a position-source step-down) |
 | A queued command throws | Queue | `CommandBase.Execute` catches it; the caller waits on the result (40 s limit) | `Successful=false` plus `Exception`; `Queue Read Timeout` after 40 s. Fire-and-forget commands (`SkyUpdateSteps`) report nothing, so the Mount layer infers the failure from the missing position |
 | Command may or may not have taken effect | Device | One status read, accept if visible, else resend once | Confirmed success or the failure |
@@ -259,7 +259,7 @@ The estimates below are derived from the code constants and from the wire-time t
 | Extra-data check after a valid reply | One non-blocking `ReadExisting` on a clean line. Inside a basic-set pair, or within 2 s of a fault, up to 3 ms (a busy yield loop) | Extra data fails the attempt and forces the drain above |
 | Reply wait | Spins for up to 20 ms, so a reply is seen within about its wire time | After 20 ms falls back to `Thread.Sleep(1)`, which can quantise to a 15.6 ms tick |
 | Final read after timeout | None | One `ReadExisting` (negligible) |
-| Resend | None | Inquiries and stops only, up to 11 attempts each bounded by `ReadTimeout` (as before for inquiries; non-inquiries now send once, which is shorter) |
+| Resend | None | Inquiries and stops only, up to 5 attempts each (`MaxCommandAttempts`, was 11; P2, 2026-12-11), each bounded by the reply wait (`ReplyWait`, at most `ReadTimeout`; P1) |
 
 At 115200 baud the 3 ms extra-data window would be comparable to the whole wire time of a read, so it is no longer paid on a clean line, except inside a basic-set pair where it is the only guard against an axis mix-up. The spin-then-sleep reply wait removes the timer-tick floor. At 9600 baud the extra-data window is not large against 49 ms (one character is about 1 ms, so 3 ms is about three characters), but a reply longer than the 20 ms spin falls back to `Thread.Sleep(1)` and can be noticed up to 15.6 ms late (see the recommended link speed above).
 
@@ -304,8 +304,8 @@ At 115200 baud the 3 ms extra-data window would be comparable to the whole wire 
 
 | Path | Latency effect |
 |---|---|
-| `AxisStop` / `AxisStopInstant` (Device) | A healthy stop is unchanged (one transaction). On a lost reply: one status read (an inquiry, resent up to 11 times at `ReadTimeout`) and, if the axis has not stopped, one resend of the stop. Before the branch the transaction layer sent `K` to both axes and resent the stop up to 11 times. Worst case is about as long, but now the second axis is no longer stopped as a side effect of the first axis's failure. |
-| Stop commands in the Transaction layer | `K`, `L`, `X0504` are still resent up to 11 times; each failed attempt waits up to `ReadTimeout` (1000 ms in appsettings, 5000 ms if the setting is 0 or below). A dead link can therefore hold the serial lock for many seconds, as before. |
+| `AxisStop` / `AxisStopInstant` (Device) | A healthy stop is unchanged (one transaction). On a lost reply: one status read (an inquiry, resent up to 5 times, each bounded by the reply wait) and, if the axis has not stopped, one resend of the stop. Before the branch the transaction layer sent `K` to both axes and resent the stop up to 11 times. Worst case is about as long, but now the second axis is no longer stopped as a side effect of the first axis's failure. |
+| Stop commands in the Transaction layer | `K`, `L`, `X0504` are still resent, now up to 5 times (was 11). Each failed attempt waits the `ReplyWait` value (about 100 ms at 115,200 baud, about 150 ms for `:X10F` at 9600; `ReadTimeout` if the baud rate is unknown) plus up to 100 ms drain and a 10 ms pause. By arithmetic, not measured on a dead link, a dead link holds the serial lock for about 1.1-1.3 s per inquiry. P1/P2, 2026-12-11. |
 | `AbortSlewAsync` / `AbortSlewCore` | Unchanged control flow: tracking off, cancellation request, then `SkyTasks(StopAxes)`; it returns at once. The cancelled slew task force-stops the axes and does not restore tracking while an abort is in progress; a tail task then restores the remembered tracking state, or logs a warning if the slew has not finished after 10 s (sequence diagram C4). The stop goes through the command queue, so it waits behind whatever command the consumer is running (including a poll or status loop) and behind the serial lock. The 100 ms status polling and 5 s limit in `AxesStopValidate`, and the 10 s wait for slew cancellation, are unchanged. |
 | `MountStopAxes` | Calls `AxesStopValidate` (100 ms sleep, status loop to 5 s). Unchanged. |
 | Freshness-watchdog stop | New: during commanded motion a position older than `max(3 s, 2 x timer period)` triggers `MountStopAxes`. Time to first stop is the staleness limit plus the next timer tick (up to about 4-6 s at the default 2 s period). It is not a fast stop. Shortening it means a shorter timer period or a dedicated check. |
@@ -357,12 +357,16 @@ File: `GreenSwamp.Alpaca.Mount.SkyWatcher\Commands.cs`
 | `ThreadLockTimeout` | 50 ms | 53 (used 1869) | Time one `Monitor.TryEnter` waits for the serial lock. Existing. |
 | Lock tries | 6 (`i <= 5`) | 1864 | Number of lock attempts in `TryCmdToMount` before `LockTimeout`. Existing. |
 | Lock retry sleep | 3 ms | 1913 | Sleep between lock attempts. Together with the above, about 320 ms worst case. Existing. |
-| `ConErrMax` | 50 | 56 (used 2173) | Continuous failed commands allowed before the connection is treated as lost. Existing. |
-| `MaxCommandAttempts` | 11 | 57 | Attempts for an inquiry or stop command. Every other command is sent once. Default value of the `maxAttempts` argument (1836, 1861). Phase 1. |
+| `ConErrMax` | 10 | 56 | Continuous failed commands allowed before the connection is treated as lost. Was 50; changed by P2, 2026-12-11. |
+| `MaxCommandAttempts` | 5 | 57 | Attempts for an inquiry or stop command (one constant for both). Every other command is sent once. Default value of the `maxAttempts` argument. Was 11; changed by P2, 2026-12-11. |
 | `ResyncQuietTime` | 100 ms | 58 (used 2074) | Time the line must be quiet before the drain after an abandoned reply is considered finished. Phase 1. |
 | `ResyncMaxTime` | 500 ms | 59 (used 2068) | Upper cap on one `DrainUntilQuiet`. Phase 1. |
 | `ExtraDataWindow` | 3 ms | 60 (used 2091) | Time watched for extra bytes after a valid reply. Applied only inside a basic-set pair and while the line is suspect. The comment on the constant still mentions 9600 baud. Phase 1, narrowed 2026-12-06. |
 | `ReplySpinTime` | 20 ms | 66 (used 2301) | How long `ReceiveResponse` spins with `Thread.Yield()` before falling back to `Thread.Sleep(1)`. Not baud-dependent; see the recommended link speed in section 9.1. 2026-12-06. |
+| `BaseTime` | 50 ms | 67 | Added to twice the line time of the request and reply (10 bits per character) to give the `ReplyWait` of an inquiry or stop; clamped to `WaitFloor`..`ReadTimeout`. Set commands, an unknown baud rate (`LineBitRate` 0) and commands with no reply shape keep `ReadTimeout`. P1, 2026-12-11. |
+| `WaitFloor` | 100 ms | 68 | Minimum `ReplyWait` (never above `ReadTimeout`). P1, 2026-12-11. |
+| `ReplyGapTime` | 50 ms | 69 | Silence after some reply bytes have arrived before `ReceiveResponse` abandons the attempt. Applies to every command, including set commands, which are sent once. P1, 2026-12-11. |
+| `LineBitRate` | `SerialPort.BaudRate`, else 0 | 132 | `internal` property set by `Initialize`; 0 means use the full `ReadTimeout`. P1, 2026-12-11. |
 | `SuspectLineTime` | 2000 ms | 67 (used 2061) | Time after a resync, retry or stall during which every reply gets the extra-data window (`_suspectUntilTicks`, line 68, set by `MarkLineEvent`). 2026-12-06. |
 | `MaxStallRetries` | 3 | 61 (used 2157) | Free retries per command after a host stall (an attempt that took longer than 1.5 x `ReadTimeout` with no reply). Phase 1. |
 | Stall factor | 1.5 x `ReadTimeout` | 2158 | Elapsed time above which a no-reply attempt is classed as a host stall. Hard-coded literal. Phase 1. |

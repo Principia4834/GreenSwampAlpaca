@@ -151,7 +151,7 @@ sequenceDiagram
 	else Extra bytes after the CR
 		X->>X: inquiry: discard and retry. Set command: keep reply, log accepted
 	else Too many consecutive failures
-		X->>X: _conErrCnt over ConErrMax (50)
+		X->>X: _conErrCnt over ConErrMax (10)
 		X--)A: throws MountControlException(ErrTooManyRetries), count reset
 	else Port IOException
 		X--)A: throws MountControlException(ErrNotConnected, "IO Error")
@@ -348,7 +348,7 @@ sequenceDiagram
 	else Lock timeout
 		X-->>A: LockTimeout: CmdToMount returns null silently
 		Note over A: caller sees null: GetAxisStatus and similar throw NoResponse
-	else Over ConErrMax (50)
+	else Over ConErrMax (10)
 		X--)A: ErrTooManyRetries
 	end
 ```

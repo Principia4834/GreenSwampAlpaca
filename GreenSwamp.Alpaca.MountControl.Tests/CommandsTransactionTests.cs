@@ -94,14 +94,14 @@ public class CommandsTransactionTests
     }
 
     [Fact]
-    public void SilentPort_InquiryIsResent11TimesThenReturnsNaN()
+    public void SilentPort_InquiryIsResent5TimesThenReturnsNaN()
     {
         var (commands, port) = Create((_, _) => []);
 
         var result = commands.Get_j(Axis.Axis1);
 
         Assert.True(double.IsNaN(result));
-        Assert.Equal(11, port.Writes.Count(w => w.StartsWith(":j1")));
+        Assert.Equal(5, port.Writes.Count(w => w.StartsWith(":j1")));
     }
 
     [Fact]

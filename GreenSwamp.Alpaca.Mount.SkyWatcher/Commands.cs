@@ -53,8 +53,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private const int ThreadLockTimeout = 75; // milliseconds
         private readonly object _syncObject = new();
         private int _conErrCnt;                                         // Number of continuous errors
-        private const int ConErrMax = 50;                               // Max number of allowed continuous failed commands
-        private const int MaxCommandAttempts = 11;                      // Attempts for a command that is safe to resend
+        private const int ConErrMax = 10; // Max number of allowed continuous failed commands
+        private const int MaxCommandAttempts = 5;  // Attempts for a command that is safe to resend
         private const int ResyncQuietTime = 100;                        // ms the line must be quiet before a resend after an abandoned reply
         private const int ResyncMaxTime = 500;                          // ms cap on the quiet-line drain
         private const int ExtraDataWindow = 3;                          // ms to watch for extra data after a valid reply (one character time at 9600 baud plus 2)

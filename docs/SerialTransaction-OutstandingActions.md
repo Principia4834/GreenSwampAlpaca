@@ -131,6 +131,8 @@ and never drops below the floor; the host-stall rule is unchanged.
 
 ## 5. Outstanding action B - P2: how long a dead link holds the serial lock
 
+**Status (2026-12-11, not committed):** P1 and P2 are implemented. Andy's decisions: inquiry and stop attempts both 5 (one constant, `MaxCommandAttempts`), `ConErrMax` 10, `BaseTime` 50 ms, `WaitFloor` 100 ms, gap 50 ms (applies to all commands). The test expecting 11 writes was changed to 5. With P1 the dead-link figures in 5.2 become about 1.1-1.3 s per inquiry and about 11-13 s to `ErrTooManyRetries` (arithmetic, not measured). Sections 5.1-5.4 below are the original proposal.
+
 ### 5.1 Current behaviour (arithmetic from the constants, not measured on a dead link)
 
 - `MaxCommandAttempts = 11` (`Commands.cs:57`). Inquiries and stops get all 11 attempts; each failed attempt costs about

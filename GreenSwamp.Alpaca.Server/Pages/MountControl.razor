@@ -90,7 +90,7 @@ else
                         }
                         else if (context.Kind == MountControlPanelKind.HandController)
                         {
-                            <MudPaper @key="context.Kind" Id="@($"gs-measure-hand-{dn}")" Elevation="1" Class="pa-3">
+                            <MudPaper @key="context.Kind" id="@($"gs-measure-hand-{dn}")" Elevation="1" Class="pa-3">
                                 <PanelHeader Title="@Loc["MCtl_HandController"]"
                                              PopOutUrl="@($"/popout/hand/{dn}")"
                                              PopOutKey="@($"gs-popout-hand-{dn}")"

@@ -206,7 +206,7 @@
     private void Back() { _step--; _error = string.Empty; }
     private async Task Next()
     {
-        await _form.Validate();
+        await _form.ValidateAsync();
         if (CanContinue && _form.IsValid) { _step++; _error = string.Empty; }
     }
     private void Cancel() => MudDialog.Cancel();
