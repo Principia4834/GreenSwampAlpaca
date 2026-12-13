@@ -19,6 +19,9 @@ internal sealed class PlacementTracker
 
     // The last place the window had while it was neither maximised nor minimised, which is where it returns to.
     private (PixelPoint Position, Size Size)? _normal;
+    // A move or resize not yet known to be the person's own: the platform reports the move and resize of a
+    // maximise before the window's state, so a change counts only once the window has stayed normal for a while.
+    private (PixelPoint Position, Size Size)? _pending;
     private bool _opened;
     private bool _positioned;
 
@@ -39,6 +42,13 @@ internal sealed class PlacementTracker
         window.Resized += (_, e) => Changed(e.ClientSize);
         window.Opened += (_, _) => AfterOpen();
         window.Closing += (_, _) => Flush();
+        window.PropertyChanged += (_, e) =>
+        {
+            // Whatever was reported with a change away from normal belongs to that change.
+            if (e.Property != Window.WindowStateProperty || window.WindowState == WindowState.Normal) return;
+            _pending = null;
+            _pause.Stop();
+        };
         _pause.Tick += (_, _) => Flush();
     }
 
@@ -118,7 +128,7 @@ internal sealed class PlacementTracker
     {
         if (!_opened || _window.WindowState != WindowState.Normal) return;
         if (size is { } s && PlacementGuard.FillsScreen(s.Width, s.Height, _window.RenderScaling, Areas())) return;
-        _normal = (_window.Position, size ?? _normal?.Size ?? _window.ClientSize);
+        _pending = (_window.Position, size ?? _pending?.Size ?? _normal?.Size ?? _window.ClientSize);
         _pause.Stop();
         _pause.Start();
     }
@@ -127,6 +137,8 @@ internal sealed class PlacementTracker
     {
         _pause.Stop();
         if (!_opened) return;
+        if (_pending is { } settled && _window.WindowState == WindowState.Normal) _normal = settled;
+        _pending = null;
         // Normal: as it is now. Maximised or minimised: as it was last; with no normal place known there is nothing
         // to add to what is saved.
         if (_normal is null && _window.WindowState != WindowState.Normal) return;

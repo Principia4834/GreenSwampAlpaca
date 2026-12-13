@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace GreenSwamp.Alpaca.Desktop;
 
@@ -9,6 +10,7 @@ internal sealed record WindowPlacement(int X, int Y, double Width, double Height
     private const double Smallest = 200;
     private const double Largest = 20000;
 
+    [JsonIgnore]
     public bool IsSensible =>
         Width is >= Smallest and <= Largest
         && Height is >= Smallest and <= Largest

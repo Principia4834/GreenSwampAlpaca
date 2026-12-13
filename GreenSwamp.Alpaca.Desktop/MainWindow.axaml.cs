@@ -15,7 +15,7 @@ public partial class MainWindow : Window
     private readonly string[] _args;
     private readonly bool _secure;
     private readonly ClientSettings _settings = ClientSettings.Load();
-    private readonly Dictionary<string, NativeWebDialog> _children = new();
+    private readonly Dictionary<string, PopOutWindow> _children = new();
     private Uri? _origin;
 
     public MainWindow(string[] args)
@@ -43,7 +43,7 @@ public partial class MainWindow : Window
 
     // Keeps web view data in a per-user folder instead of beside the exe (read-only once installed). Every web view must use the same options.
     // macOS needs nothing: WKWebView already stores its data per user.
-    private static void ConfigureEnvironment(WebViewEnvironmentRequestedEventArgs e)
+    internal static void ConfigureEnvironment(WebViewEnvironmentRequestedEventArgs e)
     {
 #if DEBUG
         e.EnableDevTools = true;   // temporary, for diagnosing the gamepad
@@ -168,7 +168,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private static JsonElement? ParseMessage(string? body)
+    internal static JsonElement? ParseMessage(string? body)
     {
         try
         {
@@ -181,7 +181,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private static int ClampSize(JsonElement message, string name, int fallback) =>
+    internal static int ClampSize(JsonElement message, string name, int fallback) =>
         message.TryGetProperty(name, out var value) && value.TryGetInt32(out var size) ? Math.Clamp(size, 200, 4000) : fallback;
 
     // Child pages must be one of the known server routes.
@@ -196,38 +196,19 @@ public partial class MainWindow : Window
 
     private void OpenChild(string key, Uri uri, int width, int height, string? background = null)
     {
-        // NativeWebDialog.Focus is not available in the referenced package version, so a repeat request is ignored.
-        if (_children.ContainsKey(key)) return;
-
-        var dialog = new NativeWebDialog { Title = "GreenSwamp Alpaca", CanUserResize = true, Source = uri };
-        dialog.EnvironmentRequested += (_, e) => ConfigureEnvironment(e);
-        dialog.Resize(width, height);
-        dialog.NavigationStarted += (_, e) => GuardNavigation(e.Request, () => e.Cancel = true);
-        dialog.NewWindowRequested += (_, e) =>
+        if (_children.TryGetValue(key, out var existing))
         {
-            e.Handled = true;
-            GuardNavigation(e.Request, () => { });
-        };
-        dialog.WebMessageReceived += (_, e) => Dispatcher.UIThread.Post(() => HandleChildMessage(dialog, e.Body));
-        dialog.Closing += (_, _) =>
+            existing.Raise();
+            return;
+        }
+
+        var child = new PopOutWindow(this, key, uri, width, height, background, GuardNavigation, () =>
         {
             _children.Remove(key);
             NotifyClosed(key);
-        };
-        _children[key] = dialog;
-        dialog.Show(this);
-        // TryGetWindow returns null on Linux, where the window keeps the default fill.
-        if (background is not null && Color.TryParse(background, out var color) && dialog.TryGetWindow() is { } window)
-            window.Background = new SolidColorBrush(color);
-    }
-
-    private static void HandleChildMessage(NativeWebDialog dialog, string? body)
-    {
-        var message = ParseMessage(body);
-        if (message is null || !message.Value.TryGetProperty("op", out var op) || op.GetString() != "resize") return;
-        var width = ClampSize(message.Value, "width", 640);
-        var height = ClampSize(message.Value, "height", 480);
-        dialog.Resize(width, height);
+        });
+        _children[key] = child;
+        child.Show(this);
     }
 
     private void NotifyClosed(string key)
