@@ -551,7 +551,20 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
                     for (var index = 0; index < r.Count; index++)
                     {
                         var a = r[index];
-                        msg += $"{a.Name}-{a.Value}|";
+                        string v;
+                        switch (a.Value)
+                        {
+                            case DateTime dt:
+                                v = $"{dt.ToString("o", System.Globalization.CultureInfo.InvariantCulture)}";
+                                break;
+                            case IFormattable f:
+                                v = f.ToString(null, System.Globalization.CultureInfo.InvariantCulture);
+                                break;
+                            default:
+                                v = a.Value?.ToString();
+                                break;
+                        }
+                        msg += $"{a.Name}-{v}|";
                     }
 
                     var monitorItem = new MonitorEntry
