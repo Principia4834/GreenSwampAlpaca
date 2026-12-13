@@ -23,6 +23,7 @@ public partial class MainWindow : Window
         _args = args;
         _secure = args.Contains("--secure", StringComparer.OrdinalIgnoreCase);
         InitializeComponent();
+        _ = new PlacementTracker(this, PlacementStore.MainKey, PlacementStore.Default, PlacementGuard.MainMinWidth, PlacementGuard.MainMinHeight);
         Opened += async (_, _) => await StartAsync();
         Closing += (_, _) => CloseChildren();
         Web.EnvironmentRequested += (_, e) => ConfigureEnvironment(e);

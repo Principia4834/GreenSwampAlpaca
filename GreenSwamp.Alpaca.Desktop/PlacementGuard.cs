@@ -50,6 +50,13 @@ internal static class PlacementGuard
         return false;
     }
 
+    // The position that centres a window of the given size on a screen.    // A resize can be reported with the maximised size just before the window's state is. A size within a title bar
+    // and border of a whole screen is taken to be that, and is not kept as the size the window returns to.
+    public static bool FillsScreen(double width, double height, double scale, IEnumerable<ScreenArea> screens)
+        => screens.Any(s => width * scale >= s.Width - FillTolerance && height * scale >= s.Height - FillTolerance);
+
+    private const int FillTolerance = 64;
+
     // The position that centres a window of the given size on a screen.
     public static (int X, int Y) Centre(ScreenArea screen, double width, double height, double scale) => (
         screen.X + Math.Max(0, (screen.Width - (int)(width * scale)) / 2),

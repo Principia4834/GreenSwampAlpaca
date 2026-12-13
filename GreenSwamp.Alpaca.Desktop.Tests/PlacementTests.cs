@@ -49,6 +49,14 @@ public sealed class PlacementGuardTests
         => Assert.False(PlacementGuard.IsReachable(0, 0, 1000, 1, []));
 
     [Fact]
+    public void FillsScreen_MaximisedClientSize_IsDetected()
+        => Assert.True(PlacementGuard.FillsScreen(1920, 1040 - 31, 1, [Left]));
+
+    [Fact]
+    public void FillsScreen_OrdinaryWindow_IsNot()
+        => Assert.False(PlacementGuard.FillsScreen(1200, 700, 1, [Left]));
+
+    [Fact]
     public void Centre_PutsWindowInMiddleOfScreen()
         => Assert.Equal((1920 + 460, 270), PlacementGuard.Centre(Right, 1000, 500, 1));
 
