@@ -23,7 +23,7 @@ public partial class MainWindow : Window
         _args = args;
         _secure = args.Contains("--secure", StringComparer.OrdinalIgnoreCase);
         InitializeComponent();
-        _ = new PlacementTracker(this, PlacementStore.MainKey, PlacementStore.Default, PlacementGuard.MainMinWidth, PlacementGuard.MainMinHeight);
+        _ = new PlacementTracker(this, PlacementStore.MainKey, PlacementStore.Default, PlacementGuard.MainMinWidth, PlacementGuard.MainMinHeight, new Avalonia.Size(1100, 850));
         Opened += async (_, _) => await StartAsync();
         Closing += (_, _) => CloseChildren();
         Web.EnvironmentRequested += (_, e) => ConfigureEnvironment(e);
@@ -68,6 +68,13 @@ public partial class MainWindow : Window
 
     private async Task StartAsync()
     {
+        if (WebBackend.Check() is { } missing)
+        {
+            await new PromptWindow("Web view not available", missing, "Close").ShowDialog<string?>(this);
+            Close();
+            return;
+        }
+
         // An address on the command line wins; a single saved server is used directly; otherwise the user picks.
         var url = _args.FirstOrDefault(a => !a.StartsWith("--"));
         var first = true;
