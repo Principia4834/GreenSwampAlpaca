@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="greenswamp.ico" />
+    <InternalsVisibleTo Include="GreenSwamp.Alpaca.Desktop.Tests" />
   </ItemGroup>
 
   <ItemGroup>

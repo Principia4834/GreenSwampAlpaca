@@ -7,6 +7,7 @@ namespace GreenSwamp.Alpaca.Desktop;
 [JsonSourceGenerationOptions(WriteIndented = true)]
 [JsonSerializable(typeof(ClientSettings))]
 [JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(Dictionary<string, WindowPlacement>))]
 internal sealed partial class ClientJsonContext : JsonSerializerContext;
 
 internal sealed record ServerEntry(string Name, string Url)
