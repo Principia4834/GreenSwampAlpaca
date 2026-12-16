@@ -14,22 +14,45 @@
 
 <PageTitle>@Loc["MCtl_Title"]</PageTitle>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
-    <MudText Typo="Typo.h3">@Loc["MCtl_Title"]</MudText>
+@{
+    var topKeys = GetConfiguredDeviceNumbers();
+    var topDn = topKeys.Count == 0 ? -1 : topKeys[ActiveTabIndex >= 0 && ActiveTabIndex < topKeys.Count ? ActiveTabIndex : 0];
+}
 
-    @if (IsActiveMountSimulator)
-    {
-        <SimulatorBadge />
-    }
-
-    <MudButton Color="Color.Default"
-               Variant="Variant.Outlined"
-               Size="Size.Small"
-               StartIcon="@Icons.Material.Filled.Download"
-               OnClick="OpenExportDialog">
-        @Loc["MountCfg_Export"]
-    </MudButton>
-</MudStack>
+<MudPaper Elevation="1" Class="px-3 py-2 mb-3">
+    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.FlexStart" Spacing="3">
+        <MudText Typo="Typo.h3">@Loc["MCtl_Title"]</MudText>
+        @if (IsActiveMountSimulator)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" DisableElevation="true" DisableRipple="true"
+                       Style="pointer-events:none;" tabindex="-1">@Loc["MC_Simulator"]</MudButton>
+        }
+        @if (topDn >= 0)
+        {
+            var topState = StateService.GetCurrentState(topDn);
+            <MountStateIndicators State="@topState" />
+            <PopOutButton Url="@($"/popout/status/{topDn}")"
+                          WindowKey="@($"gs-popout-status-{topDn}")"
+                          Width="700" Height="140" />
+            <MudTooltip Text="@Loc["MountButtons_StopTooltip"]" Placement="Placement.Bottom" Arrow="true">
+                <MudButton StartIcon="@Icons.Material.Filled.StopCircle"
+                           Color="Color.Error"
+                           Variant="Variant.Filled"
+                           Class="gs-stop"
+                           Disabled="@(!topState.HasEverBeenConnected)"
+                           OnClick="@(() => OnStopClickAsync(topDn))">
+                    @Loc["Common_Stop"]
+                </MudButton>
+            </MudTooltip>
+        }
+        <MudButton Color="Color.Default"
+                   Variant="Variant.Outlined"
+                   StartIcon="@Icons.Material.Filled.Download"
+                   OnClick="OpenExportDialog">
+            @Loc["MountCfg_Export"]
+        </MudButton>
+    </MudStack>
+</MudPaper>
 
 @if (_alpacaDevices.Count == 0)
 {
@@ -53,16 +76,6 @@ else
                     
                 <CompactPositionHeader State="s" />
 
-                @* -- State icon row ----------------------------------------- *@
-                <MudPaper Elevation="1" Class="px-2 py-2 mb-3" Style="height:4rem;">
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="1" Style="height:100%;">
-                        <MountStateIndicators State="@s" />
-                        <PopOutButton Url="@($"/popout/status/{dn}")"
-                                      WindowKey="@($"gs-popout-status-{dn}")"
-                                      Width="700" Height="140" />
-                    </MudStack>
-                </MudPaper>
-
                 @* -- Inline control panels and buttons ---------------------- *@
                 <MudDropContainer T="MountControlPanelItem"
                                   Items="@_mountControlPanels"
@@ -82,9 +95,36 @@ else
                                 <GoToPanel State="@s"
                                            DeviceNumber="@dn"
                                            IsUiClientConnected="@isUiClientConnected">
-                                    <MudDragHandle T="MountControlPanelItem" Class="d-inline-flex align-center" Style="cursor: grab;">
-                                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
-                                    </MudDragHandle>
+                                    <ConnectContent>
+                                        @{
+                                            var connecting = IsConnecting(dn);
+                                        }
+                                        <MudTooltip Text="@(connecting ? Loc["MCtl_Connecting"].Value : isUiClientConnected ? Loc["MCtl_Disconnect"].Value : Loc["MCtl_Connect"].Value)"
+                                                    Placement="Placement.Top" Arrow="true">
+                                            <MudIconButton Color="@(isUiClientConnected ? Color.Default : Color.Primary)"
+                                                           Class="@(isUiClientConnected ? "gs-danger-on-hover" : null)"
+                                                           Size="Size.Large"
+                                                           Variant="@(isUiClientConnected ? Variant.Outlined : Variant.Filled)"
+                                                           Disabled="@connecting"
+                                                           OnClick="@(() => OnConnectToggleAsync(dn))">
+                                                @if (connecting)
+                                                {
+                                                    <MudProgressCircular Indeterminate="true" Size="Size.Small"
+                                                                         Color="Color.Default" StrokeWidth="4" />
+                                                }
+                                                else
+                                                {
+                                                    <MudIcon Icon="@(isUiClientConnected ? Icons.Material.Filled.LinkOff : Icons.Material.Filled.Link)"
+                                                             Size="Size.Large" />
+                                                }
+                                            </MudIconButton>
+                                        </MudTooltip>
+                                    </ConnectContent>
+                                    <ChildContent>
+                                        <MudDragHandle T="MountControlPanelItem" Class="d-inline-flex align-center" Style="cursor: grab;">
+                                            <MudIcon Icon="@Icons.Material.Filled.DragIndicator" />
+                                        </MudDragHandle>
+                                    </ChildContent>
                                 </GoToPanel>
                             </MudPaper>
                         }
@@ -124,60 +164,6 @@ else
                         }
                     </ItemRenderer>
                 </MudDropContainer>
-
-                @* -- Bottom action bar ------------------------------------- *@
-                <MudPaper Elevation="1" Class="px-2 py-2 mt-3" Style="height:4rem;">
-                    <MudStack Row="true" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center">
-
-                        @* Far left: Shutdown *@
-                        <MudTooltip Text="@Loc["MCtl_ShutdownTip"]"
-                                    Placement="Placement.Top" Arrow="true">
-                            <MudIconButton Icon="@Icons.Material.Filled.PowerSettingsNew"
-                                           Color="Color.Default"
-                                           Class="gs-danger-on-hover"
-                                           Size="Size.Large"
-                                           Variant="Variant.Text"
-                                           OnClick="OpenShutdownDialogAsync" />
-                        </MudTooltip>
-
-                        @* Centre: Stop — same StopCircle icon as the hand controller *@
-                        <MudTooltip Text="@Loc["MountButtons_StopTooltip"]" Placement="Placement.Top" Arrow="true">
-                            <MudIconButton Icon="@Icons.Material.Filled.StopCircle"
-                                           Color="Color.Error"
-                                           Class="gs-stop"
-                                           Size="Size.Large"
-                                           Variant="Variant.Text"
-                                           Disabled="@(!s.HasEverBeenConnected)"
-                                           OnClick="@(() => OnStopClickAsync(dn))" />
-                        </MudTooltip>
-
-                        @* Right: Connect / Disconnect — shows spinner while connecting *@
-                        @{
-                            var connecting = IsConnecting(dn);
-                        }
-                        <MudTooltip Text="@(connecting ? Loc["MCtl_Connecting"].Value : isUiClientConnected ? Loc["MCtl_Disconnect"].Value : Loc["MCtl_Connect"].Value)"
-                                    Placement="Placement.Top" Arrow="true">
-                            <MudIconButton Color="@(isUiClientConnected ? Color.Default : Color.Primary)"
-                                           Class="@(isUiClientConnected ? "gs-danger-on-hover" : null)"
-                                           Size="Size.Large"
-                                           Variant="Variant.Text"
-                                           Disabled="@connecting"
-                                           OnClick="@(() => OnConnectToggleAsync(dn))">
-                                @if (connecting)
-                                {
-                                    <MudProgressCircular Indeterminate="true" Size="Size.Small"
-                                                         Color="Color.Default" StrokeWidth="4" />
-                                }
-                                else
-                                {
-                                    <MudIcon Icon="@(isUiClientConnected ? Icons.Material.Filled.LinkOff : Icons.Material.Filled.Link)"
-                                             Size="Size.Large" />
-                                }
-                            </MudIconButton>
-                        </MudTooltip>
-
-                    </MudStack>
-                </MudPaper>
             </MudTabPanel>
         }
     </MudTabs>

@@ -7,303 +7,305 @@
 @inject GreenSwamp.Alpaca.Server.ViewModels.DevicePanelViewModels Panels
 @implements IDisposable
 
-<fieldset disabled="@(!IsUiClientConnected)" style="border:none;padding:0;margin:0">
-    <MudPaper Elevation="0" Class="gs-goto-overlay-host">
-        <MudStack Spacing="0" Class="@(Settings.IsOpen ? "gs-goto-content-hidden" : null)">
-            <PanelHeader Title="@Loc["GoTo_PanelTitle"]"
-                         PopOutUrl="@($"/popout/actions/{DeviceNumber}")"
-                         PopOutKey="@($"gs-popout-actions-{DeviceNumber}")"
-                         PopOutWidth="260" PopOutHeight="520"
-                         PopOutMeasureId="@($"gs-measure-goto-{DeviceNumber}")" PopOutMeasureExtraHeight="49"
-                         Disabled="@(!IsUiClientConnected)">
-                @ChildContent
-            </PanelHeader>
-            <MudStack Spacing="3" Class="mt-1">
-                @* Mount control buttons: Park, Home, Tracking etc *@
-                <div id="@($"gs-measure-goto-{DeviceNumber}")" style="display:flex;width:max-content">
-                <MountButtonBar State="@State"
-                                DeviceNumber="@DeviceNumber"
-                                IsConnected="@IsUiClientConnected"
-                                Vertical="true"
-                                ShowPrimaryButtons="true"
-                                ShowStopButton="false"
-                                OnSettingsClick="OpenSettingsPanel" />
-                </div>
-                <MudDivider />
+@* Controls are disabled individually so the connect button stays enabled *@
+<MudPaper Elevation="0" Class="gs-goto-overlay-host">
+    <MudStack Spacing="0" Class="@(Settings.IsOpen ? "gs-goto-content-hidden" : null)">
+        <PanelHeader Title="@Loc["GoTo_PanelTitle"]"
+                        PopOutUrl="@($"/popout/actions/{DeviceNumber}")"
+                        PopOutKey="@($"gs-popout-actions-{DeviceNumber}")"
+                        PopOutWidth="260" PopOutHeight="520"
+                        PopOutMeasureId="@($"gs-measure-goto-{DeviceNumber}")" PopOutMeasureExtraHeight="49"
+                        Disabled="@(!IsUiClientConnected)">
+            @ChildContent
+        </PanelHeader>
+        <MudStack Spacing="3" Class="mt-1">
+            @* Mount control buttons: Park, Home, Tracking etc *@
+            <div id="@($"gs-measure-goto-{DeviceNumber}")" style="display:flex;width:max-content">
+            <MountButtonBar State="@State"
+                            DeviceNumber="@DeviceNumber"
+                            IsConnected="@IsUiClientConnected"
+                            Vertical="true"
+                            ShowPrimaryButtons="true"
+                            ShowStopButton="false"
+                            OnSettingsClick="OpenSettingsPanel" />
+            </div>
+            <MudDivider />
 
-            @* Go To Action buttons (left) + coordinate fields (right) *@
-            <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Start">
+        @* Go To Action buttons (left) + coordinate fields (right) *@
+        <MudStack Row="true" Spacing="3" AlignItems="AlignItems.Start">
 
-                @* Left column: GoTo / Copy / Sync *@
-                <MudStack Spacing="4" Style="min-width:4.5rem">
-                    <MudTooltip Text="@Loc["GoTo_GoToTooltip"]">
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   Size="Size.Small"
-                                   FullWidth="true"
-                                   Disabled="@(!IsUiClientConnected)"
-                                   OnClick="OnGoTo">@Loc["GoTo_GoToButton"]</MudButton>
-                    </MudTooltip>
-                    <MudTooltip Text="@Loc["GoTo_CopyTooltip"]">
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   Size="Size.Small"
-                                   FullWidth="true"
-                                   Disabled="@(!IsUiClientConnected)"
-                                   OnClick="OnCopy">@Loc["GoTo_CopyButton"]</MudButton>
-                    </MudTooltip>
-                    <MudTooltip Text="@Loc["GoTo_SyncTooltip"]">
-                        <MudButton Variant="Variant.Outlined"
-                                   Color="Color.Primary"
-                                   Size="Size.Small"
-                                   FullWidth="true"
-                                   Disabled="@(!IsUiClientConnected|| _coordMode != CoordMode.RaDec || !_canSync)"
-                                   OnClick="OnSync">@Loc["GoTo_SyncButton"]</MudButton>
-                    </MudTooltip>
-                </MudStack>
-
-                @* Right: coordinate entry fields *@
-                <MudStack Spacing="2" Style="width:11.25rem">
-                    @if (_coordMode == CoordMode.RaDec)
-                    {
-                        <MudTooltip Text="@Loc["GoTo_EnterRa"]">
-                            <MudTextField T="string" Value="_raSmart"
-                                          ValueChanged="@(v => OnRaSmartChanged(v))"
-                                          Disabled="@(!IsUiClientConnected)"
-                                          Error="@(!string.IsNullOrEmpty(_raSmartError))"
-                                          ErrorText="@_raSmartError"
-                                          Label="@Loc["Coord_Ra"]"
-                                          InputId="goto-smart-ra"
-                                          Placeholder="23 15 12.55, 23.75"
-                                          Immediate="true"
-                                          OnBlur="@(() => OnRaSmartBlur())" />
-                        </MudTooltip>
-                        <MudTooltip Text="@Loc["GoTo_EnterDec"]">
-                            <MudTextField T="string" Value="_decSmart"
-                                          ValueChanged="@(v => OnDecSmartChanged(v))"
-                                          Disabled="@(!IsUiClientConnected)"
-                                          Error="@(!string.IsNullOrEmpty(_decSmartError))"
-                                          ErrorText="@_decSmartError"
-                                          Label="@Loc["Coord_Dec"]"
-                                          InputId="goto-smart-dec"
-                                          Placeholder="+56 19 25.57, -56.32"
-                                          Immediate="true"
-                                          OnBlur="@(() => OnDecSmartBlur())" />
-                        </MudTooltip>
-                    }
-                    else
-                    {
-                        <MudTooltip Text="@Loc["GoTo_EnterAz"]">
-                            <MudTextField T="string" Value="_azSmart"
-                                          ValueChanged="@(v => OnAzSmartChanged(v))"
-                                          Disabled="@(!IsUiClientConnected)"
-                                          Error="@(!string.IsNullOrEmpty(_azSmartError))"
-                                          ErrorText="@_azSmartError"
-                                          Label="@Loc["Coord_Az"]"
-                                          InputId="goto-smart-az"
-                                          Placeholder="23° 24’ 54.23”, 23.4"
-                                          Immediate="true"
-                                          OnBlur="@(() => OnAzSmartBlur())" />
-                        </MudTooltip>
-                        <MudTooltip Text="@Loc["GoTo_EnterAlt"]">
-                            <MudTextField T="string" Value="_altSmart"
-                                          ValueChanged="@(v => OnAltSmartChanged(v))"
-                                          Disabled="@(!IsUiClientConnected)"
-                                          Error="@(!string.IsNullOrEmpty(_altSmartError))"
-                                          ErrorText="@_altSmartError"
-                                          Label="@Loc["Coord_Alt"]"
-                                          InputId="goto-smart-alt"
-                                          Placeholder="-12° 24m 54.23s, -12.4"
-                                          Immediate="true"
-                                          OnBlur="@(() => OnAltSmartBlur())" />
-                        </MudTooltip>
-                    }
-                </MudStack>
+            @* Left column: GoTo / Copy / Sync *@
+            <MudStack Spacing="4" Style="min-width:4.5rem">
+                <MudTooltip Text="@Loc["GoTo_GoToTooltip"]">
+                    <MudButton Variant="Variant.Outlined"
+                                Color="Color.Primary"
+                                Size="Size.Small"
+                                FullWidth="true"
+                                Disabled="@(!IsUiClientConnected)"
+                                OnClick="OnGoTo">@Loc["GoTo_GoToButton"]</MudButton>
+                </MudTooltip>
+                <MudTooltip Text="@Loc["GoTo_CopyTooltip"]">
+                    <MudButton Variant="Variant.Outlined"
+                                Color="Color.Primary"
+                                Size="Size.Small"
+                                FullWidth="true"
+                                Disabled="@(!IsUiClientConnected)"
+                                OnClick="OnCopy">@Loc["GoTo_CopyButton"]</MudButton>
+                </MudTooltip>
+                <MudTooltip Text="@Loc["GoTo_SyncTooltip"]">
+                    <MudButton Variant="Variant.Outlined"
+                                Color="Color.Primary"
+                                Size="Size.Small"
+                                FullWidth="true"
+                                Disabled="@(!IsUiClientConnected|| _coordMode != CoordMode.RaDec || !_canSync)"
+                                OnClick="OnSync">@Loc["GoTo_SyncButton"]</MudButton>
+                </MudTooltip>
             </MudStack>
 
-            @* Coordinate system selector *@
-                <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Wrap="Wrap.Wrap">
-                    <MudToggleGroup T="CoordMode" @bind-Value="_coordMode" Size="Size.Small" Color="Color.Primary"
-                                    SelectionMode="SelectionMode.SingleSelection"
-                                    Disabled="@(!IsUiClientConnected)">
-                        <MudTooltip Text="@Loc["GoTo_UseRaDec"]">
-                            <MudToggleItem Value="CoordMode.RaDec" Text="@Loc["GoTo_RaDec"]" Class="mud-width-full rounded-0" />
-                        </MudTooltip>
-                        <MudTooltip Text="@Loc["GoTo_UseAltAz"]">
-                            <MudToggleItem Value="CoordMode.AltAz" Text="@Loc["GoTo_AltAz"]" Class="mud-width-full rounded-0" />
-                        </MudTooltip>
-                    </MudToggleGroup>
-                </MudStack>
+            @* Right: coordinate entry fields *@
+            <MudStack Spacing="2" Style="width:11.25rem">
+                @if (_coordMode == CoordMode.RaDec)
+                {
+                    <MudTooltip Text="@Loc["GoTo_EnterRa"]">
+                        <MudTextField T="string" Value="_raSmart"
+                                        ValueChanged="@(v => OnRaSmartChanged(v))"
+                                        Disabled="@(!IsUiClientConnected)"
+                                        Error="@(!string.IsNullOrEmpty(_raSmartError))"
+                                        ErrorText="@_raSmartError"
+                                        Label="@Loc["Coord_Ra"]"
+                                        InputId="goto-smart-ra"
+                                        Placeholder="23 15 12.55, 23.75"
+                                        Immediate="true"
+                                        OnBlur="@(() => OnRaSmartBlur())" />
+                    </MudTooltip>
+                    <MudTooltip Text="@Loc["GoTo_EnterDec"]">
+                        <MudTextField T="string" Value="_decSmart"
+                                        ValueChanged="@(v => OnDecSmartChanged(v))"
+                                        Disabled="@(!IsUiClientConnected)"
+                                        Error="@(!string.IsNullOrEmpty(_decSmartError))"
+                                        ErrorText="@_decSmartError"
+                                        Label="@Loc["Coord_Dec"]"
+                                        InputId="goto-smart-dec"
+                                        Placeholder="+56 19 25.57, -56.32"
+                                        Immediate="true"
+                                        OnBlur="@(() => OnDecSmartBlur())" />
+                    </MudTooltip>
+                }
+                else
+                {
+                    <MudTooltip Text="@Loc["GoTo_EnterAz"]">
+                        <MudTextField T="string" Value="_azSmart"
+                                        ValueChanged="@(v => OnAzSmartChanged(v))"
+                                        Disabled="@(!IsUiClientConnected)"
+                                        Error="@(!string.IsNullOrEmpty(_azSmartError))"
+                                        ErrorText="@_azSmartError"
+                                        Label="@Loc["Coord_Az"]"
+                                        InputId="goto-smart-az"
+                                        Placeholder="23° 24’ 54.23”, 23.4"
+                                        Immediate="true"
+                                        OnBlur="@(() => OnAzSmartBlur())" />
+                    </MudTooltip>
+                    <MudTooltip Text="@Loc["GoTo_EnterAlt"]">
+                        <MudTextField T="string" Value="_altSmart"
+                                        ValueChanged="@(v => OnAltSmartChanged(v))"
+                                        Disabled="@(!IsUiClientConnected)"
+                                        Error="@(!string.IsNullOrEmpty(_altSmartError))"
+                                        ErrorText="@_altSmartError"
+                                        Label="@Loc["Coord_Alt"]"
+                                        InputId="goto-smart-alt"
+                                        Placeholder="-12° 24m 54.23s, -12.4"
+                                        Immediate="true"
+                                        OnBlur="@(() => OnAltSmartBlur())" />
+                    </MudTooltip>
+                }
             </MudStack>
         </MudStack>
 
-        @* Settings panel for GoTo and Slew *@
-        @if (Settings.IsOpen)
-        {
-            <MudPaper Elevation="0" Class="gs-goto-settings-overlay pa-2">
-                <MudStack Spacing="2" Style="height:100%">
-                    <MudText Typo="Typo.overline" Class="gs-panel-heading mb-2">@Loc["GoTo_SettingsTitle"]</MudText>
-                    <MudExpansionPanels >
-                        <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_ParkPositions"]" Gutters="false" Dense="true">
-                            <MudStack Spacing="1">
-                                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0">
-                                    <MudText Typo="Typo.subtitle1" Color="Color.Default"
-                                             Style="padding: 0 8px; white-space: nowrap;">
-                                        @Settings.WorkingParkPositionName
-                                    </MudText>
-                                    <MudTooltip Text="@Loc["GoTo_SelectParkPosition"]" Placement="Placement.Top" Arrow="true">
-                                        <MudMenu Disabled="@IsParkSelectorDisabled">
-                                            <ActivatorContent>
-                                                <MudIconButton Icon="@Icons.Material.Filled.ArrowDropDown"
-                                                               Color="Color.Primary"
-                                                               Size="Size.Large"
-                                                               Disabled="@IsParkSelectorDisabled"
-                                                               OnClick="@context.ToggleAsync" />
-                                            </ActivatorContent>
-                                            <ChildContent>
-                                                @if (State.ParkPositionNames.Count > 0)
-                                                {
-                                                    @foreach (var posName in State.ParkPositionNames)
-                                                    {
-                                                        <MudMenuItem OnClick="@(() => OnParkPositionDraftSelected(posName))">@posName</MudMenuItem>
-                                                    }
-                                                }
-                                                else
-                                                {
-                                                    <MudMenuItem Disabled="true">@Loc["GoTo_NoPositions"]</MudMenuItem>
-                                                }
-                                            </ChildContent>
-                                        </MudMenu>
-                                    </MudTooltip>
-                                    <MudSpacer/>
-                                    <MudTooltip Text="@Loc["GoTo_ManageParkTooltip"]" Placement="Placement.Top" Arrow="true">
-                                        <MudIconButton Icon="@Icons.Material.Filled.Settings"
-                                                       Size="Size.Small"
-                                                       Color="Color.Primary"
-                                                       Disabled="@(!IsUiClientConnected)"
-                                                       OnClick="OpenManageParkPositionsDialogFromPanelAsync" />
-                                    </MudTooltip>
-                                </MudStack>
-                            </MudStack>
-                        </MudExpansionPanel>
-                        <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_TrackingLimits"]" Gutters="false" Dense="true">
-                            <MudStack AlignItems="AlignItems.Start" Spacing="1">
-                                <MudRadioGroup T="GreenSwamp.Alpaca.MountControl.LimitAction"
-                                               Value="@Settings.WorkingMeridianTrackingAction"
-                                               ValueChanged="UpdateMeridianLimitAction">
-                                    <ChildContent>
-                                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
-                                            <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.None" Dense="true">@Loc["GoTo_NoAction"]</MudRadio>
-                                            <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking" Dense="true">@Loc["GoTo_StopTracking"]</MudRadio>
-                                            <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.Park" Dense="true">@Loc["GoTo_ParkAction"]</MudRadio>
-                                            <MudSpacer/>
-                                            <MudTooltip Text="@Loc["GoTo_EditTrackingLimitsTooltip"]" Placement="Placement.Top" Arrow="true" Inline="false">
-                                                <MudIconButton Icon="@Icons.Material.Filled.Settings"
-                                                               Size="Size.Small"
-                                                               Color="Color.Primary"
-                                                               OnClick="ToggleTrackingLimitSettings" />
-                                            </MudTooltip>
-                                        </MudStack>
-                                    </ChildContent>
-                                </MudRadioGroup>
-                                @if (Settings.ShowTrackingLimitSettings)
-                                {
-                                    <MudStack Spacing="1">
-                                        <MudNumericField T="double"
-                                                         Value="@Settings.WorkingFlipAngle"
-                                                         ValueChanged="OnFlipAngleChanged"
-                                                         Label="@Loc["GoTo_FlipAngle"]"
-                                                         Min="0"
-                                                         Max="30"
-                                                         Immediate="true"
-                                                         Converter="@(NumericFieldConverter.Localized("F2"))"
-                                                         Format="F2" />
-                                        <MudNumericField T="double"
-                                                         Value="@Settings.WorkingTrackingLimitAfterFlipAngle"
-                                                         ValueChanged="OnTrackingLimitAfterFlipAngleChanged"
-                                                         Label="@Loc["GoTo_TrackingLimitAfterFlip"]"
-                                                         Min="0"
-                                                         Max="15"
-                                                         Immediate="true"
-                                                         Converter="@(NumericFieldConverter.Localized("F2"))"
-                                                         Format="F2" />
-                                    </MudStack>
-                                }
-                            </MudStack>
-                        </MudExpansionPanel>
-                        <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_HorizonLimits"]" Gutters="false" Dense="true">
-                            <MudStack AlignItems="AlignItems.Start" Spacing="1">
-                                <MudRadioGroup T="GreenSwamp.Alpaca.MountControl.LimitAction"
-                                               Value="@Settings.WorkingHorizonTrackingAction"
-                                               ValueChanged="UpdateHorizonLimitAction">
-                                    <ChildContent>
-                                        <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
-                                            <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.None" Dense="true">@Loc["GoTo_NoAction"]</MudRadio>
-                                            <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking" Dense="true">@Loc["GoTo_StopTracking"]</MudRadio>
-                                            <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.Park" Dense="true">@Loc["GoTo_ParkAction"]</MudRadio>
-                                            <MudSpacer />
-                                            <MudTooltip Text="@Loc["GoTo_EditHorizonLimitsTooltip"]" Placement="Placement.Top" Arrow="true" Inline="false">
-                                                <MudIconButton Icon="@Icons.Material.Filled.Settings"
-                                                               Size="Size.Small"
-                                                               Color="Color.Primary"
-                                                               OnClick="ToggleHorizonLimitSettings" />
-                                            </MudTooltip>
-                                        </MudStack>
-                                    </ChildContent>
-                                </MudRadioGroup>
-                                @if (Settings.ShowHorizonLimitSettings)
-                                {
-                                    <MudStack Spacing="1">
-                                        <MudNumericField T="double"
-                                                         Value="@Settings.WorkingHorizonTrackingLimit"
-                                                         ValueChanged="OnHorizonTrackingLimitChanged"
-                                                         Label="@Loc["GoTo_HorizonTrackingLimit"]"
-                                                         Immediate="true"
-                                                         Converter="@(NumericFieldConverter.Localized("F2"))"
-                                                         Format="F2" />
-                                        <MudNumericField T="double"
-                                                         Value="@Settings.WorkingHorizonGoToLimit"
-                                                         ValueChanged="OnHorizonGoToLimitChanged"
-                                                         Label="@Loc["GoTo_HorizonGoToLimit"]"
-                                                         Min="-20"
-                                                         Max="30"
-                                                         Immediate="true"
-                                                         Converter="@(NumericFieldConverter.Localized("F2"))"
-                                                         Format="F2" />
-                                    </MudStack>
-                                }
-                            </MudStack>
-                        </MudExpansionPanel>
-                    </MudExpansionPanels>
-                    <MudStack Class="ml-n2">
-                        <MudTooltip Text="@(!Settings.WorkingVoiceActive ? Loc["GoTo_VoiceEnable"].Value : Loc["GoTo_VoiceDisable"].Value)"
-                                    Placement="Placement.Top" Arrow="true">
-                            <MudSwitch T="bool"
-                                       Label="@Loc["GoTo_Voice"]"
-                                       LabelPlacement="Placement.Right"
-                                       Value="@Settings.WorkingVoiceActive"
-                                       ValueChanged="UpdateVoiceActive"
-                                       Color="Color.Primary"
-                                       Disabled="@(!IsUiClientConnected)" />
-                        </MudTooltip>
-                    </MudStack>
-                    <MudSpacer />
+        @* Coordinate system selector (left) + connect button (right) *@
+            <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
+                <MudToggleGroup T="CoordMode" @bind-Value="_coordMode" Size="Size.Small" Color="Color.Primary"
+                                SelectionMode="SelectionMode.SingleSelection"
+                                Disabled="@(!IsUiClientConnected)">
+                    <MudTooltip Text="@Loc["GoTo_UseRaDec"]">
+                        <MudToggleItem Value="CoordMode.RaDec" Text="@Loc["GoTo_RaDec"]" Class="mud-width-full rounded-0" />
+                    </MudTooltip>
+                    <MudTooltip Text="@Loc["GoTo_UseAltAz"]">
+                        <MudToggleItem Value="CoordMode.AltAz" Text="@Loc["GoTo_AltAz"]" Class="mud-width-full rounded-0" />
+                    </MudTooltip>
+                </MudToggleGroup>
+                @ConnectContent
+            </MudStack>
+        </MudStack>
+    </MudStack>
 
-                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="justify-end">
-                        @if (Settings.IsDirty)
-                        {
-                            <MudButton Variant="Variant.Outlined"
-                                       Color="Color.Default"
-                                       OnClick="CancelSettingsChanges">@Loc["Common_Cancel"]</MudButton>
-                        }
-                        <MudButton Variant="Variant.Filled"
-                                   Color="Color.Primary"
-                                   OnClick="OnSettingsPrimaryActionClicked">
-                            @(Settings.IsDirty ? Loc["Common_Save"].Value : Loc["Common_Close"].Value)
-                        </MudButton>
-                    </MudStack>
+    @* Settings panel for GoTo and Slew *@
+    @if (Settings.IsOpen)
+    {
+        <MudPaper Elevation="0" Class="gs-goto-settings-overlay pa-2">
+            <fieldset disabled="@(!IsUiClientConnected)" style="border:none;padding:0;margin:0;height:100%">
+            <MudStack Spacing="2" Style="height:100%">
+                <MudText Typo="Typo.h5" Class="gs-panel-heading mb-2">@Loc["GoTo_SettingsTitle"]</MudText>
+                <MudExpansionPanels >
+                    <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_ParkPositions"]" Gutters="false" Dense="true">
+                        <MudStack Spacing="1">
+                            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0">
+                                <MudText Typo="Typo.subtitle1" Color="Color.Default"
+                                            Style="padding: 0 8px; white-space: nowrap;">
+                                    @Settings.WorkingParkPositionName
+                                </MudText>
+                                <MudTooltip Text="@Loc["GoTo_SelectParkPosition"]" Placement="Placement.Top" Arrow="true">
+                                    <MudMenu Disabled="@IsParkSelectorDisabled">
+                                        <ActivatorContent>
+                                            <MudIconButton Icon="@Icons.Material.Filled.ArrowDropDown"
+                                                            Color="Color.Primary"
+                                                            Size="Size.Large"
+                                                            Disabled="@IsParkSelectorDisabled"
+                                                            OnClick="@context.ToggleAsync" />
+                                        </ActivatorContent>
+                                        <ChildContent>
+                                            @if (State.ParkPositionNames.Count > 0)
+                                            {
+                                                @foreach (var posName in State.ParkPositionNames)
+                                                {
+                                                    <MudMenuItem OnClick="@(() => OnParkPositionDraftSelected(posName))">@posName</MudMenuItem>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <MudMenuItem Disabled="true">@Loc["GoTo_NoPositions"]</MudMenuItem>
+                                            }
+                                        </ChildContent>
+                                    </MudMenu>
+                                </MudTooltip>
+                                <MudSpacer/>
+                                <MudTooltip Text="@Loc["GoTo_ManageParkTooltip"]" Placement="Placement.Top" Arrow="true">
+                                    <MudIconButton Icon="@Icons.Material.Filled.Settings"
+                                                    Size="Size.Small"
+                                                    Color="Color.Primary"
+                                                    Disabled="@(!IsUiClientConnected)"
+                                                    OnClick="OpenManageParkPositionsDialogFromPanelAsync" />
+                                </MudTooltip>
+                            </MudStack>
+                        </MudStack>
+                    </MudExpansionPanel>
+                    <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_TrackingLimits"]" Gutters="false" Dense="true">
+                        <MudStack AlignItems="AlignItems.Start" Spacing="1">
+                            <MudRadioGroup T="GreenSwamp.Alpaca.MountControl.LimitAction"
+                                            Value="@Settings.WorkingMeridianTrackingAction"
+                                            ValueChanged="UpdateMeridianLimitAction">
+                                <ChildContent>
+                                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
+                                        <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.None" Dense="true">@Loc["GoTo_NoAction"]</MudRadio>
+                                        <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking" Dense="true">@Loc["GoTo_StopTracking"]</MudRadio>
+                                        <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.Park" Dense="true">@Loc["GoTo_ParkAction"]</MudRadio>
+                                        <MudSpacer/>
+                                        <MudTooltip Text="@Loc["GoTo_EditTrackingLimitsTooltip"]" Placement="Placement.Top" Arrow="true" Inline="false">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Settings"
+                                                            Size="Size.Small"
+                                                            Color="Color.Primary"
+                                                            OnClick="ToggleTrackingLimitSettings" />
+                                        </MudTooltip>
+                                    </MudStack>
+                                </ChildContent>
+                            </MudRadioGroup>
+                            @if (Settings.ShowTrackingLimitSettings)
+                            {
+                                <MudStack Spacing="1">
+                                    <MudNumericField T="double"
+                                                        Value="@Settings.WorkingFlipAngle"
+                                                        ValueChanged="OnFlipAngleChanged"
+                                                        Label="@Loc["GoTo_FlipAngle"]"
+                                                        Min="0"
+                                                        Max="30"
+                                                        Immediate="true"
+                                                        Converter="@(NumericFieldConverter.Localized("F2"))"
+                                                        Format="F2" />
+                                    <MudNumericField T="double"
+                                                        Value="@Settings.WorkingTrackingLimitAfterFlipAngle"
+                                                        ValueChanged="OnTrackingLimitAfterFlipAngleChanged"
+                                                        Label="@Loc["GoTo_TrackingLimitAfterFlip"]"
+                                                        Min="0"
+                                                        Max="15"
+                                                        Immediate="true"
+                                                        Converter="@(NumericFieldConverter.Localized("F2"))"
+                                                        Format="F2" />
+                                </MudStack>
+                            }
+                        </MudStack>
+                    </MudExpansionPanel>
+                    <MudExpansionPanel Class="mb-2 gs-panel" Text="@Loc["GoTo_HorizonLimits"]" Gutters="false" Dense="true">
+                        <MudStack AlignItems="AlignItems.Start" Spacing="1">
+                            <MudRadioGroup T="GreenSwamp.Alpaca.MountControl.LimitAction"
+                                            Value="@Settings.WorkingHorizonTrackingAction"
+                                            ValueChanged="UpdateHorizonLimitAction">
+                                <ChildContent>
+                                    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Spacing="1">
+                                        <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.None" Dense="true">@Loc["GoTo_NoAction"]</MudRadio>
+                                        <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking" Dense="true">@Loc["GoTo_StopTracking"]</MudRadio>
+                                        <MudRadio Value="GreenSwamp.Alpaca.MountControl.LimitAction.Park" Dense="true">@Loc["GoTo_ParkAction"]</MudRadio>
+                                        <MudSpacer />
+                                        <MudTooltip Text="@Loc["GoTo_EditHorizonLimitsTooltip"]" Placement="Placement.Top" Arrow="true" Inline="false">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Settings"
+                                                            Size="Size.Small"
+                                                            Color="Color.Primary"
+                                                            OnClick="ToggleHorizonLimitSettings" />
+                                        </MudTooltip>
+                                    </MudStack>
+                                </ChildContent>
+                            </MudRadioGroup>
+                            @if (Settings.ShowHorizonLimitSettings)
+                            {
+                                <MudStack Spacing="1">
+                                    <MudNumericField T="double"
+                                                        Value="@Settings.WorkingHorizonTrackingLimit"
+                                                        ValueChanged="OnHorizonTrackingLimitChanged"
+                                                        Label="@Loc["GoTo_HorizonTrackingLimit"]"
+                                                        Immediate="true"
+                                                        Converter="@(NumericFieldConverter.Localized("F2"))"
+                                                        Format="F2" />
+                                    <MudNumericField T="double"
+                                                        Value="@Settings.WorkingHorizonGoToLimit"
+                                                        ValueChanged="OnHorizonGoToLimitChanged"
+                                                        Label="@Loc["GoTo_HorizonGoToLimit"]"
+                                                        Min="-20"
+                                                        Max="30"
+                                                        Immediate="true"
+                                                        Converter="@(NumericFieldConverter.Localized("F2"))"
+                                                        Format="F2" />
+                                </MudStack>
+                            }
+                        </MudStack>
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+                <MudStack Class="ml-n2">
+                    <MudTooltip Text="@(!Settings.WorkingVoiceActive ? Loc["GoTo_VoiceEnable"].Value : Loc["GoTo_VoiceDisable"].Value)"
+                                Placement="Placement.Top" Arrow="true">
+                        <MudSwitch T="bool"
+                                    Label="@Loc["GoTo_Voice"]"
+                                    LabelPlacement="Placement.Right"
+                                    Value="@Settings.WorkingVoiceActive"
+                                    ValueChanged="UpdateVoiceActive"
+                                    Color="Color.Primary"
+                                    Disabled="@(!IsUiClientConnected)" />
+                    </MudTooltip>
                 </MudStack>
-            </MudPaper>
-        }
-    </MudPaper>
-</fieldset>
+                <MudSpacer />
+
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="justify-end">
+                    @if (Settings.IsDirty)
+                    {
+                        <MudButton Variant="Variant.Outlined"
+                                    Color="Color.Default"
+                                    OnClick="CancelSettingsChanges">@Loc["Common_Cancel"]</MudButton>
+                    }
+                    <MudButton Variant="Variant.Filled"
+                                Color="Color.Primary"
+                                OnClick="OnSettingsPrimaryActionClicked">
+                        @(Settings.IsDirty ? Loc["Common_Save"].Value : Loc["Common_Close"].Value)
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+            </fieldset>
+        </MudPaper>
+    }
+</MudPaper>

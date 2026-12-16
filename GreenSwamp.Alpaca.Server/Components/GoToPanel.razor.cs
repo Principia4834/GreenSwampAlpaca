@@ -17,6 +17,7 @@ namespace GreenSwamp.Alpaca.Server.Components
         [Parameter] public int DeviceNumber { get; set; }
         [Parameter] public bool IsUiClientConnected { get; set; }
         [Parameter] public RenderFragment? ChildContent { get; set; }
+        [Parameter] public RenderFragment? ConnectContent { get; set; }
 
         private enum CoordMode { RaDec, AltAz }
 

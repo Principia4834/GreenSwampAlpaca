@@ -60,9 +60,7 @@
                      Color="@(State.ConnectedClientCount > 0 ? Color.Success : Color.Default)"
                      Size="Size.Large" />
             <MudText Typo="Typo.h4"
-                     Color="@(State.ConnectedClientCount > 0 ? Color.Success : (State.HasEverBeenConnected ? Color.Warning : Color.Default))">
-                : @State.ConnectedClientCount
-            </MudText>
+                     Color="@(State.ConnectedClientCount > 0 ? Color.Success : (State.HasEverBeenConnected ? Color.Warning : Color.Default))">:@State.ConnectedClientCount</MudText>
         </MudStack>
     </MudTooltip>
 </MudStack>
