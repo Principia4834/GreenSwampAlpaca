@@ -770,6 +770,7 @@ namespace GreenSwamp.Alpaca.Server
             {
                 try
                 {
+                    var clientUiPath = FindClientUi();
                     var extracted = !string.IsNullOrWhiteSpace(Environment.ProcessPath)
                         ? Icon.ExtractAssociatedIcon(Environment.ProcessPath!)
                         : null;
@@ -788,6 +789,10 @@ namespace GreenSwamp.Alpaca.Server
                         {
                             Items =
                         {
+                            new PopupMenuItem("Show Client UI", (_, _) => StartClientUi(clientUiPath!, ResolveClientUrl(app, startupConfig.ServerPort)))
+                            {
+                                Enabled = clientUiPath is not null
+                            },
                             new PopupMenuItem("Show Browser UI", (_, _) => StartBrowser(startupConfig.ServerPort)),
                             new PopupMenuSeparator(),
                             new PopupMenuItem("Show Console", (_, _) => ShowConsole(ConsoleDisplayOption.StartNormally)),
@@ -824,6 +829,52 @@ namespace GreenSwamp.Alpaca.Server
 
             //Start the Alpaca Server
             app.Run();
+        }
+
+        /// <summary>
+        /// Returns the path of the installed Alpaca Desktop client, or null if it is not installed.
+        /// </summary>
+        private static string? FindClientUi()
+        {
+            var path = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                "GreenSwamp", "Alpaca Desktop", "GreenSwamp.Alpaca.Desktop.exe");
+            return File.Exists(path) ? path : null;
+        }
+
+        /// <summary>
+        /// Gets the http address the desktop client should connect to. A wildcard binding becomes localhost;
+        /// a specific non-loopback host is used verbatim.
+        /// </summary>
+        private static string ResolveClientUrl(WebApplication app, int fallbackPort)
+        {
+            var uris = app.Services.GetRequiredService<IServer>().Features.Get<IServerAddressesFeature>()?.Addresses
+                .Select(a => Uri.TryCreate(a.Replace("://*", "://localhost").Replace("://+", "://localhost").Replace("://[::]", "://localhost").Replace("://0.0.0.0", "://localhost"), UriKind.Absolute, out var u) ? u : null)
+                .Where(u => u is not null && u.Scheme == Uri.UriSchemeHttp)
+                .ToList();
+
+            var chosen = uris?.FirstOrDefault(u => u!.IsLoopback) ?? uris?.FirstOrDefault();
+            return chosen is null ? $"http://localhost:{fallbackPort}/" : chosen.GetLeftPart(UriPartial.Authority) + "/";
+        }
+
+        /// <summary>
+        /// Launches the desktop client against the given server address.
+        /// </summary>
+        private static void StartClientUi(string exePath, string url)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(exePath)
+                {
+                    ArgumentList = { url },
+                    UseShellExecute = false,
+                    WorkingDirectory = Path.GetDirectoryName(exePath)!
+                })?.Dispose();
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                Logger?.LogWarning(ex, "Failed to launch client UI at {Path}", exePath);
+            }
         }
 
         /// <summary>
