@@ -24,11 +24,15 @@ internal sealed class PlacementTracker
     private (PixelPoint Position, Size Size)? _pending;
     private bool _opened;
     private bool _positioned;
+    // False for a window whose size is set by its content: only its position is restored and saved.
+    private readonly bool _keepSize;
 
     public PlacementTracker(
         Window window, string key, PlacementStore store, double minWidth, double minHeight,
-        Size? initialSize = null, WindowStartupLocation fallbackLocation = WindowStartupLocation.CenterScreen)
+        Size? initialSize = null, WindowStartupLocation fallbackLocation = WindowStartupLocation.CenterScreen,
+        bool keepSize = true)
     {
+        _keepSize = keepSize;
         _window = window;
         _key = key;
         _store = store;
@@ -39,7 +43,7 @@ internal sealed class PlacementTracker
 
         Restore();
         window.PositionChanged += (_, _) => Changed();
-        window.Resized += (_, e) => Changed(e.ClientSize);
+        if (keepSize) window.Resized += (_, e) => Changed(e.ClientSize);
         window.Opened += (_, _) => AfterOpen();
         window.Closing += (_, _) => Flush();
         window.PropertyChanged += (_, e) =>
@@ -51,9 +55,6 @@ internal sealed class PlacementTracker
         };
         _pause.Tick += (_, _) => Flush();
     }
-
-    // True if the window was given a size from a saved place, which the person chose and the page should not change.
-    public bool Restored { get; private set; }
 
     private IReadOnlyList<ScreenArea> Areas() =>
         _window.Screens?.All.Select(s => ToArea(s.WorkingArea)).ToList() ?? [];
@@ -68,18 +69,18 @@ internal sealed class PlacementTracker
     {
         if (Primary() is not { } primary) return;
         var scale = _window.RenderScaling;
+        var (w, h) = _initialSize is { } wanted
+            ? PlacementGuard.ClampSize(wanted.Width, wanted.Height, primary, scale, _minWidth, _minHeight)
+            : PlacementGuard.DefaultSize(primary, scale, _minWidth, _minHeight);
         if (_store.Load(_key) is not { } saved)
         {
-            var (w, h) = _initialSize is { } wanted
-                ? PlacementGuard.ClampSize(wanted.Width, wanted.Height, primary, scale, _minWidth, _minHeight)
-                : PlacementGuard.DefaultSize(primary, scale, _minWidth, _minHeight);
             (_window.Width, _window.Height) = (w, h);
             _window.WindowStartupLocation = _fallbackLocation;
             return;
         }
 
-        Restored = true;
         var place = PlacementGuard.Resolve(saved, Areas(), primary, scale, _minWidth, _minHeight);
+        if (!_keepSize) place = place with { Width = w, Height = h, Maximized = false };
         _window.Width = place.Width;
         _window.Height = place.Height;
         if (place.X is { } x && place.Y is { } y)

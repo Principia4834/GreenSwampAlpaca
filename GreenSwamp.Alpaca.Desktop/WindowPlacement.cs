@@ -7,7 +7,8 @@ namespace GreenSwamp.Alpaca.Desktop;
 // units, and Scale is the render scaling of the screen it was on.
 internal sealed record WindowPlacement(int X, int Y, double Width, double Height, bool Maximized, double Scale)
 {
-    private const double Smallest = 200;
+    // Below the smallest pop-out, which can be a short strip of controls.
+    private const double Smallest = 50;
     private const double Largest = 20000;
 
     [JsonIgnore]

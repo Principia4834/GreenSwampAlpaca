@@ -15,8 +15,8 @@ internal static class PlacementGuard
 {
     public const double MainMinWidth = 800;
     public const double MainMinHeight = 500;
-    public const double PopOutMinWidth = 360;
-    public const double PopOutMinHeight = 240;
+    public const double PopOutMinWidth = 100;
+    public const double PopOutMinHeight = 60;
 
     // The strip of the title bar that has to be on a screen for the window to be reachable.
     private const int TitleStrip = 40;

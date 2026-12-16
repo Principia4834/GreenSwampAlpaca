@@ -189,7 +189,7 @@ public partial class MainWindow : Window
     }
 
     internal static int ClampSize(JsonElement message, string name, int fallback) =>
-        message.TryGetProperty(name, out var value) && value.TryGetInt32(out var size) ? Math.Clamp(size, 200, 4000) : fallback;
+        message.TryGetProperty(name, out var value) && value.TryGetInt32(out var size) ? Math.Clamp(size, 60, 4000) : fallback;
 
     // Child pages must be one of the known server routes.
     private bool TryChildUri(string? path, out Uri? uri)

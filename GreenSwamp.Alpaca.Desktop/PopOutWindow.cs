@@ -20,15 +20,15 @@ internal sealed class PopOutWindow : Window
         Title = owner.Title;
         Icon = owner.Icon;
         CanResize = true;
-        MinWidth = 200;
-        MinHeight = 150;
+        MinWidth = PlacementGuard.PopOutMinWidth;
+        MinHeight = PlacementGuard.PopOutMinHeight;
         Content = _web;
         if (background is not null && Color.TryParse(background, out var color)) Background = new SolidColorBrush(color);
 
-        // A saved place was chosen by the person and is kept; otherwise the page asks for the size it wants.
-        var tracker = new PlacementTracker(this, "child-" + key, PlacementStore.Default,
-            PlacementGuard.PopOutMinWidth, PlacementGuard.PopOutMinHeight, new Size(width, height), WindowStartupLocation.CenterOwner);
-        _userSized = tracker.Restored;
+        // Only the position is remembered; the page always asks for the size it wants.
+        _ = new PlacementTracker(this, "child-" + key, PlacementStore.Default,
+            PlacementGuard.PopOutMinWidth, PlacementGuard.PopOutMinHeight, new Size(width, height), WindowStartupLocation.CenterOwner,
+            keepSize: false);
         Resized += (_, e) =>
         {
             if (e.Reason == WindowResizeReason.User) _userSized = true;
