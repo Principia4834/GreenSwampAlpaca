@@ -201,6 +201,26 @@ namespace GreenSwamp.Alpaca.Settings.Models
         [CommonSetting]
         public bool AlternatingPPEC { get; set; }
 
+        // PEC Settings (per mount; PEC models are JSON files in the device PEC folder; playback is never persisted on)
+        [CommonSetting]
+        public string PecModel { get; set; } = string.Empty;
+        [CommonSetting]
+        public double PecGain { get; set; } = 1.0;
+        [CommonSetting]
+        public double PecPhaseShiftDegrees { get; set; }
+        [CommonSetting]
+        public double PecWormPeriodSeconds { get; set; }
+        [CommonSetting]
+        public int PecHarmonics { get; set; } = 5;
+        [CommonSetting]
+        public int PecCaptureCycles { get; set; } = 3;
+        [CommonSetting]
+        public bool PecPlayOnConnect { get; set; }
+        [CommonSetting]
+        public bool PecReversePhd { get; set; }
+        [CommonSetting]
+        public string PecLineage { get; set; } = string.Empty;
+
         // Encoders
         [CommonSetting]
         public bool EncodersOn { get; set; }

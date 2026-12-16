@@ -1,4 +1,4 @@
-﻿{
+{
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://greenswampalpaca.com/schemas/settings-template.schema.json",
   "title": "Settings Template",
@@ -372,27 +372,15 @@
             }
           }
         },
-        "Pec360File": {
-          "type": "string",
-          "description": "Path to PEC 360 file"
-        },
-        "PecMode": {
-          "type": "string",
-          "enum": [ "PecWorm", "Pec360" ],
-          "description": "PEC mode"
-        },
-        "PecOffSet": {
-          "type": "integer",
-          "description": "PEC offset"
-        },
-        "PecOn": {
-          "type": "boolean",
-          "description": "Enable Periodic Error Correction"
-        },
-        "PecWormFile": {
-          "type": "string",
-          "description": "Path to PEC worm file"
-        },
+        "PecModel": { "type": "string", "description": "Name of the PEC model file in the device PEC folder", "default": "" },
+        "PecGain": { "type": "number", "description": "PEC playback gain", "minimum": 0, "maximum": 1.2, "default": 1.0 },
+        "PecPhaseShiftDegrees": { "type": "number", "description": "PEC playback phase shift in degrees", "minimum": -180, "maximum": 180, "default": 0 },
+        "PecWormPeriodSeconds": { "type": "number", "description": "Worm period in seconds; 0 asks the mount", "minimum": 0, "default": 0 },
+        "PecHarmonics": { "type": "integer", "description": "Harmonics fitted to a PEC capture or import", "minimum": 1, "maximum": 10, "default": 5 },
+        "PecCaptureCycles": { "type": "integer", "description": "Worm turns to capture", "minimum": 1, "maximum": 5, "default": 3 },
+        "PecPlayOnConnect": { "type": "boolean", "description": "Play the selected PEC model when the mount connects", "default": false },
+        "PecReversePhd": { "type": "boolean", "description": "Reverse PHD2 right ascension when capturing PEC", "default": false },
+        "PecLineage": { "type": "string", "description": "Lineage of the playing PEC model", "default": "" },
         "Port": {
           "type": "string",
           "description": "Serial port (e.g., COM1, COM3)"

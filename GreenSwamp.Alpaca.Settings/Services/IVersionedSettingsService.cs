@@ -41,6 +41,12 @@ namespace GreenSwamp.Alpaca.Settings.Services
         /// <summary>Gets the path to device-nn.settings.json for the specified device number (0-99).</summary>
         string GetDeviceSettingsPath(int deviceNumber);
 
+        /// <summary>
+        /// Gets the folder holding the PEC files for a device (device-nn.pec, beside device-nn.settings.json).
+        /// The folder is not created by this call.
+        /// </summary>
+        string GetDevicePecFolder(int deviceNumber);
+
         // -- Server-wide settings (monitor.settings.user.json) ----------------
 
         /// <summary>Gets the current monitor settings.</summary>

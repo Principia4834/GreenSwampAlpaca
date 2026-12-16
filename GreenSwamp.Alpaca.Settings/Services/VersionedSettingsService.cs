@@ -105,6 +105,13 @@ namespace GreenSwamp.Alpaca.Settings.Services
             return Path.Combine(_currentVersionPath, $"device-{deviceNumber:D2}.settings.json");
         }
 
+        public string GetDevicePecFolder(int deviceNumber)
+        {
+            if (deviceNumber < 0 || deviceNumber > 99)
+                throw new ArgumentOutOfRangeException(nameof(deviceNumber), "Device number must be 0–99.");
+            return Path.Combine(_currentVersionPath, $"device-{deviceNumber:D2}.pec");
+        }
+
         private SemaphoreSlim GetDeviceLock(int deviceNumber)
             => _deviceFileLocks.GetOrAdd(deviceNumber, _ => new SemaphoreSlim(1, 1));
 
@@ -215,6 +222,14 @@ namespace GreenSwamp.Alpaca.Settings.Services
                     File.Delete(path);
                     LogSafe("INFO", $"Deleted device-{deviceNumber:D2}.settings.json");
                 }
+
+                // PEC files belong to the mount and go with it
+                var pecFolder = GetDevicePecFolder(deviceNumber);
+                if (Directory.Exists(pecFolder))
+                {
+                    Directory.Delete(pecFolder, true);
+                    LogSafe("INFO", $"Deleted device-{deviceNumber:D2}.pec");
+                }
             }
             finally
             {
@@ -289,6 +304,26 @@ namespace GreenSwamp.Alpaca.Settings.Services
                     catch (Exception ex)
                     {
                         LogSafe("WARNING", $"  Failed to copy {Path.GetFileName(src)}: {ex.Message}");
+                    }
+                }
+
+                // Per-mount PEC models travel with the device settings
+                foreach (var srcDir in Directory.GetDirectories(previousPath, "device-??.pec", SearchOption.TopDirectoryOnly))
+                {
+                    var destDir = Path.Combine(_currentVersionPath, Path.GetFileName(srcDir));
+                    try
+                    {
+                        Directory.CreateDirectory(destDir);
+                        foreach (var file in Directory.GetFiles(srcDir))
+                        {
+                            var dest = Path.Combine(destDir, Path.GetFileName(file));
+                            if (!File.Exists(dest)) File.Copy(file, dest);
+                        }
+                        LogSafe("INFO", $"  Copied PEC folder {Path.GetFileName(srcDir)} from {sourceVersion}.");
+                    }
+                    catch (Exception ex)
+                    {
+                        LogSafe("WARNING", $"  Failed to copy PEC folder {Path.GetFileName(srcDir)}: {ex.Message}");
                     }
                 }
 

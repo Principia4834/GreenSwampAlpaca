@@ -94,9 +94,21 @@ public class CarouselSettingsServiceTests : IDisposable
     [Fact]
     public void FirstRun_SeedsDefaultFile()
     {
-        var svc = Create();
+        // The service seeds the file from <webroot>/images/carousel; the test output has no wwwroot.
+        var webRoot = Path.Combine(_root, "wwwroot");
+        foreach (var show in new[] { "reference", "astronomy" })
+        {
+            var dir = Path.Combine(webRoot, "images", "carousel", show);
+            Directory.CreateDirectory(dir);
+            File.WriteAllBytes(Path.Combine(dir, show + ".jpg"), [0xFF, 0xD8]);
+        }
+
+        var svc = new VersionedSettingsService(new ConfigurationBuilder().Build(), webRoot);
+
         Assert.True(File.Exists(svc.CarouselSettingsPath));
-        Assert.Equal(2, svc.GetCarouselSettings().Shows.Count);
+        var settings = svc.GetCarouselSettings();
+        Assert.Equal(2, settings.Shows.Count);
+        Assert.All(settings.Shows, s => Assert.Single(s.Slides));
     }
 
     [Fact]

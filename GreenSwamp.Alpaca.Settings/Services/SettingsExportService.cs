@@ -97,6 +97,13 @@ namespace GreenSwamp.Alpaca.Settings.Services
                             var fileName = Path.GetFileName(file);
                             filesToExport.Add((file, $"settings/{fileName}"));
                         }
+
+                        // Per-mount PEC models: device-nn.pec\*
+                        foreach (var file in GetPecFiles(versionedSettingsPath))
+                        {
+                            var relative = Path.GetRelativePath(versionedSettingsPath, file).Replace('\\', '/');
+                            filesToExport.Add((file, $"settings/{relative}"));
+                        }
                     }
 
                     // 2. Add user documents from GreenSwamp folder
@@ -158,6 +165,10 @@ namespace GreenSwamp.Alpaca.Settings.Services
             }
         }
 
+        private static IEnumerable<string> GetPecFiles(string settingsPath)
+            => Directory.GetDirectories(settingsPath, "device-??.pec", SearchOption.TopDirectoryOnly)
+                .SelectMany(d => Directory.GetFiles(d, "*", SearchOption.AllDirectories));
+
         public async Task<ExportInfo> GetExportInfoAsync(CancellationToken cancellationToken = default)
         {
             var exportInfo = new ExportInfo
@@ -172,7 +183,8 @@ namespace GreenSwamp.Alpaca.Settings.Services
                 var versionedSettingsPath = Path.GetDirectoryName(_settingsService.MonitorSettingsPath);
                 if (!string.IsNullOrWhiteSpace(versionedSettingsPath) && Directory.Exists(versionedSettingsPath))
                 {
-                    var jsonFiles = Directory.GetFiles(versionedSettingsPath, "*.json", SearchOption.TopDirectoryOnly);
+                    var jsonFiles = Directory.GetFiles(versionedSettingsPath, "*.json", SearchOption.TopDirectoryOnly)
+                        .Concat(GetPecFiles(versionedSettingsPath));
                     foreach (var file in jsonFiles)
                     {
                         exportInfo.FileCount++;

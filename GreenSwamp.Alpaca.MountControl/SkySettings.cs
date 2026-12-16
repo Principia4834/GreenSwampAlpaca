@@ -148,6 +148,17 @@ namespace GreenSwamp.Alpaca.MountControl
         private bool _pPecOn = false;
         private int _polarLedLevel = -1;
 
+        // PEC
+        private string _pecModelName = string.Empty;
+        private double _pecGain = 1.0;
+        private double _pecPhaseShiftDegrees = 0.0;
+        private double _pecWormPeriodSeconds = 0.0;
+        private int _pecHarmonics = 5;
+        private int _pecCaptureCycles = 3;
+        private bool _pecPlayOnConnect = false;
+        private bool _pecReversePhd = false;
+        private string _pecLineage = string.Empty;
+
         // Hand Controller (7 fields)
         private bool _hcAntiRa = false;
         private bool _hcAntiDec = false;
@@ -1531,6 +1542,146 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
+        #endregion
+
+        #region PEC
+
+        /// <summary>Name of the PEC model (a file in the device PEC folder) to play; empty for none. Playback itself is never persisted on.</summary>
+        public string PecModelName
+        {
+            get => _pecModelName;
+            set
+            {
+                var name = (value ?? string.Empty).Trim();
+                if (_pecModelName != name)
+                {
+                    _pecModelName = name;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Playback gain, 0 to 1.2.</summary>
+        public double PecGain
+        {
+            get => _pecGain;
+            set
+            {
+                var v = double.IsFinite(value) ? Math.Clamp(value, 0, 1.2) : 1.0;
+                if (_pecGain != v)
+                {
+                    _pecGain = v;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Playback phase shift in degrees, -180 to 180.</summary>
+        public double PecPhaseShiftDegrees
+        {
+            get => _pecPhaseShiftDegrees;
+            set
+            {
+                var v = double.IsFinite(value) ? Math.Clamp(value, -180, 180) : 0.0;
+                if (_pecPhaseShiftDegrees != v)
+                {
+                    _pecPhaseShiftDegrees = v;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Worm period in seconds; 0 asks the mount.</summary>
+        public double PecWormPeriodSeconds
+        {
+            get => _pecWormPeriodSeconds;
+            set
+            {
+                var v = double.IsFinite(value) && value > 0 ? value : 0.0;
+                if (_pecWormPeriodSeconds != v)
+                {
+                    _pecWormPeriodSeconds = v;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Harmonics fitted to a capture or imported file, 1 to 10.</summary>
+        public int PecHarmonics
+        {
+            get => _pecHarmonics;
+            set
+            {
+                var v = Math.Clamp(value, 1, 10);
+                if (_pecHarmonics != v)
+                {
+                    _pecHarmonics = v;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Worm turns to capture, 1 to 5.</summary>
+        public int PecCaptureCycles
+        {
+            get => _pecCaptureCycles;
+            set
+            {
+                var v = Math.Clamp(value, 1, 5);
+                if (_pecCaptureCycles != v)
+                {
+                    _pecCaptureCycles = v;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Reverse PHD2's right ascension when capturing; use if playback makes PHD2's RA worse.</summary>
+        public bool PecReversePhd
+        {
+            get => _pecReversePhd;
+            set
+            {
+                if (_pecReversePhd != value)
+                {
+                    _pecReversePhd = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Identifies the step count and capture the playing model belongs to; empty when unknown.</summary>
+        public string PecLineage
+        {
+            get => _pecLineage;
+            set
+            {
+                var v = (value ?? string.Empty).Trim();
+                if (_pecLineage != v)
+                {
+                    _pecLineage = v;
+                    OnPropertyChanged();
+                }
+            }
+        }
+        /// <summary>Start playing the selected model when the mount connects.</summary>
+        public bool PecPlayOnConnect
+        {
+            get => _pecPlayOnConnect;
+            set
+            {
+                if (_pecPlayOnConnect != value)
+                {
+                    _pecPlayOnConnect = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        #endregion
+
+        #region Batch 9: PPEC (continued)
+
         public int PolarLedLevel
         {
             get => _polarLedLevel;
@@ -1911,6 +2062,17 @@ namespace GreenSwamp.Alpaca.MountControl
                 _pPecOn = settings.PpecOn;
                 _polarLedLevel = settings.PolarLedLevel;
 
+                // PEC
+                _pecModelName = (settings.PecModel ?? string.Empty).Trim();
+                _pecGain = double.IsFinite(settings.PecGain) ? Math.Clamp(settings.PecGain, 0, 1.2) : 1.0;
+                _pecPhaseShiftDegrees = double.IsFinite(settings.PecPhaseShiftDegrees) ? Math.Clamp(settings.PecPhaseShiftDegrees, -180, 180) : 0.0;
+                _pecWormPeriodSeconds = double.IsFinite(settings.PecWormPeriodSeconds) && settings.PecWormPeriodSeconds > 0 ? settings.PecWormPeriodSeconds : 0.0;
+                _pecHarmonics = Math.Clamp(settings.PecHarmonics, 1, 10);
+                _pecCaptureCycles = Math.Clamp(settings.PecCaptureCycles, 1, 5);
+                _pecPlayOnConnect = settings.PecPlayOnConnect;
+                _pecReversePhd = settings.PecReversePhd;
+                _pecLineage = (settings.PecLineage ?? string.Empty).Trim();
+
                 // Hand Controller
                 _hcAntiRa = settings.HcAntiRa;
                 _hcAntiDec = settings.HcAntiDec;
@@ -2093,6 +2255,16 @@ namespace GreenSwamp.Alpaca.MountControl
 
                 settings.PpecOn = _pPecOn;
                 settings.PolarLedLevel = _polarLedLevel;
+
+                settings.PecModel = _pecModelName;
+                settings.PecGain = _pecGain;
+                settings.PecPhaseShiftDegrees = _pecPhaseShiftDegrees;
+                settings.PecWormPeriodSeconds = _pecWormPeriodSeconds;
+                settings.PecHarmonics = _pecHarmonics;
+                settings.PecCaptureCycles = _pecCaptureCycles;
+                settings.PecPlayOnConnect = _pecPlayOnConnect;
+                settings.PecReversePhd = _pecReversePhd;
+                settings.PecLineage = _pecLineage;
 
                 settings.HcAntiRa = _hcAntiRa;
                 settings.HcAntiDec = _hcAntiDec;

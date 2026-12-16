@@ -1,4 +1,4 @@
-﻿{
+{
     "$schema":  "./settings-template.schema.json",
     "Description":  "Common settings applicable to all alignment modes",
     "Version":  "1.0.0",
@@ -134,11 +134,15 @@
           "Y": 90.0
         }
       ],
-      "Pec360File": "",
-      "PecMode": "PecWorm",
-      "PecOffSet": 0,
-      "PecOn": false,
-      "PecWormFile": "",
+      "PecCaptureCycles": 3,
+      "PecGain": 1.0,
+      "PecHarmonics": 5,
+      "PecModel": "",
+      "PecPhaseShiftDegrees": 0.0,
+      "PecLineage": "",
+      "PecPlayOnConnect": false,
+      "PecReversePhd": false,
+      "PecWormPeriodSeconds": 0.0,
       "Port": "COM or /dev/tty",
       "PpecOn": false,
       "RaBacklash": 0,
