@@ -29,6 +29,7 @@
 			<Directory Id="INSTALLDIR" Name="Alpaca Server">
 				<Directory Id="DOCDIR" Name="docs" />
 			</Directory>
+			<Directory Id="DESKTOPDIR" Name="Alpaca Desktop" />
 		</Directory>
 	</StandardDirectory>
 
@@ -51,6 +52,16 @@
 						Icon="AppIcon.ico" />
 			  <RemoveFolder Id="RemoveStartMenuForApp" Directory="STARTMENUFOLDER" On="uninstall" />
 			  <RegistryValue Root="HKCU" Key="Software\GreenSwamp\AlpacaServer" Name="AppShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
+		  </Component>
+
+		  <Component Id="DesktopShortcutComponent">
+			  <Shortcut Id="DesktopShortcut"
+						Name="Desktop Client"
+						Description="Launch the GreenSwamp Alpaca Desktop Client"
+						Target="[DESKTOPDIR]GreenSwamp.Alpaca.Desktop.exe"
+						WorkingDirectory="DESKTOPDIR"
+						Icon="AppIcon.ico" />
+			  <RegistryValue Root="HKCU" Key="Software\GreenSwamp\AlpacaServer" Name="DesktopShortcutInstalled" Type="integer" Value="1" KeyPath="yes" />
 		  </Component>
 
 		  <!-- Shortcut: Open management UI in default browser -->
@@ -174,6 +185,11 @@
 	  <ComponentRef Id="QuickStartPdfComponent"/>
 	  <ComponentRef Id="UserGuideShortcutComponent"/>
 	  <ComponentRef Id="QuickStartShortcutComponent"/>
+	</Feature>
+
+	<Feature Id="DesktopClient" Title="Desktop Client" Description="Installs the recommended GreenSwamp Alpaca Desktop Client" Level="1" AllowAdvertise="no">
+	  <ComponentGroupRef Id="DesktopClientFiles"/>
+	  <ComponentRef Id="DesktopShortcutComponent"/>
 	</Feature>
 
 </Package>

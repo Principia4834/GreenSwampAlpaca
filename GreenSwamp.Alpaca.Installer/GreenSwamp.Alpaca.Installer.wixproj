@@ -24,6 +24,7 @@
     <PublishRid Condition="'$(PublishRid)' == ''">$(Platform)</PublishRid>
     <!-- PublishDir: CI passes via -p:PublishDir=...; local default relative to project -->
     <PublishDir Condition="'$(PublishDir)' == ''">$(MSBuildProjectDirectory)\..\publish\$(PublishRid)\</PublishDir>
+    <DesktopPublishDir Condition="'$(DesktopPublishDir)' == ''">$(MSBuildProjectDirectory)\..\publish\desktop\$(PublishRid)\</DesktopPublishDir>
     <!-- ICE validation requires elevation; suppress for local dev builds -->
     <!-- SuppressValidation Condition="'$(CI)' == ''">true</SuppressValidation -->
     <SuppressValidation>true</SuppressValidation>
@@ -53,7 +54,7 @@
   <PropertyGroup>
     <AppVersion Condition="'$(AppVersion)' == ''">1.0.0</AppVersion>
     <DocsDir Condition="'$(DocsDir)' == ''">$(MSBuildProjectDirectory)\..\GreenSwamp.Alpaca.Server\docs\</DocsDir>
-    <DefineConstants>$(DefineConstants);DocsDir=$(DocsDir);MinVerPatch=$(MinVerPatch);Version=$(AppVersion);UpgradeCode=$(UpgradeCode);PublishDir=$(PublishDir);Manufacturer=$(Manufacturer);</DefineConstants>
+    <DefineConstants>$(DefineConstants);DocsDir=$(DocsDir);MinVerPatch=$(MinVerPatch);Version=$(AppVersion);UpgradeCode=$(UpgradeCode);PublishDir=$(PublishDir);DesktopPublishDir=$(DesktopPublishDir);Manufacturer=$(Manufacturer);</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <Content Include="Resources\Banner.jpg" />
@@ -69,16 +70,18 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\GreenSwamp.Alpaca.Server\GreenSwamp.Alpaca.Server.csproj" />
+    <ProjectReference Include="..\GreenSwamp.Alpaca.Desktop\GreenSwamp.Alpaca.Desktop.csproj" />
   </ItemGroup>
-  <!-- Publish GreenSwamp.Alpaca.Server for the target RID before WiX compiles the .wxs files.
+  <!-- Publish the server and desktop client for the target RID before WiX compiles the .wxs files.
 		 $(PublishRid) is derived from $(Platform): x64 → win-x64, x86 → win-x86.
-		 This matches the publish profile names in Properties/PublishProfiles/.
-		 Pass -p:SkipPublish=true to skip this step when the publish output is already
-		 prepared externally (e.g. a CI pipeline publishes then calls dotnet build on this project). -->
+		 The server uses its matching publish profile; the desktop client uses equivalent publish settings.
+		 Pass -p:SkipPublish=true only when both publish outputs are already prepared externally
+		 in PublishDir and DesktopPublishDir (e.g. by the CI pipeline). -->
   <ItemGroup>
     <PackageReference Update="MinVer" Version="8.0.0" />
   </ItemGroup>
   <Target Name="_PublishServerBeforeWix" BeforeTargets="CoreCompile" Condition="'$(SkipPublish)' != 'true'">
     <MSBuild Projects="$(MSBuildProjectDirectory)\..\GreenSwamp.Alpaca.Server\GreenSwamp.Alpaca.Server.csproj" Targets="Restore;Publish" BuildInParallel="false" Properties="PublishProfile=$(PublishRid);Configuration=$(Configuration);Platform=AnyCPU" />
+    <MSBuild Projects="$(MSBuildProjectDirectory)\..\GreenSwamp.Alpaca.Desktop\GreenSwamp.Alpaca.Desktop.csproj" Targets="Restore;Publish" BuildInParallel="false" Properties="Configuration=$(Configuration);Platform=AnyCPU;RuntimeIdentifier=$(PublishRid);SelfContained=true;PublishSingleFile=true;PublishReadyToRun=false;PublishTrimmed=true;PublishDir=$(DesktopPublishDir)" />
   </Target>
 </Project>

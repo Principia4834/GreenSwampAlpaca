@@ -26,6 +26,9 @@
 		<Control Id="ServiceNote"   Type="Text"   X="20" Y="133" Width="330" Height="40"
 				 Text="Automatic is recommended for permanent observatory setups. Manual is useful if you run the server on demand or prefer to control it via the Services console."
 				 TabSkip="yes" />
+		<Control Id="InstallDesktop" Type="CheckBox" X="20" Y="185" Width="330" Height="18"
+				 Property="INSTALLDESKTOP" CheckBoxValue="1"
+				 Text="Install Desktop Client (recommended)" />
 
 		<!-- Footer -->
 		<Control Id="BottomLine"    Type="Line"   X="0"  Y="234" Width="370" Height="0" />
@@ -35,6 +38,8 @@
 		</Control>
 		<Control Id="Next" Type="PushButton" Text="&amp;Next"   TabSkip="no" Default="yes"
 				 Height="17" Width="56" X="236" Y="243">
+		  <Publish Event="AddLocal" Value="DesktopClient" Condition="INSTALLDESKTOP = &quot;1&quot;" />
+		  <Publish Event="Remove" Value="DesktopClient" Condition="NOT INSTALLDESKTOP" />
 		  <Publish Event="NewDialog" Value="VerifyReadyDlg" />
 		</Control>
 		<Control Id="Cancel" Type="PushButton" Text="Cancel"    TabSkip="no" Cancel="yes"
@@ -66,6 +71,7 @@
 
 	<!-- Default to automatic; secured so it survives deferred execution -->
 	<Property Id="SERVICESTART" Value="auto" Secure="yes" />
+	<Property Id="INSTALLDESKTOP" Value="1" Secure="yes" />
 
   </Fragment>
 </Wix>

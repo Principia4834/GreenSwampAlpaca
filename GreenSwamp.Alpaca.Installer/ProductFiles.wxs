@@ -78,6 +78,11 @@
 			<Files Directory="INSTALLDIR" Subdirectory="wwwroot\model3d\models" Include="$(var.PublishDir)\wwwroot\model3d\models\*.obj" />
 
 		</ComponentGroup>
+		<ComponentGroup Id="DesktopClientFiles">
+			<Files Directory="DESKTOPDIR" Include="$(var.DesktopPublishDir)\**">
+				<Exclude Files="$(var.DesktopPublishDir)\**.pdb" />
+			</Files>
+		</ComponentGroup>
 		<Feature Id="UserApp" />
 	</Fragment>
 </Wix>
