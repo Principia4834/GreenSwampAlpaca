@@ -38,9 +38,10 @@ public static class GsThemeCss
         var dims = string.Join(",", GsThemeCatalog.All
             .Where(t => t.Dimming is not null)
             .Select(t => $"\"{t.Id}\":[{t.Dimming!.Min},{t.Dimming.Default},{t.Dimming.Max},{t.Dimming.Step}]"));
-        var variants = JsonSerializer.Serialize(GsThemeCatalog.Colours.Values
-            .SelectMany(colour => new[] { colour.Light.Id, colour.Dark.Id }.Distinct()
-                .Select(id => new { Id = id, colour.Light, colour.Dark }))
+        var variants = JsonSerializer.Serialize(GsThemeCatalog.Variants
+            .SelectMany(variant => new[] { variant.Light.Id, variant.Dark.Id }.Distinct()
+                .Select(id => new { Id = id, variant.Light, variant.Dark }))
+            .DistinctBy(entry => entry.Id)
             .ToDictionary(entry => entry.Id, entry => new { light = entry.Light.Id, dark = entry.Dark.Id }));
         var baseFontPx = (int)GsZoom.BaseFontSizePx;
         return $$"""

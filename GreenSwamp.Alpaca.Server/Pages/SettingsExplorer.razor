@@ -34,13 +34,6 @@
             <MudSwitch T="bool" Value="_showHidden" ValueChanged="OnShowHiddenChanged"
                        Label="@Loc["SE_ShowHidden"]" Color="Color.Warning" Size="Size.Small" />
         </MudTooltip>
-        <MudButton Color="Color.Default"
-            Variant="Variant.Outlined"
-            Size="Size.Small"
-            StartIcon="@Icons.Material.Filled.Download"
-            OnClick="OpenExportDialog">
-            @Loc["MountCfg_Export"]
-        </MudButton>
         @if (CanOpenSettingsFolder)
         {
             <MudButton Color="Color.Default"
@@ -204,14 +197,6 @@
 </MudGrid>
 
 @code {
-    private async Task OpenExportDialog()
-    {
-        var parameters = new DialogParameters();
-        var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
-
-        await DialogService.ShowAsync<SettingsExportDialog>("", parameters, options);
-    }
-
     private bool? _canOpenSettingsFolder;
 
     // Evaluated once on first render, while the initial HttpContext is still available.

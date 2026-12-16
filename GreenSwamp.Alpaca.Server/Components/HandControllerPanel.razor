@@ -100,6 +100,7 @@
                             Color="Color.Primary"
                             Size="Size.Small"
                             SelectionMode="SelectionMode.SingleSelection"
+                            Outlined="@IsEnabled"
                             Disabled="@(!IsEnabled)">
             <MudTooltip Text="@Loc["HandCtl_AxesTooltip"]">
                     <MudToggleItem Value="@HcMode.Axes" Text="@Loc["HandCtl_Axes"]" Class="mud-width-full rounded-0" />

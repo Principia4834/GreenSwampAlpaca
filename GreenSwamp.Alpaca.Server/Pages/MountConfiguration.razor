@@ -11,21 +11,13 @@
 
 <PageTitle>@Loc["MountCfg_Title"]</PageTitle>
 
-<MudStack Row="true" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween" Class="mb-4">
-    <MudText Typo="Typo.h3">@Loc["MountCfg_Title"]</MudText>
+<MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.FlexStart" Spacing="3" Class="mb-4">
+    <MudText Typo="Typo.h3" Color="Color.Tertiary">@Loc["MountCfg_Title"]</MudText>
 
     @if (IsActiveMountSimulator)
     {
         <SimulatorBadge />
     }
-
-    <MudButton Color="Color.Default"
-               Variant="Variant.Outlined"
-               Size="Size.Small"
-               StartIcon="@Icons.Material.Filled.Download"
-               OnClick="OpenExportDialog">
-        @Loc["MountCfg_Export"]
-    </MudButton>
 </MudStack>
 
 @if (_alpacaDevices.Count == 0)

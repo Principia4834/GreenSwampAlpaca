@@ -542,6 +542,12 @@
   <data name="Theme_Steel" xml:space="preserve"><value>Acier</value></data>
   <data name="Theme_Nebula" xml:space="preserve"><value>Nébuleuse</value></data>
   <data name="Theme_Copper" xml:space="preserve"><value>Cuivre</value></data>
+  <data name="Theme_Amber" xml:space="preserve"><value>Ambre</value></data>
+  <data name="Theme_Aqua" xml:space="preserve"><value>Aqua</value></data>
+    <data name="Ui_ThemeBackground" xml:space="preserve"><value>Arrière-plan</value></data>
+    <data name="Bg_Neutral" xml:space="preserve"><value>Gris neutre</value></data>
+    <data name="Bg_Green" xml:space="preserve"><value>Teinte verte</value></data>
+    <data name="Bg_Blue" xml:space="preserve"><value>Teinte bleue</value></data>
   <data name="Theme_RedLight" xml:space="preserve"><value>Lumière rouge</value></data>
   <data name="Ui_NotImplemented" xml:space="preserve"><value>Non implémenté</value></data>
   <data name="Ui_Theme_BrowserOnly" xml:space="preserve"><value>Enregistré uniquement dans ce navigateur.</value></data>

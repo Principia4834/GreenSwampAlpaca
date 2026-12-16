@@ -124,6 +124,7 @@
         @* Coordinate system selector (left) + connect button (right) *@
             <MudStack Row="true" Spacing="2" AlignItems="AlignItems.Center" Justify="Justify.SpaceBetween">
                 <MudToggleGroup T="CoordMode" @bind-Value="_coordMode" Size="Size.Small" Color="Color.Primary"
+                                                Outlined="@IsUiClientConnected"
                                 SelectionMode="SelectionMode.SingleSelection"
                                 Disabled="@(!IsUiClientConnected)">
                     <MudTooltip Text="@Loc["GoTo_UseRaDec"]">

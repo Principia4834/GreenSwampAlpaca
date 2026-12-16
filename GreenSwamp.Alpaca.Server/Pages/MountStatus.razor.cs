@@ -116,14 +116,6 @@ namespace GreenSwamp.Alpaca.Server.Pages
             ActiveViews.Remove(_viewSessionId);
         }
 
-        private async Task OpenExportDialog()
-        {
-            var parameters = new DialogParameters();
-            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
-
-            await DialogService.ShowAsync<SettingsExportDialog>("", parameters, options);
-        }
-
         private List<int> GetConfiguredDeviceNumbers() =>
             [.. _alpacaDevices
                 .Select(d => d.DeviceNumber)

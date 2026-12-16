@@ -171,14 +171,6 @@ namespace GreenSwamp.Alpaca.Server.Pages
             ActiveViews.Remove(_viewSessionId);
         }
 
-        private async Task OpenExportDialog()
-        {
-            var parameters = new DialogParameters();
-            var options = new DialogOptions { MaxWidth = MaxWidth.ExtraSmall, FullWidth = true};
-
-            await DialogService.ShowAsync<SettingsExportDialog>(null, parameters, options);
-        }
-
         /// <summary>Returns true when the UI's internal client is registered as connected.</summary>
         private bool IsUiClientConnected(int dn) =>
             MountRegistry.GetInstance(dn)?.IsClientConnected(UiClientId) ?? false;

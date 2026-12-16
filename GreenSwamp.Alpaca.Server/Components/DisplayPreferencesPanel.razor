@@ -51,6 +51,31 @@
         </MudSelect>
     </MudTooltip>
 
+    <MudSelect T="string"
+               Value="ThemeService.Background"
+               ValueChanged="OnBackgroundChanged"
+               Label="@Loc["Ui_ThemeBackground"]"
+               ToStringFunc="@BackgroundLabel"
+               Disabled="@(ThemeService.Colour == GsThemeCatalog.Red)"
+               HelperText="@(ThemeService.Colour == GsThemeCatalog.Red ? Loc["Ui_Theme_RedAlwaysDark"].Value : Loc["Ui_Theme_BrowserOnly"].Value)"
+               Error="@_themeNotSaved"
+               ErrorText="@Loc["Ui_Theme_NotSaved"].Value">
+        @foreach (var background in GsThemeCatalog.Backgrounds.Values)
+        {
+            var palette = ThemePalette(GsThemeCatalog.ForColour(ThemeService.Colour, ThemeService.Current.IsDark, background.Id));
+            <MudSelectItem T="string" Value="@background.Id">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2">
+                    <span style="display:inline-flex; gap:0.125rem; padding:0.125rem; border:1px solid var(--mud-palette-lines-inputs); border-radius:0.25rem;">
+                        <span style="width:0.75rem; height:0.75rem; border-radius:0.125rem; background-color:@Hex(palette.Background);"></span>
+                        <span style="width:0.75rem; height:0.75rem; border-radius:0.125rem; background-color:@Hex(palette.Surface);"></span>
+                        <span style="width:0.75rem; height:0.75rem; border-radius:0.125rem; background-color:@Hex(palette.BackgroundGray);"></span>
+                    </span>
+                    <MudText Typo="Typo.body1">@Loc[background.NameKey]</MudText>
+                </MudStack>
+            </MudSelectItem>
+        }
+    </MudSelect>
+
     @if (ThemeService.Current.Dimming is { } dimming)
     {
         <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Ui_NightLevel_Tip"]" Placement="Placement.Right" Arrow="true">
@@ -175,6 +200,13 @@
     {
         _themeNotSaved = !await ThemeService.SetColourAsync(colour);
     }
+
+    private async Task OnBackgroundChanged(string background)
+    {
+        _themeNotSaved = !await ThemeService.SetBackgroundAsync(background);
+    }
+
+    private string BackgroundLabel(string background) => Loc[GsThemeCatalog.Backgrounds[background].NameKey].Value;
 
     private string ModeLabel(string mode) => Loc[mode switch
     {

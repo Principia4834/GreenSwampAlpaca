@@ -22,6 +22,8 @@ public sealed class ThemeService(IBrowserSettingsService browserSettings, IJSRun
 
     public string Colour => GsThemeCatalog.ColourOf(Current);
 
+    public string Background => GsThemeCatalog.BackgroundOf(Current);
+
     public int NightLevel => Current.Dimming is { } dimming ? dimming.Normalize(_nightLevel ?? dimming.Default) : 100;
 
     public int? ZoomPercent { get; private set; }
@@ -47,7 +49,7 @@ public sealed class ThemeService(IBrowserSettingsService browserSettings, IJSRun
         ZoomPercent = preference.ZoomPercent is { } zoom ? GsZoom.NormalizePercent(zoom) : null;
         _systemObserver = DotNetObjectReference.Create(this);
         _systemDark = await js.InvokeAsync<bool>("gsTheme.watchSystem", _systemObserver);
-        await ApplyAsync(GsThemeCatalog.ForColour(GsThemeCatalog.ColourOf(savedTheme), IsDark()));
+        await ApplyAsync(GsThemeCatalog.ForColour(GsThemeCatalog.ColourOf(savedTheme), IsDark(), GsThemeCatalog.BackgroundOf(savedTheme)));
         DisplayChanged?.Invoke();
         await CallBrowserAsync("gsTheme.ready");
     }
@@ -74,7 +76,7 @@ public sealed class ThemeService(IBrowserSettingsService browserSettings, IJSRun
         }
 
         Mode = mode;
-        await ApplyAsync(GsThemeCatalog.ForColour(Colour, IsDark()));
+        await ApplyAsync(GsThemeCatalog.ForColour(Colour, IsDark(), Background));
         DisplayChanged?.Invoke();
         return await PersistAsync();
     }
@@ -86,7 +88,18 @@ public sealed class ThemeService(IBrowserSettingsService browserSettings, IJSRun
             return false;
         }
 
-        await ApplyAsync(GsThemeCatalog.ForColour(colour, IsDark()));
+        await ApplyAsync(GsThemeCatalog.ForColour(colour, IsDark(), Background));
+        return await PersistAsync();
+    }
+
+    public async Task<bool> SetBackgroundAsync(string background)
+    {
+        if (!GsThemeCatalog.Backgrounds.ContainsKey(background))
+        {
+            return false;
+        }
+
+        await ApplyAsync(GsThemeCatalog.ForColour(Colour, IsDark(), background));
         return await PersistAsync();
     }
 
@@ -96,7 +109,7 @@ public sealed class ThemeService(IBrowserSettingsService browserSettings, IJSRun
         _systemDark = isDark;
         if (Mode == GsThemeCatalog.System)
         {
-            await ApplyAsync(GsThemeCatalog.ForColour(Colour, isDark));
+            await ApplyAsync(GsThemeCatalog.ForColour(Colour, isDark, Background));
         }
     }
 

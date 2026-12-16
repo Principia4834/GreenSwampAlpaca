@@ -17,7 +17,7 @@
     --gs-warning: var(--mud-palette-warning);
     --gs-error: var(--mud-palette-error);
     --gs-info: var(--mud-palette-info);
-    /* Accent (Tertiary): brand mark, selected tab, clock only. Never links, outlines or focus rings. */
+    /* Accent (Tertiary): brand mark, selected tab, clock and panel headings only. Never links, outlines or focus rings. */
     --gs-accent: var(--mud-palette-tertiary);
     /* Fixed brand green for the home hero, which sits on a photo rather than a theme surface. */
     --gs-brand-green: #4caf50;
@@ -54,7 +54,7 @@
 
 /* --- Telescope State — panel group heading ------------------ */
 .gs-panel-heading {
-    color:          var(--gs-text-secondary);
+    color:          var(--gs-accent);
     letter-spacing: 0.08em;
     text-transform: none;
 }

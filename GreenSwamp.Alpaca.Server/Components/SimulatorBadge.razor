@@ -1,5 +1,7 @@
-﻿<MudPaper Elevation="0"
-          Class="d-flex align-center justify-center pa-1"
-          Style="background-color: var(--mud-palette-primary); border-radius: 8px; flex: 0 0 33%; max-width: 33%;">
-    <MudText Typo="Typo.h5" Style="color: var(--mud-palette-primary-text);">@Loc["MC_Simulator"]</MudText>
-</MudPaper>
+﻿@* Non-interactive outlined badge shown in the page title bar while the active mount is the simulator. *@
+<MudButton Color="Color.Primary"
+           Variant="Variant.Outlined"
+           DropShadow="false"
+           Ripple="false"
+           Class="pe-none"
+           tabindex="-1">@Loc["MC_Simulator"]</MudButton>

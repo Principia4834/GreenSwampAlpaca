@@ -16,6 +16,9 @@ public interface IThemeService
     /// <summary>The selected theme colour.</summary>
     string Colour { get; }
 
+    /// <summary>The selected background id (neutral, green or blue); chosen independently of the colour.</summary>
+    string Background { get; }
+
     /// <summary>Raised after <see cref="Current"/> changes. May be raised on any thread; marshal to the renderer before use.</summary>
     event Action? Changed;
 
@@ -39,6 +42,9 @@ public interface IThemeService
 
     /// <summary>Sets the theme colour and stores it in this browser.</summary>
     Task<bool> SetColourAsync(string colour);
+
+    /// <summary>Sets the background tint and stores it in this browser.</summary>
+    Task<bool> SetBackgroundAsync(string background);
 
     /// <summary>Applies a brightness level at once and stores it shortly afterwards. Returns false when the active theme cannot be dimmed.</summary>
     Task<bool> SetNightLevelAsync(int level);

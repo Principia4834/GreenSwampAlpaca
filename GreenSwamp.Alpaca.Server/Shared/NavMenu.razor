@@ -1,4 +1,5 @@
 ﻿@using GreenSwamp.Alpaca.Server.Components.Dialogs
+@using GreenSwamp.Alpaca.Server.Components.About
 @using GreenSwamp.Alpaca.MountControl;
 @inject IJSRuntime JS
 @inject ISnackbar Snackbar
@@ -38,6 +39,14 @@
 
     <MudDivider Class="my-2" />
 
+    @* Help action *@
+    <MudTooltip Text="@Loc["Layout_Help"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
+        <MudNavLink Icon="@Icons.Material.Filled.HelpOutline" IconColor="Color.Tertiary" Class="mud-tertiary-text"
+                    OnClick="OpenAboutDialogAsync">@Loc["Layout_Help"]</MudNavLink>
+    </MudTooltip>
+
+    <MudDivider Class="my-2" />
+
     @* Shutdown action *@
     <MudTooltip Text="@Loc["Nav_Shutdown"]" Placement="Placement.Right" Disabled="@(!Collapsed)" RootStyle="display:block">
         <MudNavLink Icon="@Icons.Material.Filled.PowerSettingsNew"
@@ -73,6 +82,19 @@
             Position = DialogPosition.Center
         };
         await DialogService.ShowAsync<DisplayPreferencesDialog>(string.Empty, options);
+    }
+
+    private async Task OpenAboutDialogAsync()
+    {
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.Small,
+            FullWidth = false,
+            CloseOnEscapeKey = true,
+            CloseButton = true,
+            Position = DialogPosition.Center
+        };
+        await DialogService.ShowAsync<AboutDialog>("", options);
     }
 
     private async Task OpenShutdownDialogAsync()

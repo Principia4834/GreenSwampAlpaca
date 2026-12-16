@@ -542,6 +542,12 @@
   <data name="Theme_Steel" xml:space="preserve"><value>钢铁</value></data>
   <data name="Theme_Nebula" xml:space="preserve"><value>星云</value></data>
   <data name="Theme_Copper" xml:space="preserve"><value>铜色</value></data>
+  <data name="Theme_Amber" xml:space="preserve"><value>琥珀色</value></data>
+  <data name="Theme_Aqua" xml:space="preserve"><value>水蓝色</value></data>
+    <data name="Ui_ThemeBackground" xml:space="preserve"><value>背景</value></data>
+    <data name="Bg_Neutral" xml:space="preserve"><value>中性灰</value></data>
+    <data name="Bg_Green" xml:space="preserve"><value>绿色调</value></data>
+    <data name="Bg_Blue" xml:space="preserve"><value>蓝色调</value></data>
   <data name="Theme_RedLight" xml:space="preserve"><value>红光</value></data>
   <data name="Ui_NotImplemented" xml:space="preserve"><value>未实现</value></data>
   <data name="Ui_Theme_BrowserOnly" xml:space="preserve"><value>仅保存在此浏览器中。</value></data>

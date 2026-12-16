@@ -58,6 +58,17 @@ public sealed record GsThemeDefinition(
 /// <summary>A selectable colour and its light and dark palette definitions.</summary>
 public sealed record GsThemeColour(string Id, string NameKey, GsThemeDefinition Light, GsThemeDefinition Dark);
 
+/// <summary>The four background surfaces a tint replaces. Text colours stay those of the base surfaces.</summary>
+public sealed record GsTint(string Background, string Surface, string BackgroundGray, string Appbar);
+
+/// <summary>
+/// A selectable background, chosen independently of the Theme Colour. A null tint keeps the neutral grey surfaces.
+/// </summary>
+public sealed record GsBackground(string Id, string NameKey, GsTint? Dark, GsTint? Light);
+
+/// <summary>One Theme Colour on one background, in both appearance modes.</summary>
+public sealed record GsThemeVariant(string Colour, string Background, GsThemeDefinition Light, GsThemeDefinition Dark);
+
 /// <summary>
 /// The themes offered to the user. The first entry is the default for a browser with no stored preference.
 /// </summary>
@@ -81,6 +92,8 @@ public static class GsThemeCatalog
     public const string Steel = "steel";
     public const string Nebula = "nebula";
     public const string Copper = "copper";
+    public const string Amber = "amber";
+    public const string Aqua = "aqua";
     public const string Red = "red";
     public const string Light = "light";
     public const string Dark = "dark";
@@ -91,6 +104,13 @@ public static class GsThemeCatalog
         new GsThemeDefinition($"light-{id}", nameKey, seed, GsSurfaces.Light with { TextPrimary = "#000000" }, ControlContrast: 3.05),
         new GsThemeDefinition($"dark-{id}", nameKey, seed, GsSurfaces.Dark with { TextPrimary = "#ffffff" }, ControlContrast: 3.05));
 
+    // Bright highlight themes. Seed is used as-is for the accent (about 10:1 amber, 7.7:1 aqua on the dark surfaces). Control colour is kept
+    // bright: dark mode needs 7.5:1 so it stays near the seed; light mode needs 4.6:1 so fills carry readable text.
+    private static GsThemeColour CreateBrightColour(string id, string nameKey, string seed) => new(
+        id, nameKey,
+        new GsThemeDefinition($"light-{id}", nameKey, seed, GsSurfaces.Light with { TextPrimary = "#000000" }, ControlSaturation: 1.0, ControlContrast: 4.6),
+        new GsThemeDefinition($"dark-{id}", nameKey, seed, GsSurfaces.Dark with { TextPrimary = "#ffffff" }, ControlSaturation: 1.0, ControlContrast: 7.5));
+
     public static IReadOnlyDictionary<string, GsThemeColour> Colours { get; } =
         new Dictionary<string, GsThemeColour>(StringComparer.Ordinal)
         {
@@ -100,16 +120,65 @@ public static class GsThemeCatalog
             [Steel] = CreateColour(Steel, "Theme_Steel", "#58768e"),
             [Nebula] = CreateColour(Nebula, "Theme_Nebula", "#746485"),
             [Copper] = CreateColour(Copper, "Theme_Copper", "#a16d4d"),
+            [Amber] = CreateBrightColour(Amber, "Theme_Amber", "#f0c33c"),
+            [Aqua] = CreateBrightColour(Aqua, "Theme_Aqua", "#1fd6a6"),
             [Red] = new(Red, "Theme_RedLight", NightRed, NightRed)
         };
 
-    public static IReadOnlyList<GsThemeDefinition> All { get; } = Colours.Values
-        .SelectMany(colour => new[] { colour.Dark, colour.Light }).Distinct().ToArray();
+    // Subtle tints: each surface keeps the luminance of the neutral grey it replaces, so text and accent contrast are unchanged
+    // (the palette builder still checks every accent and control colour against the tinted surfaces).
+    public const string Neutral = "neutral";
+    public const string GreenTint = "green";
+    public const string BlueTint = "blue";
 
-    private static readonly IReadOnlyDictionary<string, GsThemeColour> ColoursByThemeId = Colours.Values
-        .SelectMany(colour => new[] { (colour.Dark.Id, Colour: colour), (colour.Light.Id, Colour: colour) })
+    // Neutral first: it must win when a single-hue theme maps every background to the same id.
+    // The other two are tints of the neutral grey surfaces, so they can be used with any Theme Colour.
+    // GsTint values are background, surface, backgroundGray, appbar. Text colours are unchanged.
+    public static IReadOnlyDictionary<string, GsBackground> Backgrounds { get; } =
+        new Dictionary<string, GsBackground>(StringComparer.Ordinal)
+        {
+            [Neutral] = new(Neutral, "Bg_Neutral", null, null),
+            [GreenTint] = new(GreenTint, "Bg_Green",
+                Dark: new GsTint("#101512", "#19201c", "#252d28", "#0c110e"),
+                Light: new GsTint("#f0f4f1", "#f7faf8", "#e7eee9", "#e7eee9")),
+            [BlueTint] = new(BlueTint, "Bg_Blue",
+                Dark: new GsTint("#101318", "#1a1f27", "#262d38", "#0c1016"),
+                Light: new GsTint("#eff3f8", "#f6f9fc", "#e6ecf3", "#e6ecf3"))
+        };
+
+    private static GsThemeDefinition Tinted(GsThemeDefinition theme, GsBackground background)
+    {
+        var tint = theme.IsDark ? background.Dark : background.Light;
+        if (tint is null || theme.Monochrome)
+        {
+            return theme;
+        }
+
+        return theme with
+        {
+            Id = $"{theme.Id}-{background.Id}",
+            Surfaces = theme.Surfaces with
+            {
+                Background = tint.Background,
+                Surface = tint.Surface,
+                BackgroundGray = tint.BackgroundGray,
+                Appbar = tint.Appbar
+            }
+        };
+    }
+
+    public static IReadOnlyList<GsThemeVariant> Variants { get; } = Colours.Values
+        .SelectMany(colour => Backgrounds.Values.Select(background =>
+            new GsThemeVariant(colour.Id, background.Id, Tinted(colour.Light, background), Tinted(colour.Dark, background))))
+        .ToArray();
+
+    public static IReadOnlyList<GsThemeDefinition> All { get; } = Variants
+        .SelectMany(variant => new[] { variant.Dark, variant.Light }).Distinct().ToArray();
+
+    private static readonly IReadOnlyDictionary<string, GsThemeVariant> VariantsByThemeId = Variants
+        .SelectMany(variant => new[] { (variant.Dark.Id, Variant: variant), (variant.Light.Id, Variant: variant) })
         .DistinctBy(entry => entry.Id)
-        .ToDictionary(entry => entry.Id, entry => entry.Colour, StringComparer.Ordinal);
+        .ToDictionary(entry => entry.Id, entry => entry.Variant, StringComparer.Ordinal);
 
     public static GsThemeDefinition Default => Colours[Green].Dark;
 
@@ -117,11 +186,13 @@ public static class GsThemeCatalog
     public static GsThemeDefinition Resolve(string? id) =>
         All.FirstOrDefault(t => string.Equals(t.Id, id, StringComparison.Ordinal)) ?? Default;
 
-    public static string ColourOf(GsThemeDefinition theme) => ColoursByThemeId[theme.Id].Id;
+    public static string ColourOf(GsThemeDefinition theme) => VariantsByThemeId[theme.Id].Colour;
 
-    public static GsThemeDefinition ForColour(string colour, bool isDark)
+    public static string BackgroundOf(GsThemeDefinition theme) => VariantsByThemeId[theme.Id].Background;
+
+    public static GsThemeDefinition ForColour(string colour, bool isDark, string background = Neutral)
     {
-        var entry = Colours[colour];
+        var entry = Variants.First(v => v.Colour == colour && v.Background == (Backgrounds.ContainsKey(background) ? background : Neutral));
         return isDark ? entry.Dark : entry.Light;
     }
 }

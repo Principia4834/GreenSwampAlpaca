@@ -42,14 +42,6 @@ namespace GreenSwamp.Alpaca.Server.Pages
                 .Select(d => d.DeviceNumber)
                 .OrderBy(d => d)];
 
-        private async Task OpenExportDialog()
-        {
-            var parameters = new DialogParameters();
-            var options = new DialogOptions { MaxWidth = MaxWidth.Small, FullWidth = true };
-
-            await DialogService.ShowAsync<SettingsExportDialog>("", parameters, options);
-        }
-
         private string TabLabel(int deviceNumber)
         {
             var device = _alpacaDevices.FirstOrDefault(d => d.DeviceNumber == deviceNumber);

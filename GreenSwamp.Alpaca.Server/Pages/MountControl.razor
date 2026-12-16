@@ -20,38 +20,42 @@
 }
 
 <MudPaper Elevation="1" Class="px-3 py-2 mb-3">
-    <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.FlexStart" Spacing="3">
-        <MudText Typo="Typo.h3">@Loc["MCtl_Title"]</MudText>
-        @if (IsActiveMountSimulator)
-        {
-            <MudButton Color="Color.Primary" Variant="Variant.Filled" DisableElevation="true" DisableRipple="true"
-                       Style="pointer-events:none;" tabindex="-1">@Loc["MC_Simulator"]</MudButton>
-        }
+    @* Equal columns keep the status bar on the page centre; they stack when the width is too small. *@
+    <MudGrid Spacing="2" Class="align-center">
+        <MudItem xs="12" md="4" Class="d-flex justify-start">
+            <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                <MudText Typo="Typo.h3" Color="Color.Tertiary">@Loc["MCtl_Title"]</MudText>
+                @if (IsActiveMountSimulator)
+                {
+                    <SimulatorBadge />
+                }
+            </MudStack>
+        </MudItem>
         @if (topDn >= 0)
         {
             var topState = StateService.GetCurrentState(topDn);
-            <MountStateIndicators State="@topState" />
-            <PopOutButton Url="@($"/popout/status/{topDn}")"
-                          WindowKey="@($"gs-popout-status-{topDn}")"
-                          Width="700" Height="140" />
-            <MudTooltip Text="@Loc["MountButtons_StopTooltip"]" Placement="Placement.Bottom" Arrow="true">
-                <MudButton StartIcon="@Icons.Material.Filled.StopCircle"
-                           Color="Color.Error"
-                           Variant="Variant.Filled"
-                           Class="gs-stop"
-                           Disabled="@(!topState.HasEverBeenConnected)"
-                           OnClick="@(() => OnStopClickAsync(topDn))">
-                    @Loc["Common_Stop"]
-                </MudButton>
-            </MudTooltip>
+            <MudItem xs="12" md="4" Class="d-flex justify-center">
+                <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="3">
+                    <MountStateIndicators State="@topState" />
+                    <PopOutButton Url="@($"/popout/status/{topDn}")"
+                                  WindowKey="@($"gs-popout-status-{topDn}")"
+                                  Width="700" Height="140" />
+                </MudStack>
+            </MudItem>
+            <MudItem xs="12" md="4" Class="d-flex justify-end">
+                <MudTooltip Text="@Loc["MountButtons_StopTooltip"]" Placement="Placement.Bottom" Arrow="true">
+                    <MudButton StartIcon="@Icons.Material.Filled.StopCircle"
+                               Color="Color.Error"
+                               Variant="Variant.Filled"
+                               Class="gs-stop"
+                               Disabled="@(!topState.HasEverBeenConnected)"
+                               OnClick="@(() => OnStopClickAsync(topDn))">
+                        @Loc["Common_Stop"]
+                    </MudButton>
+                </MudTooltip>
+            </MudItem>
         }
-        <MudButton Color="Color.Default"
-                   Variant="Variant.Outlined"
-                   StartIcon="@Icons.Material.Filled.Download"
-                   OnClick="OpenExportDialog">
-            @Loc["MountCfg_Export"]
-        </MudButton>
-    </MudStack>
+    </MudGrid>
 </MudPaper>
 
 @if (_alpacaDevices.Count == 0)
@@ -102,7 +106,7 @@ else
                                         <MudTooltip Text="@(connecting ? Loc["MCtl_Connecting"].Value : isUiClientConnected ? Loc["MCtl_Disconnect"].Value : Loc["MCtl_Connect"].Value)"
                                                     Placement="Placement.Top" Arrow="true">
                                             <MudIconButton Color="@(isUiClientConnected ? Color.Default : Color.Primary)"
-                                                           Class="@(isUiClientConnected ? "gs-danger-on-hover" : null)"
+                                                           Class="@(isUiClientConnected ? "gs-icon-button-rounded gs-danger-on-hover" : "gs-icon-button-rounded")"
                                                            Size="Size.Large"
                                                            Variant="@(isUiClientConnected ? Variant.Outlined : Variant.Filled)"
                                                            Disabled="@connecting"
