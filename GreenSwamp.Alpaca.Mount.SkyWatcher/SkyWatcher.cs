@@ -57,7 +57,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private long[] _breakSteps = new long[2];
         private readonly double[] _stepsPerSecond = new double[2];
         private bool _lowVoltageEventState; // Low voltage event state
-        private Action<double[]>? _stepsCallback;
+        private Action<double[], DateTime>? _stepsCallback;
         private Action<bool>? _pulseGuideRaCallback;
         private Action<bool>? _pulseGuideDecCallback;
 
@@ -161,7 +161,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// Set callbacks used to report steps and pulse-guide state to the owning queue instance.
         /// Called by SkyQueueImplementation.InitializeExecutor() during queue start.
         /// </summary>
-        internal void SetCallbacks(Action<double[]>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
+        internal void SetCallbacks(Action<double[], DateTime>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
         {
             _stepsCallback = stepsCallback;
             _pulseGuideRaCallback = pulseGuideRaCallback;
@@ -956,15 +956,15 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         {
             try
             {
-                var pairStatus = _commands.TryGetSteps(out var x, out var y, out var timerUs);
+                var pairStatus = _commands.TryGetSteps(out var x, out var y, out var timerUs, out var sampleTimeUtc);
                 // a pair discarded for spanning too long is read once more so a position is still published
-                if (pairStatus == Commands.TransactionStatus.PairGap) { _commands.TryGetSteps(out x, out y, out timerUs); }
+                if (pairStatus == Commands.TransactionStatus.PairGap) { _commands.TryGetSteps(out x, out y, out timerUs, out sampleTimeUtc); }
                 if (double.IsNaN(x) || double.IsNaN(y)) { return; }
 
                 if (PlausibilityCheckEnabled && timerUs >= 0 && !IsPlausible(x, y, timerUs))
                 {
                     // one more read; if it also fails the last accepted position is kept and nothing is published
-                    _commands.TryGetSteps(out x, out y, out timerUs);
+                    _commands.TryGetSteps(out x, out y, out timerUs, out sampleTimeUtc);
                     if (double.IsNaN(x) || double.IsNaN(y)) { return; }
                     if (!IsPlausible(x, y, timerUs))
                     {
@@ -983,7 +983,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     _lastAcceptedSteps = [x, y];
                     _lastAcceptedTimerUs = timerUs;
                 }
-                _stepsCallback?.Invoke([x, y]);
+                _stepsCallback?.Invoke([x, y], sampleTimeUtc);
             }
             catch (Exception e)
             {

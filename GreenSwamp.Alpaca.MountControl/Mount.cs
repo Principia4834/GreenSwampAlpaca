@@ -1522,9 +1522,10 @@ namespace GreenSwamp.Alpaca.MountControl
         /// Migrated from SkyServer.Steps setter.
         /// </summary>
         /// <param name="steps">Raw step counts from the mount hardware [axis0, axis1]</param>
-        internal void SetSteps(double[] steps)
+        /// <param name="sampleTimeUtc">When the axes were at those positions. RA depends on the sidereal time at that moment, not when the position is processed</param>
+        internal void SetSteps(double[] steps, DateTime sampleTimeUtc)
         {
-            var lst = GetLocalSiderealTime(Settings.Longitude);
+            var lst = GetLocalSiderealTime(sampleTimeUtc);
 
             // Convert raw steps to degrees
             var rawPositions = new[]
@@ -1581,10 +1582,10 @@ namespace GreenSwamp.Alpaca.MountControl
         /// Runs the full position pipeline, signals the position event,
         /// and notifies static observers (Blazor UI) for backward compatibility.
         /// </summary>
-        internal void ReceiveSteps(double[] steps)
+        internal void ReceiveSteps(double[] steps, DateTime sampleTimeUtc)
         {
             _steps = steps;
-            SetSteps(steps);
+            SetSteps(steps, sampleTimeUtc);
             _positionHealth.RecordPosition();
             CheckHomeState();
             _mountPositionUpdatedEvent.Set();

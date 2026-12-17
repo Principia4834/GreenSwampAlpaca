@@ -33,7 +33,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         private readonly IoSerial _ioSerial;
         //private readonly double[] _stepsPerSec = { 0.0, 0.0 };
         //private readonly int[] _revSteps = { 0, 0 };
-        private Action<double[]>? _stepsCallback;
+        private Action<double[], DateTime>? _stepsCallback;
         private Action<bool>? _pulseGuideRaCallback;
         private Action<bool>? _pulseGuideDecCallback;
 
@@ -67,7 +67,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
             MonitorLog.LogToMonitor(entry);
         }
 
-        internal void SetCallbacks(Action<double[]>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
+        internal void SetCallbacks(Action<double[], DateTime>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
         {
             _stepsCallback = stepsCallback;
             _pulseGuideRaCallback = pulseGuideRaCallback;
@@ -129,7 +129,10 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         internal void AxesSteps()
         {
             var z = FactorSteps();
-            var x = Convert.ToDouble(_ioSerial.Send($"degrees|{Axis.Axis1}"), CultureInfo.InvariantCulture) * z;
+            // "degreesx|degreesy|ticks", read as one so the two axes and the time belong together
+            var position = _ioSerial.Send("position").Split('|');
+            var x = Convert.ToDouble(position[0], CultureInfo.InvariantCulture) * z;
+            var sampleTimeUtc = new DateTime(Convert.ToInt64(position[2], CultureInfo.InvariantCulture), DateTimeKind.Utc);
 
             //put in for capture tracking in charts
             var stepsx = _ioSerial.Send($"steps|{Axis.Axis1}");
@@ -137,7 +140,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = MonitorType.Data, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"steps1|{null}|{stepsx}" };
             LogMonitor(monitorItem);
 
-            var y = Convert.ToDouble(_ioSerial.Send($"degrees|{Axis.Axis2}"), CultureInfo.InvariantCulture) * z;
+            var y = Convert.ToDouble(position[1], CultureInfo.InvariantCulture) * z;
 
             //put in for capture tracking in charts
             var stepsy = _ioSerial.Send($"steps|{Axis.Axis2}");
@@ -146,7 +149,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
             LogMonitor(monitorItem);
 
             var d = new[] { x , y };
-            _stepsCallback?.Invoke(d);
+            _stepsCallback?.Invoke(d, sampleTimeUtc);
         }
 
         /// <summary>
