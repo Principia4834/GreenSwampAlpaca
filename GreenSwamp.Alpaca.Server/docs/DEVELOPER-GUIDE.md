@@ -1,6 +1,6 @@
 ﻿# GreenSwamp Alpaca Developer Guide
 
-**2026-11-10 19:07**
+**2026-12-17 11:57**
 
 ## Table of Contents
 
@@ -263,6 +263,14 @@ This project holds shared infrastructure that is needed by more than one assembl
 ### 6.9 `GreenSwamp.Alpaca.Principles`
 
 This project contains foundational domain primitives such as time, coordinate, unit, range, media timer, and conversion helpers. These types support the telescope math and timing logic used throughout the solution.
+
+### 6.9a PEC architecture
+
+Periodic error correction spans three projects:
+
+- `MountControl`: `Mount.Pec.cs` (software PEC playback as an RA rate offset), `Mount.Ppec.cs` (SkyWatcher PPEC, training and `OnSettingsApplied`) and the `Pec` namespace (Fourier model, JSON and EQMOD store). Models are kept in the per-device `device-nn.pec` folder beside the mount settings.
+- `Server`: `PecDataService` (shared by the hub, UI and REST API), `PecHub` (SignalR live feed), `PecController` (`/api/pec/{deviceNumber}`), `PecChart.razor` and `PecEditor.razor`.
+- Settings editor saves reach a running mount through `UnifiedDeviceRegistry.OnDeviceSettingsChanged` → `Mount.OnSettingsApplied`.
 
 ### 6.10 `GreenSwamp.Alpaca.Installer`
 

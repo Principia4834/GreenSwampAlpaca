@@ -33,6 +33,8 @@ namespace ASCOM.Alpaca.Razor
                     c.SwaggerDoc("AlpacaSetup", new OpenApiInfo { Title = $"Alpaca HTTP Configuration Specification", Description = "Alpaca HTML Setup API - These are used to give the end user a GUI to configure device specific settings.", Version = "v1" });
                     c.SwaggerDoc("Authorisation", new OpenApiInfo { Title = "GreenSwamp Alpaca — Authorisation API", Description = "Cookie-based login and logout endpoints for the GreenSwamp Alpaca Blazor server application. These endpoints authenticate users against the configured GreenSwamp user store and issue or clear the ASP.NET Core session cookie that controls access to the web UI. They are not part of the ASCOM Alpaca protocol.", Version = "v1" });
                     c.SwaggerDoc("Config", new OpenApiInfo { Title = "Configuration File Management API", Description = "REST API for managing all GreenSwamp Alpaca configuration files. Supports CRUD, upload, and download for monitor, server, observatory, Alpaca device, and per-device settings.", Version = "v1" });
+                    c.SwaggerDoc("PEC", new OpenApiInfo { Title = "Periodic Error Correction API", Description = "REST API for software PEC and PPEC on a mount: status, saved models (JSON and EQMOD import/export), playback and PPEC control. Not part of the ASCOM Alpaca protocol.", Version = "v1" });
+
 
 
                     if (File.Exists(host_xml_file))
@@ -88,6 +90,7 @@ namespace ASCOM.Alpaca.Razor
                     c.SwaggerEndpoint("/swagger/AlpacaSetup/swagger.json", $"Alpaca HTML Endpoints - v1");
                     c.SwaggerEndpoint("/swagger/Authorisation/swagger.json", "Authorisation Endpoints");
                     c.SwaggerEndpoint("/swagger/Config/swagger.json", "Configuration File Management API");
+                    c.SwaggerEndpoint("/swagger/PEC/swagger.json", "Periodic Error Correction API");
                     c.DocExpansion(DocExpansion.None);
                 });
             }

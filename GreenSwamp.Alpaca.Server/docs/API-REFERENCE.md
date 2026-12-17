@@ -1,6 +1,6 @@
 ﻿# GreenSwamp Alpaca — REST API Reference
 
-**Updated:** 2026-05-18 16:43  
+**Updated:** 2026-12-17 11:57
 **Base URL:** `http://<host>:<port>` (default port **31416**)  
 **Content-Type:** All request and response bodies are `application/json` unless noted.  
 **Auth:** Endpoints marked *🔒 optional auth* respect the `UseAuth` server setting — when auth is enabled a valid session cookie is required. All endpoints listed as `AllowAnonymous` in the source are accessible without authentication regardless of that setting.
@@ -19,9 +19,11 @@
    - 5.3 [Observatory Settings](#53-observatory-settings)
    - 5.4 [Alpaca Device Discovery Entries](#54-alpaca-device-discovery-entries)
    - 5.5 [Per-Device Operational Settings](#55-per-device-operational-settings)
-6. [Authentication](#6-authentication)
-7. [Error Responses](#7-error-responses)
-8. [ASCOM Common Response Envelope](#8-ascom-common-response-envelope)
+6. [PEC API](#6-pec-api)
+
+7. [Authentication](#7-authentication)
+8. [Error Responses](#8-error-responses)
+9. [ASCOM Common Response Envelope](#9-ascom-common-response-envelope)
 
 ---
 
@@ -125,7 +127,7 @@ All endpoints accept the following query parameters (GET) or form fields (PUT):
 | `ClientID` | uint32 | 0 | Client's unique identifier |
 | `ClientTransactionID` | uint32 | 0 | Client's transaction ID |
 
-All responses use the [ASCOM response envelope](#8-ascom-common-response-envelope).
+All responses use the [ASCOM response envelope](#9-ascom-common-response-envelope).
 
 ---
 
@@ -872,7 +874,40 @@ Validation checks include: required property presence, alignment-mode consistenc
 
 ---
 
-## 6. Authentication
+## 6. PEC API
+
+Periodic Error Correction (PEC) for a mount: software PEC models and playback, plus SkyWatcher hardware PPEC. Swagger group: **PEC**. This API is not part of the ASCOM Alpaca protocol.
+
+Base route: `/api/pec/{deviceNumber}`. All endpoints use the same authorisation as the Configuration API. Software PEC is off by default.
+
+| Method | Route | Purpose |
+|--------|-------|---------|
+| `GET` | `status` | Playback, PPEC and training state |
+| `GET` | `models` | List saved models |
+| `GET` | `models/{name}` | Model curve for charting |
+| `POST` | `models/import?harmonics=` | Import a model (multipart file, JSON or EQMOD/PEMPro; max 2 MB; `harmonics` 1–10) |
+| `GET` | `models/{name}/export?format=` | Export as `json` or `eqmod` |
+| `DELETE` | `models/{name}` | Delete a model |
+| `POST` | `playback/start?name=` | Start playback (optional model name) |
+| `POST` | `playback/stop` | Stop playback |
+| `PUT` | `playback/settings` | Body `{ "Gain": 0–1.2, "PhaseShiftDegrees": -180–180 }`; both optional |
+| `PUT` | `ppec?on=` | Turn hardware PPEC on or off |
+| `PUT` | `ppec/training?on=` | Start or stop PPEC training |
+
+Control endpoints (`playback/*`, `ppec*`) return the updated status object.
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid value, unknown format, missing file or unreadable model |
+| `404` | No mount for `deviceNumber`, or model not found |
+| `409` | Action not possible now (for example PPEC on a mount that does not support it) |
+| `413` | Import file larger than 2 MB |
+
+A live feed of playback position is also available on the SignalR hub used by the PEC window.
+
+---
+
+## 7. Authentication
 
 ### `POST /login`
 
@@ -901,7 +936,7 @@ Signs out the current user and clears the session cookie.
 
 ---
 
-## 7. Error Responses
+## 8. Error Responses
 
 All GreenSwamp API endpoints (`/api/config` and `/setup`) return a consistent error object on non-2xx responses:
 
@@ -927,7 +962,7 @@ The catch-all controller returns an HTTP 400 with a plain-text error message for
 
 ---
 
-## 8. ASCOM Common Response Envelope
+## 9. ASCOM Common Response Envelope
 
 All ASCOM Alpaca endpoints wrap their return value in a standard envelope:
 

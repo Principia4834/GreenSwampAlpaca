@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-11-30 09:53**
+**2026-12-17 11:57**
 
 ---
 
@@ -107,6 +107,7 @@
       - [8.6.2 User Interface](#862-user-interface)
       - [8.6.3 Security](#863-security)
     - [8.7 Settings Files and Recovery](#87-settings-files-and-recovery)
+    - [8.8 Periodic Error Correction (PEC)](#88-periodic-error-correction-pec)
       - [Recovering settings](#recovering-settings)
   - [9. ASCOM Client Compatibility](#9-ascom-client-compatibility)
   - [10. Troubleshooting](#10-troubleshooting)
@@ -1525,6 +1526,18 @@ Settings are stored as JSON files in a versioned folder. For an interactive Wind
 
 A damaged **server configuration** file does not stop the server: it starts with the standard server settings (port, remote access, authentication and display defaults). To reset the server configuration deliberately, start the server with `--reset`. Your devices and observatories are not changed by it.
 
+### 8.8 Periodic Error Correction (PEC)
+
+PEC reduces the periodic error of the mount's worm gear by adding a small, repeating correction to the RA tracking rate. It is off by default and is set up per mount, so the files are stored with that mount's settings.
+
+- **Settings:** open the **PEC** group under the mount in the Settings Explorer to choose the model, gain (0–1.2), phase shift (-180° to 180°) and the number of harmonics.
+- **PEC window:** use the **PEC** button on the mount panel (or `/charts/pec/{device number}`) to see the curve, start or stop playback, and import or export a model.
+- **Import and export:** JSON models and EQMOD/PEMPro files can be imported; models can be exported as JSON or EQMOD.
+- **PPEC:** on SkyWatcher mounts that support it, hardware PPEC can be turned on and trained from the same window and the PPEC settings group.
+- **REST API:** the same actions are available to scripts; see the PEC API section of the API Reference.
+
+Playback is applied while the mount is tracking. Changes saved in the Settings Explorer are applied to a running mount straight away.
+
 ---
 
 ## 9. ASCOM Client Compatibility
@@ -1852,4 +1865,4 @@ The Linux systemd unit also sends standard output and errors to the journal. On 
 
 ---
 
-*Green Swamp Alpaca Server — User Guide — 2026-11-30 09:53*
+*Green Swamp Alpaca Server — User Guide — 2026-12-17 11:57*

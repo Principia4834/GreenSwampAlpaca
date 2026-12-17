@@ -200,6 +200,18 @@ namespace GreenSwamp.Alpaca.Server.Services
         /// <summary>Applies the settings' gain and phase shift to playback in progress.</summary>
         public void ApplyPlaybackSettings(int deviceNumber) => RequireMount(deviceNumber).UpdatePecPlayback();
 
+        /// <summary>
+        /// Sets the playback gain and/or phase shift. The mount's settings save them, and playback in progress picks them up.
+        /// Values outside 0 to 1.2 (gain) or -180 to 180 (phase shift) are clamped by the settings.
+        /// </summary>
+        public void SetPlaybackSettings(int deviceNumber, double? gain, double? phaseShiftDegrees)
+        {
+            var mount = RequireMount(deviceNumber);
+            if (gain.HasValue) mount.Settings.PecGain = gain.Value;
+            if (phaseShiftDegrees.HasValue) mount.Settings.PecPhaseShiftDegrees = phaseShiftDegrees.Value;
+            mount.UpdatePecPlayback();
+        }
+
         /// <exception cref="InvalidOperationException">The mount is not running or does not support PPEC.</exception>
         public void SetPPec(int deviceNumber, bool on) => RequireMount(deviceNumber).PPecOn = on;
 
