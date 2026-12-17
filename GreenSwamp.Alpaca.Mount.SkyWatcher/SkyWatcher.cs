@@ -354,6 +354,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                         var trackingSpeedRa = _trackingSpeeds[0];   // current speed set from AxisSlew
                         bool changeDirection = false; // change direction of motion
                         bool slewingForward = true; // current axis direction of motion
+                        bool wasStopped = false; // axis was at rest before the pulse
                         try
                         {
 
@@ -395,6 +396,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                             {
                                 var speedInt = CalculateSpeed(Axis.Axis1, applyRate);  // Calculate required mount speed
                                 AxisStatus axesStatus = _commands.GetAxisStatus(Axis.Axis1); // Get axis status
+                                wasStopped = axesStatus.FullStop;
                                 slewingForward = axesStatus.SlewingForward; // Get current direction of motion
                                 changeDirection = slewingForward != (applyRate >= 0.0);
                                 if (changeDirection) // Need to change direction of motion
@@ -448,6 +450,11 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                             if (_commands.SupportAdvancedCommandSet && _commands.AllowAdvancedCommandSet)
                             {
                                 _commands.AxisSlew_Advanced(Axis.Axis1, trackingRateRa);    
+                            }
+                            else if (wasStopped || trackingSpeedRa < 3)
+                            {
+                                // No valid tracking speed to restore (a period below 3 is never valid), leave the axis at rest
+                                _commands.AxisStop(Axis.Axis1);
                             }
                             else
                             {

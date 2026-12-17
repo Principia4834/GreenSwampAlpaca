@@ -544,7 +544,7 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.Slewing), _mount.IsSlewing)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.Tracking), _mount.Tracking || _mount.SlewState == SlewType.SlewRaDec || _mount.TrackingVisibleDuringSlew)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
                     try { deviceState.Add(new StateValue(nameof(ITelescopeV4.UTCDate), HiResDateTime.UtcNow)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
-                    try { deviceState.Add(new StateValue(DateTime.Now)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
+                    try { deviceState.Add(new StateValue(HiResDateTime.UtcNow)); } catch (Exception ex) { LogMessage(MonitorType.Warning, "DeviceState", ex.Message); }
 
                     var r = new List<StateValue>(deviceState);
 
