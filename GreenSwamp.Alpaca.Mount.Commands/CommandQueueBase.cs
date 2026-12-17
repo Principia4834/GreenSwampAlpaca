@@ -252,7 +252,7 @@ namespace GreenSwamp.Alpaca.Mount.Commands
                     });
                 }
 
-                var queueWaitMs = (executionStart - dequeuedAt).TotalMilliseconds;
+                var queueWaitMs = (dequeuedAt - command.CreatedUtc).TotalMilliseconds;
 
                 if (diagnosticsEnabled)
                 {
