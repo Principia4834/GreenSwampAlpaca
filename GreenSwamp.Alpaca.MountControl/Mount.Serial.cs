@@ -863,6 +863,9 @@ namespace GreenSwamp.Alpaca.MountControl
                 case "AtPark":
                     if (AtPark != Settings.AtPark) AtPark = Settings.AtPark;
                     break;
+                case "PPecOn":
+                    ApplyPPecSetting();
+                    break;
                 case "AlignmentMode":
                     SetTracking(false);
                     SkyPredictor.Reset();

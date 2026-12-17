@@ -25,6 +25,56 @@ namespace GreenSwamp.Alpaca.MountControl
 
         internal bool _pPecTraining;
         internal bool _pPecTrainInProgress;
+        private volatile bool _pPecApplying;
+
+        /// <summary>True while the mount is recording a periodic-error curve.</summary>
+        public bool PecTrainInProgress => _pPecTrainInProgress;
+
+        /// <summary>True when the mount's own PPEC is correcting, so software PEC must not.</summary>
+        internal bool IsPPecActive => CanPPec && Settings.PPecOn;
+
+        /// <summary>
+        /// Turns the mount's PPEC on or off. Turning it on stops software PEC, as both would correct the same error.
+        /// </summary>
+        /// <exception cref="InvalidOperationException">PPEC cannot be turned on: the mount is not running or does not support it.</exception>
+        public bool PPecOn
+        {
+            get => Settings.PPecOn;
+            set
+            {
+                if (value && !(IsMountRunning && CanPPec && Settings.Mount == MountType.SkyWatcher))
+                    throw new InvalidOperationException("PPEC needs a running mount that supports it");
+                if (value) StopPecPlayback();
+                Settings.PPecOn = value; // OnPropertyChangedSkySettings sends it to the mount
+            }
+        }
+
+        /// <summary>Starts or stops PPEC training on the mount. Starting it stops software PEC.</summary>
+        /// <exception cref="InvalidOperationException">Training cannot start: the mount is not running or does not support PPEC.</exception>
+        public bool PecTraining
+        {
+            get => _pPecTraining;
+            set
+            {
+                if (_pPecTraining == value) return;
+                if (value && !(IsMountRunning && CanPPec && Settings.Mount == MountType.SkyWatcher))
+                    throw new InvalidOperationException("PPEC training needs a running mount that supports it");
+                if (value) StopPecPlayback();
+                _pPecTraining = value;
+                LogPec(value ? "PPEC training on" : "PPEC training off");
+                SkyTasks(MountTaskName.PecTraining);
+            }
+        }
+
+        /// <summary>Sends the PPEC setting to the mount when settings change it.</summary>
+        internal void ApplyPPecSetting()
+        {
+            if (_pPecApplying || !IsMountRunning || Settings.Mount != MountType.SkyWatcher || !CanPPec) return;
+            if (Settings.PPecOn) StopPecPlayback();
+            _pPecApplying = true;
+            try { SkyTasks(MountTaskName.Pec); }
+            finally { _pPecApplying = false; }
+        }
 
         #endregion
 
@@ -51,10 +101,15 @@ namespace GreenSwamp.Alpaca.MountControl
                         _pPecTrainInProgress = bTrain;
                         if (!bTrain && Settings.PPecOn) //restart pec
                         {
-                            Settings.PPecOn = false;
-                            SkyTasks(MountTaskName.Pec);
-                            Settings.PPecOn = true;
-                            SkyTasks(MountTaskName.Pec);
+                            _pPecApplying = true;
+                            try
+                            {
+                                Settings.PPecOn = false;
+                                SkyTasks(MountTaskName.Pec);
+                                Settings.PPecOn = true;
+                                SkyTasks(MountTaskName.Pec);
+                            }
+                            finally { _pPecApplying = false; }
                         }
                     }
                     break;

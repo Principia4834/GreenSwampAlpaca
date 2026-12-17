@@ -68,6 +68,8 @@ namespace GreenSwamp.Alpaca.MountControl
         public void StartPecPlayback(string? modelName = null)
         {
             if (!IsMountRunning) throw new InvalidOperationException("The mount is not running");
+            if (IsPPecActive) throw new InvalidOperationException("Turn PPEC off before playing software PEC");
+            if (_pPecTraining) throw new InvalidOperationException("PPEC training is in progress");
             var name = string.IsNullOrWhiteSpace(modelName) ? Settings.PecModelName : modelName;
             var model = (string.IsNullOrWhiteSpace(name) ? null : PecModels.Get(name))
                 ?? throw new InvalidOperationException($"No PEC model '{name}' to play");
