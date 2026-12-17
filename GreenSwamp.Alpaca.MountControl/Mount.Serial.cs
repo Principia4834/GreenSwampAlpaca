@@ -636,6 +636,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 _mediaTimer.Resolution = 5;
                 _mediaTimer.Tick += OnUpdateServerEvent;
                 _mediaTimer.Start();
+                StartPecPlaybackOnConnect();
             }
             else
             {
@@ -655,6 +656,8 @@ namespace GreenSwamp.Alpaca.MountControl
             var monitorItem = new MonitorEntry
                 { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Server, Category = MonitorCategory.Server, Type = MonitorType.Information, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = $"{Settings.Mount}" };
             LogMount(monitorItem);
+
+            StopPecPlayback();
 
             // Stop all asynchronous operations
             ResetMoveAxisStopChecks();

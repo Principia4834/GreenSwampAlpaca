@@ -47,6 +47,9 @@ namespace GreenSwamp.Alpaca.MountControl
         private CancellationTokenSource? _saveCts;
         private int _deviceNumber = 0;
 
+        /// <summary>The device's PEC model folder, beside its settings file.</summary>
+        internal string PecFolder => _settingsService.GetDevicePecFolder(_deviceNumber);
+
         // Connection & Mount Settings (20 fields)
         private MountType _mount = MountType.Simulator;
         private string _port = "COM1";

@@ -370,6 +370,10 @@ namespace GreenSwamp.Alpaca.MountControl
             if (rate < SiderealRate * 2 & rate != 0)
                 rate += _trackingOffsetRate.X;
 
+            // PEC playback: an RA rate offset (arcseconds a second) on equatorial mounts only
+            if (rate != 0 && Settings.AlignmentMode != AlignmentMode.AltAz)
+                rate += PecRateOffsetArcsecPerSec;
+
             rate /= 3600;
             if (Settings.RaTrackingOffset <= 0) { return rate; }
             var offsetRate = rate * (Convert.ToDouble(Settings.RaTrackingOffset) / 100000);
