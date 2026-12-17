@@ -76,6 +76,18 @@ namespace GreenSwamp.Alpaca.MountControl
             finally { _pPecApplying = false; }
         }
 
+        /// <summary>
+        /// Brings PEC and PPEC into line after saved settings were applied to the running mount. ApplySettings sets
+        /// the fields without raising change notifications, so playback and the mount's PPEC would otherwise keep
+        /// the old values.
+        /// </summary>
+        /// <param name="pPecWasOn">The PPEC setting before the settings were applied.</param>
+        public void OnSettingsApplied(bool pPecWasOn)
+        {
+            if (Settings.PPecOn != pPecWasOn) ApplyPPecSetting();
+            UpdatePecPlayback();
+        }
+
         #endregion
 
         #region PPEC Methods

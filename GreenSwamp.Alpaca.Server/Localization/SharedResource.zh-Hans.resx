@@ -1158,4 +1158,43 @@
   <data name="TW_ReloadDeferred" xml:space="preserve"><value>新望远镜已保存，但在应用设备更改或重启服务器之前，无法在主页或选项卡页面中使用。激活前它仍可能出现在列表中。</value></data>
   <data name="TW_ReloadIncomplete" xml:space="preserve"><value>热重载未能注册所有已启用的设备。请检查日志并重试，或稍后应用更改。</value></data>
   <data name="TW_Reloaded" xml:space="preserve"><value>望远镜已保存，设备更改已应用。</value></data>
+  <data name="SE_Node_Pec" xml:space="preserve"><value>PEC</value></data>
+  <data name="SE_Desc_Pec" xml:space="preserve"><value>软件周期误差校正的回放与采集设置。</value></data>
+  <data name="MountInfo_PecChart" xml:space="preserve"><value>PEC</value></data>
+  <data name="MountInfo_PecChartTooltip" xml:space="preserve"><value>打开周期误差校正窗口。</value></data>
+  <data name="Chart_PecTitle" xml:space="preserve"><value>PEC</value></data>
+  <data name="Chart_PecHeader" xml:space="preserve"><value>PEC - {0}（设备 {1}）</value></data>
+  <data name="Pec_PlayOnConnect" xml:space="preserve"><value>连接时开始 PEC 回放</value></data>
+  <data name="Pec_PlayOnConnect_Tip" xml:space="preserve"><value>赤道仪连接时开始播放所选 PEC 模型。</value></data>
+  <data name="Pec_Gain" xml:space="preserve"><value>PEC 增益</value></data>
+  <data name="Pec_Gain_Tip" xml:space="preserve"><value>缩放校正量，范围 0 至 1.2。</value></data>
+  <data name="Pec_PhaseShift" xml:space="preserve"><value>相位偏移（°）</value></data>
+  <data name="Pec_PhaseShift_Tip" xml:space="preserve"><value>在蜗杆一圈内移动校正，范围 -180 至 180 度。</value></data>
+  <data name="Pec_WormPeriod" xml:space="preserve"><value>蜗杆周期（秒）</value></data>
+  <data name="Pec_WormPeriod_Tip" xml:space="preserve"><value>蜗杆周期，单位为秒。0 表示向赤道仪查询。</value></data>
+  <data name="Pec_Harmonics" xml:space="preserve"><value>拟合谐波数</value></data>
+  <data name="Pec_CaptureCycles" xml:space="preserve"><value>采集周期数</value></data>
+  <data name="Pec_ReversePhd" xml:space="preserve"><value>反转 PHD2 符号</value></data>
+  <data name="Pec_StateActive" xml:space="preserve"><value>PEC 已启用</value></data>
+  <data name="Pec_StatePaused" xml:space="preserve"><value>PEC 已暂停</value></data>
+  <data name="Pec_StateOff" xml:space="preserve"><value>PEC 已关闭</value></data>
+  <data name="Pec_Phase" xml:space="preserve"><value>相位</value></data>
+  <data name="Pec_Correction" xml:space="preserve"><value>校正量（角秒/秒）</value></data>
+  <data name="Pec_Cycles" xml:space="preserve"><value>周期数</value></data>
+  <data name="Pec_Model" xml:space="preserve"><value>PEC 模型</value></data>
+  <data name="Pec_Start" xml:space="preserve"><value>开始</value></data>
+  <data name="Pec_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Pec_Import" xml:space="preserve"><value>导入</value></data>
+  <data name="Pec_ExportJson" xml:space="preserve"><value>导出 JSON</value></data>
+  <data name="Pec_ExportEqmod" xml:space="preserve"><value>导出 EQMOD</value></data>
+  <data name="Pec_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Pec_Training" xml:space="preserve"><value>PPEC 训练</value></data>
+  <data name="Pec_TrainInProgress" xml:space="preserve"><value>训练进行中</value></data>
+  <data name="Pec_NoModel" xml:space="preserve"><value>未选择 PEC 模型。请先导入一个。</value></data>
+  <data name="Pec_CurveSummary" xml:space="preserve"><value>{0} 个谐波，峰峰值 {1} 角秒，残差 RMS {2} 角秒</value></data>
+  <data name="Pec_Captured" xml:space="preserve"><value>已采集</value></data>
+  <data name="Pec_Fit" xml:space="preserve"><value>已拟合</value></data>
+  <data name="Pec_AxisPhase" xml:space="preserve"><value>蜗杆相位（圈）</value></data>
+  <data name="Pec_AxisError" xml:space="preserve"><value>误差（角秒）</value></data>
+  <data name="Pec_Imported" xml:space="preserve"><value>已导入 PEC 模型 {0}。</value></data>
 </root>

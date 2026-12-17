@@ -1158,4 +1158,43 @@
   <data name="TW_ReloadDeferred" xml:space="preserve"><value>Das Teleskop ist gespeichert, kann aber auf der Startseite und den Registerseiten erst nach dem Anwenden der Geräteänderungen oder einem Serverneustart verwendet werden. Es kann vorher bereits angezeigt werden.</value></data>
   <data name="TW_ReloadIncomplete" xml:space="preserve"><value>Beim Neuladen wurden nicht alle aktivierten Geräte registriert. Prüfen Sie die Protokolle und versuchen Sie es erneut oder wenden Sie die Änderungen später an.</value></data>
   <data name="TW_Reloaded" xml:space="preserve"><value>Teleskop gespeichert und Geräteänderungen angewendet.</value></data>
+  <data name="SE_Node_Pec" xml:space="preserve"><value>PEC</value></data>
+  <data name="SE_Desc_Pec" xml:space="preserve"><value>Software-Periodic-Error-Correction: Wiedergabe- und Aufnahmeeinstellungen.</value></data>
+  <data name="MountInfo_PecChart" xml:space="preserve"><value>PEC</value></data>
+  <data name="MountInfo_PecChartTooltip" xml:space="preserve"><value>Öffnet das Fenster für die periodische Fehlerkorrektur.</value></data>
+  <data name="Chart_PecTitle" xml:space="preserve"><value>PEC</value></data>
+  <data name="Chart_PecHeader" xml:space="preserve"><value>PEC - {0} (Gerät {1})</value></data>
+  <data name="Pec_PlayOnConnect" xml:space="preserve"><value>PEC-Wiedergabe beim Verbinden starten</value></data>
+  <data name="Pec_PlayOnConnect_Tip" xml:space="preserve"><value>Startet die Wiedergabe des gewählten PEC-Modells, sobald die Montierung verbunden ist.</value></data>
+  <data name="Pec_Gain" xml:space="preserve"><value>PEC-Verstärkung</value></data>
+  <data name="Pec_Gain_Tip" xml:space="preserve"><value>Skaliert die Korrektur, 0 bis 1,2.</value></data>
+  <data name="Pec_PhaseShift" xml:space="preserve"><value>Phasenverschiebung (°)</value></data>
+  <data name="Pec_PhaseShift_Tip" xml:space="preserve"><value>Verschiebt die Korrektur innerhalb einer Schneckenumdrehung, -180 bis 180 Grad.</value></data>
+  <data name="Pec_WormPeriod" xml:space="preserve"><value>Schneckenperiode (s)</value></data>
+  <data name="Pec_WormPeriod_Tip" xml:space="preserve"><value>Schneckenperiode in Sekunden. 0 fragt die Montierung.</value></data>
+  <data name="Pec_Harmonics" xml:space="preserve"><value>Angepasste Harmonische</value></data>
+  <data name="Pec_CaptureCycles" xml:space="preserve"><value>Aufnahmezyklen</value></data>
+  <data name="Pec_ReversePhd" xml:space="preserve"><value>PHD2-Vorzeichen umkehren</value></data>
+  <data name="Pec_StateActive" xml:space="preserve"><value>PEC aktiv</value></data>
+  <data name="Pec_StatePaused" xml:space="preserve"><value>PEC pausiert</value></data>
+  <data name="Pec_StateOff" xml:space="preserve"><value>PEC aus</value></data>
+  <data name="Pec_Phase" xml:space="preserve"><value>Phase</value></data>
+  <data name="Pec_Correction" xml:space="preserve"><value>Korrektur (Bogensek./s)</value></data>
+  <data name="Pec_Cycles" xml:space="preserve"><value>Zyklen</value></data>
+  <data name="Pec_Model" xml:space="preserve"><value>PEC-Modell</value></data>
+  <data name="Pec_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Pec_Stop" xml:space="preserve"><value>Stopp</value></data>
+  <data name="Pec_Import" xml:space="preserve"><value>Importieren</value></data>
+  <data name="Pec_ExportJson" xml:space="preserve"><value>JSON exportieren</value></data>
+  <data name="Pec_ExportEqmod" xml:space="preserve"><value>EQMOD exportieren</value></data>
+  <data name="Pec_Delete" xml:space="preserve"><value>Löschen</value></data>
+  <data name="Pec_Training" xml:space="preserve"><value>PPEC-Training</value></data>
+  <data name="Pec_TrainInProgress" xml:space="preserve"><value>Training läuft</value></data>
+  <data name="Pec_NoModel" xml:space="preserve"><value>Kein PEC-Modell gewählt. Importieren Sie eines, um zu beginnen.</value></data>
+  <data name="Pec_CurveSummary" xml:space="preserve"><value>{0} Harmonische, Spitze-Spitze {1} Bogensek., Rest-RMS {2} Bogensek.</value></data>
+  <data name="Pec_Captured" xml:space="preserve"><value>Aufgenommen</value></data>
+  <data name="Pec_Fit" xml:space="preserve"><value>Angepasst</value></data>
+  <data name="Pec_AxisPhase" xml:space="preserve"><value>Schneckenphase (Umdrehungen)</value></data>
+  <data name="Pec_AxisError" xml:space="preserve"><value>Fehler (Bogensek.)</value></data>
+  <data name="Pec_Imported" xml:space="preserve"><value>PEC-Modell {0} importiert.</value></data>
 </root>

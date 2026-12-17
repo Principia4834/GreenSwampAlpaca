@@ -1158,4 +1158,43 @@
   <data name="TW_ReloadDeferred" xml:space="preserve"><value>The new telescope is saved but will not be available for use on the home page or tabbed pages until device changes are applied or the server is restarted. It may still be listed before activation.</value></data>
   <data name="TW_ReloadIncomplete" xml:space="preserve"><value>Hot reload did not register every enabled device. Check the logs and retry or apply changes later.</value></data>
   <data name="TW_Reloaded" xml:space="preserve"><value>Telescope saved and device changes applied.</value></data>
+  <data name="SE_Node_Pec" xml:space="preserve"><value>PEC</value></data>
+  <data name="SE_Desc_Pec" xml:space="preserve"><value>Software periodic-error correction playback and capture settings.</value></data>
+  <data name="MountInfo_PecChart" xml:space="preserve"><value>PEC</value></data>
+  <data name="MountInfo_PecChartTooltip" xml:space="preserve"><value>Open the periodic-error correction window.</value></data>
+  <data name="Chart_PecTitle" xml:space="preserve"><value>PEC</value></data>
+  <data name="Chart_PecHeader" xml:space="preserve"><value>PEC - {0} (device {1})</value></data>
+  <data name="Pec_PlayOnConnect" xml:space="preserve"><value>Start PEC playback on connect</value></data>
+  <data name="Pec_PlayOnConnect_Tip" xml:space="preserve"><value>Starts playing the selected PEC model when the mount connects.</value></data>
+  <data name="Pec_Gain" xml:space="preserve"><value>PEC gain</value></data>
+  <data name="Pec_Gain_Tip" xml:space="preserve"><value>Scales the correction, 0 to 1.2.</value></data>
+  <data name="Pec_PhaseShift" xml:space="preserve"><value>Phase shift (deg)</value></data>
+  <data name="Pec_PhaseShift_Tip" xml:space="preserve"><value>Shifts the correction round the worm turn, -180 to 180 degrees.</value></data>
+  <data name="Pec_WormPeriod" xml:space="preserve"><value>Worm period (s)</value></data>
+  <data name="Pec_WormPeriod_Tip" xml:space="preserve"><value>Worm period in seconds. 0 asks the mount.</value></data>
+  <data name="Pec_Harmonics" xml:space="preserve"><value>Fitted harmonics</value></data>
+  <data name="Pec_CaptureCycles" xml:space="preserve"><value>Capture cycles</value></data>
+  <data name="Pec_ReversePhd" xml:space="preserve"><value>Reverse PHD2 sign</value></data>
+  <data name="Pec_StateActive" xml:space="preserve"><value>PEC active</value></data>
+  <data name="Pec_StatePaused" xml:space="preserve"><value>PEC paused</value></data>
+  <data name="Pec_StateOff" xml:space="preserve"><value>PEC off</value></data>
+  <data name="Pec_Phase" xml:space="preserve"><value>Phase</value></data>
+  <data name="Pec_Correction" xml:space="preserve"><value>Correction (arcsec/s)</value></data>
+  <data name="Pec_Cycles" xml:space="preserve"><value>Cycles</value></data>
+  <data name="Pec_Model" xml:space="preserve"><value>PEC model</value></data>
+  <data name="Pec_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Pec_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Pec_Import" xml:space="preserve"><value>Import</value></data>
+  <data name="Pec_ExportJson" xml:space="preserve"><value>Export JSON</value></data>
+  <data name="Pec_ExportEqmod" xml:space="preserve"><value>Export EQMOD</value></data>
+  <data name="Pec_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Pec_Training" xml:space="preserve"><value>PPEC training</value></data>
+  <data name="Pec_TrainInProgress" xml:space="preserve"><value>Training in progress</value></data>
+  <data name="Pec_NoModel" xml:space="preserve"><value>No PEC model selected. Import one to begin.</value></data>
+  <data name="Pec_CurveSummary" xml:space="preserve"><value>{0} harmonics, peak-to-peak {1} arcsec, residual RMS {2} arcsec</value></data>
+  <data name="Pec_Captured" xml:space="preserve"><value>Captured</value></data>
+  <data name="Pec_Fit" xml:space="preserve"><value>Fitted</value></data>
+  <data name="Pec_AxisPhase" xml:space="preserve"><value>Worm phase (turns)</value></data>
+  <data name="Pec_AxisError" xml:space="preserve"><value>Error (arcsec)</value></data>
+  <data name="Pec_Imported" xml:space="preserve"><value>Imported PEC model {0}.</value></data>
 </root>

@@ -149,6 +149,7 @@ public partial class SettingsExplorer : IDisposable
         ["Pulse Guiding"]        = "SE_Desc_PulseGuiding",
         ["Sync Limits"]          = "SE_Desc_SyncLimits",
         ["PPEC"]                 = "SE_Desc_Ppec",
+        ["PEC"]                  = "SE_Desc_Pec",
         ["Encoders"]             = "SE_Desc_Encoders",
         ["Hand Controller"]      = "SE_Desc_HandController",
         ["GPS"]                  = "SE_Desc_Gps",
@@ -179,6 +180,7 @@ public partial class SettingsExplorer : IDisposable
         ["Voice"]                     = "SE_Node_Voice",
         ["Performance & Tuning"]      = "SE_Node_PerformanceAndTuning",
         ["PPEC"]                      = "SE_Node_Ppec",
+        ["PEC"]                       = "SE_Node_Pec",
         ["Hand Controller"]           = "SE_Node_HandController",
     };
 
@@ -363,6 +365,7 @@ public partial class SettingsExplorer : IDisposable
 
             if (IsGroupVisible("Performance & Tuning"))
                 deviceLeaves.Add(DeviceLeaf(deviceNumber, "Performance & Tuning", Icons.Material.Filled.Loop, "Performance & Tuning"));
+            deviceLeaves.Add(DeviceLeaf(deviceNumber, "PEC", Icons.Material.Filled.Waves, "PEC"));
             if (IsGroupVisible("PPEC"))
                 deviceLeaves.Add(DeviceLeaf(deviceNumber, "PPEC", Icons.Material.Filled.Loop, "PPEC"));
             if (IsGroupVisible("Hand Controller"))

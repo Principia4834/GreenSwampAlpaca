@@ -57,6 +57,14 @@
             @Loc["MountInfo_PulseChart"]
             </MudButton>
        </MudTooltip>
+        <MudTooltip Text="@Loc["MountInfo_PecChartTooltip"]">
+           <MudButton Color="Color.Primary"
+                   Variant="Variant.Outlined"
+                   Class="flex-grow-1"
+                   OnClick="@(() => OpenChartWindowAsync("pec"))">
+            @Loc["MountInfo_PecChart"]
+            </MudButton>
+       </MudTooltip>
         <MudTooltip Text="@Loc["MountInfo_View3DTooltip"]">
             <MudButton Color="Color.Primary"
                    Variant="Variant.Outlined"

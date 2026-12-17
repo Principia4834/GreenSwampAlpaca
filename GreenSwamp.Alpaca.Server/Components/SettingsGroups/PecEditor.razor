@@ -1,0 +1,38 @@
+@using GreenSwamp.Alpaca.Settings.Models
+
+<MudStack Spacing="3">
+    <MudText Typo="Typo.subtitle2">PEC</MudText>
+    <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Pec_PlayOnConnect_Tip"]" Placement="Placement.Right" Arrow="true">
+        <MudCheckBox @bind-Value="Device!.PecPlayOnConnect" @bind-Value:after="NotifyChanged"
+                     Label="@Loc["Pec_PlayOnConnect"]" Color="Color.Primary" />
+    </MudTooltip>
+    <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Pec_Gain_Tip"]" Placement="Placement.Right" Arrow="true">
+        <MudNumericField T="double" @bind-Value="Device!.PecGain" @bind-Value:after="NotifyChanged"
+                         Label="@Loc["Pec_Gain"]" Min="0" Max="1.2" Step="0.05" Format="F2"
+                         Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true" />
+    </MudTooltip>
+    <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Pec_PhaseShift_Tip"]" Placement="Placement.Right" Arrow="true">
+        <MudNumericField T="double" @bind-Value="Device!.PecPhaseShiftDegrees" @bind-Value:after="NotifyChanged"
+                         Label="@Loc["Pec_PhaseShift"]" Min="-180" Max="180" Step="1" Format="F1"
+                         Converter="@(NumericFieldConverter.Localized("F1"))" Immediate="true" />
+    </MudTooltip>
+    <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Pec_WormPeriod_Tip"]" Placement="Placement.Right" Arrow="true">
+        <MudNumericField T="double" @bind-Value="Device!.PecWormPeriodSeconds" @bind-Value:after="NotifyChanged"
+                         Label="@Loc["Pec_WormPeriod"]" Min="0" Format="F2"
+                         Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true" />
+    </MudTooltip>
+    <MudNumericField T="int" @bind-Value="Device!.PecHarmonics" @bind-Value:after="NotifyChanged"
+                     Label="@Loc["Pec_Harmonics"]" Min="1" Max="10" Immediate="true" />
+    <MudNumericField T="int" @bind-Value="Device!.PecCaptureCycles" @bind-Value:after="NotifyChanged"
+                     Label="@Loc["Pec_CaptureCycles"]" Min="1" Max="5" Immediate="true" />
+    <MudCheckBox @bind-Value="Device!.PecReversePhd" @bind-Value:after="NotifyChanged"
+                 Label="@Loc["Pec_ReversePhd"]" Color="Color.Primary" />
+</MudStack>
+
+@code {
+    [Parameter] public SkySettings? Device { get; set; }
+    [Parameter] public bool ShowHidden { get; set; }
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private async Task NotifyChanged() => await OnChanged.InvokeAsync();
+}

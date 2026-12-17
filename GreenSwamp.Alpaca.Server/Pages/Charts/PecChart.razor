@@ -1,0 +1,339 @@
+@page "/charts/pec/{DeviceNumber:int}"
+@layout ChartWindowLayout
+@using ApexCharts
+@using Color = MudBlazor.Color
+@using Size = MudBlazor.Size
+@using Microsoft.AspNetCore.SignalR.Client
+
+@inject IThemeService ThemeService
+@inject PecDataService PecData
+@inject ActiveDeviceViewRegistry ActiveViews
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+
+@implements IAsyncDisposable
+
+<PageTitle>@Loc["Chart_PecTitle"]</PageTitle>
+
+<div style="display:flex;flex-direction:column;height:100vh;overflow:auto;padding:8px;box-sizing:border-box;">
+
+    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap">
+        <MudText Typo="Typo.subtitle1">@Loc["Chart_PecHeader", Label ?? string.Empty, DeviceNumber]</MudText>
+        <MudSpacer />
+        @if (_hubState != HubConnectionState.Connected)
+        {
+            <MudChip T="string" Color="Color.Warning" Size="Size.Small" Icon="@Icons.Material.Filled.SignalWifiOff">
+                @(_hubState == HubConnectionState.Reconnecting ? Loc["Chart_Reconnecting"].Value : Loc["Chart_Disconnected"].Value)
+            </MudChip>
+        }
+        <MudChip T="string" Size="Size.Small" Color="@(_status.Active ? Color.Success : _status.Playing ? Color.Warning : Color.Default)">
+            @(_status.Active ? Loc["Pec_StateActive"].Value : _status.Playing ? Loc["Pec_StatePaused"].Value : Loc["Pec_StateOff"].Value)
+        </MudChip>
+        <MudText Typo="Typo.caption">@Loc["Pec_Phase"]: @(_status.Phase.HasValue ? _status.Phase.Value.ToString("F3") : "-")</MudText>
+        <MudText Typo="Typo.caption">@Loc["Pec_Correction"]: @_status.CorrectionArcsecPerSec.ToString("F2")</MudText>
+        <MudText Typo="Typo.caption">@Loc["Pec_Cycles"]: @_status.Cycles</MudText>
+    </MudStack>
+
+    @if (!string.IsNullOrEmpty(_status.Problem))
+    {
+        <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-2">@_status.Problem</MudAlert>
+    }
+
+    <MudStack Row="true" Spacing="2" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+        <MudSelect T="string" Label="@Loc["Pec_Model"]" Value="@_selected" ValueChanged="@OnModelSelectedAsync"
+                   Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width:14rem;">
+            @foreach (var m in _models)
+            {
+                <MudSelectItem Value="@m.Name">@m.Name</MudSelectItem>
+            }
+        </MudSelect>
+        @if (_status.Playing)
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Warning" OnClick="@(() => Run(() => PecData.StopPlayback(DeviceNumber)))">@Loc["Pec_Stop"]</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Outlined" Color="Color.Success" Disabled="@(string.IsNullOrEmpty(_selected))"
+                       OnClick="@(() => Run(() => PecData.StartPlayback(DeviceNumber, _selected)))">@Loc["Pec_Start"]</MudButton>
+        }
+        <MudFileUpload T="IBrowserFile" Accept=".json,.txt,.csv,.pec" FilesChanged="OnFileSelectedAsync" MaxFileSize="@MaxImportBytes">
+            <CustomContent>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.UploadFile"
+                           OnClick="@context.OpenFilePickerAsync">@Loc["Pec_Import"]</MudButton>
+            </CustomContent>
+            <SelectedTemplate />
+        </MudFileUpload>
+        <MudButton Variant="Variant.Outlined" Disabled="@(string.IsNullOrEmpty(_selected))" OnClick="@(() => ExportAsync(false))">@Loc["Pec_ExportJson"]</MudButton>
+        <MudButton Variant="Variant.Outlined" Disabled="@(string.IsNullOrEmpty(_selected))" OnClick="@(() => ExportAsync(true))">@Loc["Pec_ExportEqmod"]</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" Disabled="@(string.IsNullOrEmpty(_selected))" OnClick="DeleteAsync">@Loc["Pec_Delete"]</MudButton>
+    </MudStack>
+
+    <MudStack Row="true" Spacing="3" Class="mb-2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
+        <MudNumericField T="double" Label="@Loc["Pec_Gain"]" Value="@_gain" ValueChanged="@OnGainChangedAsync"
+                         Min="0" Max="1.2" Step="0.05" Format="F2" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:8rem;" />
+        <MudNumericField T="double" Label="@Loc["Pec_PhaseShift"]" Value="@_shift" ValueChanged="@OnShiftChangedAsync"
+                         Min="-180" Max="180" Step="1" Format="F1" Variant="Variant.Outlined" Margin="Margin.Dense" Style="width:8rem;" />
+        <MudSwitch T="bool" Label="@Loc["Ppec_Enabled"]" Value="@_status.PPecOn" Disabled="@(!_status.CanPPec)"
+                   ValueChanged="@(v => Run(() => PecData.SetPPec(DeviceNumber, v)))" Color="Color.Primary" />
+        <MudSwitch T="bool" Label="@Loc["Pec_Training"]" Value="@_status.PecTraining" Disabled="@(!_status.CanPPec)"
+                   ValueChanged="@(v => Run(() => PecData.SetPecTraining(DeviceNumber, v)))" Color="Color.Primary" />
+        @if (_status.PecTrainInProgress)
+        {
+            <MudChip T="string" Size="Size.Small" Color="Color.Info">@Loc["Pec_TrainInProgress"]</MudChip>
+        }
+    </MudStack>
+
+    <div style="flex:1;min-height:20rem;">
+        @if (_curve is null)
+        {
+            <MudText Typo="Typo.body2">@Loc["Pec_NoModel"]</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.caption">
+                @Loc["Pec_CurveSummary", _curve.Harmonics, _curve.PeakToPeakArcsec.ToString("F1"), _curve.ResidualRmsArcsec.ToString("F2")]
+            </MudText>
+            <ApexChart TItem="PecPoint" @key="@ChartRenderKey" Options="@_chartOptions" Height="@("100%")" Width="@("100%")">
+                <ApexPointSeries TItem="PecPoint" Items="@_captured" Name="@Loc["Pec_Captured"].Value"
+                                 SeriesType="SeriesType.Scatter" XValue="@(p => p.X)" YValue="@(p => (decimal)p.Y)" Color="#9e9e9e" />
+                <ApexPointSeries TItem="PecPoint" Items="@_fit" Name="@Loc["Pec_Fit"].Value"
+                                 SeriesType="SeriesType.Line" XValue="@(p => p.X)" YValue="@(p => (decimal)p.Y)" Color="#f44336" />
+            </ApexChart>
+        }
+    </div>
+</div>
+
+@code {
+    private sealed record PecPoint(decimal X, double Y);
+
+    private const long MaxImportBytes = 2 * 1024 * 1024;
+
+    [Parameter] public int DeviceNumber { get; set; }
+
+    [SupplyParameterFromQuery(Name = "label")]
+    public string? Label { get; set; }
+
+    private HubConnection? _hub;
+    private HubConnectionState _hubState = HubConnectionState.Disconnected;
+    private PecStatusDto _status = new(0, 0, false, string.Empty, false, false, null, 0, 0, null, false, false, false, false);
+    private IReadOnlyList<PecModelInfoDto> _models = [];
+    private string _selected = string.Empty;
+    private PecCurveDto? _curve;
+    private List<PecPoint> _fit = [];
+    private List<PecPoint> _captured = [];
+    private ApexChartOptions<PecPoint> _chartOptions = new();
+    private string _chartKey = "pec-0";
+    private double _gain = 1.0;
+    private double _shift;
+
+    private readonly string _viewSessionId = Guid.NewGuid().ToString("N");
+    private readonly CancellationTokenSource _cts = new();
+    private PeriodicTimer? _heartbeat;
+    private bool _started;
+    private bool _disposed;
+
+    private string ChartRenderKey => $"{_chartKey}|{ThemeService.Current.Id}";
+
+    protected override void OnInitialized()
+    {
+        ThemeService.Changed += OnThemeChanged;
+        var mount = GreenSwamp.Alpaca.MountControl.MountRegistry.GetInstance(DeviceNumber);
+        if (mount is not null)
+        {
+            _gain = mount.Settings.PecGain;
+            _shift = mount.Settings.PecPhaseShiftDegrees;
+        }
+        RefreshModels();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || _started) return;
+        _started = true;
+
+        await JS.InvokeVoidAsync("chartWindowInterop.closeWithOpener");
+
+        _hub = new HubConnectionBuilder()
+            .WithUrl(Nav.ToAbsoluteUri("/pechub"))
+            .WithAutomaticReconnect()
+            .Build();
+
+        _hub.On<PecStatusDto>("ReceivePecStatus", s => InvokeAsync(() =>
+        {
+            if (_disposed) return;
+            _status = s;
+            if (!string.IsNullOrEmpty(s.ModelName) && s.Playing && s.ModelName != _selected) _ = OnModelSelectedAsync(s.ModelName);
+            StateHasChanged();
+        }));
+        _hub.Reconnecting += _ => InvokeAsync(() => { _hubState = HubConnectionState.Reconnecting; StateHasChanged(); });
+        _hub.Reconnected += async _ =>
+        {
+            await _hub.InvokeAsync("JoinPecGroupAsync", DeviceNumber);
+            await InvokeAsync(() => { _hubState = HubConnectionState.Connected; StateHasChanged(); });
+        };
+        _hub.Closed += _ => InvokeAsync(() => { _hubState = HubConnectionState.Disconnected; StateHasChanged(); });
+
+        try
+        {
+            await _hub.StartAsync(_cts.Token);
+            await _hub.InvokeAsync("JoinPecGroupAsync", DeviceNumber, _cts.Token);
+            await _hub.InvokeAsync("RequestPecStateAsync", DeviceNumber, _cts.Token);
+            _hubState = _hub.State;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        _status = PecData.GetStatus(DeviceNumber);
+        var settingsModel = _status.ModelName;
+        if (!string.IsNullOrEmpty(settingsModel)) await OnModelSelectedAsync(settingsModel);
+        else if (_models.Count > 0) await OnModelSelectedAsync(_models[0].Name);
+
+        StateHasChanged();
+        _ = RunHeartbeatAsync();
+    }
+
+    // Keeps the device polled while this window is open, as the chart windows do.
+    private async Task RunHeartbeatAsync()
+    {
+        ActiveViews.Touch(_viewSessionId, DeviceNumber);
+        _heartbeat = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        try
+        {
+            while (await _heartbeat.WaitForNextTickAsync(_cts.Token))
+                ActiveViews.Touch(_viewSessionId, DeviceNumber);
+        }
+        catch (OperationCanceledException) { }
+    }
+
+    private void RefreshModels() => _models = PecData.ListModels(DeviceNumber);
+
+    private Task OnModelSelectedAsync(string name)
+    {
+        _selected = name;
+        _curve = PecData.GetCurve(DeviceNumber, name);
+        if (_curve is not null)
+        {
+            _fit = _curve.Phase.Select((p, i) => new PecPoint((decimal)Math.Round(p, 4), _curve.ErrorArcsec[i])).ToList();
+            _captured = _curve.Points.Select(p => new PecPoint((decimal)Math.Round(p.Phase, 4), p.ErrorArcsec)).ToList();
+            BuildChartOptions();
+            _chartKey = $"pec-{name}-{DateTime.UtcNow.Ticks}";
+        }
+        return Task.CompletedTask;
+    }
+
+    private void BuildChartOptions()
+    {
+        _chartOptions = new ApexChartOptions<PecPoint>
+        {
+            Chart = new Chart
+            {
+                Toolbar = new Toolbar { Show = false },
+                ParentHeightOffset = 0,
+                RedrawOnParentResize = true,
+                ForeColor = "var(--mud-palette-text-primary)"
+            },
+            Tooltip = new Tooltip { Enabled = false },
+            Grid = new Grid { BorderColor = GreenSwamp.Alpaca.Server.Theme.GsTheme.ChartGrid(ThemeService.Current) },
+            Xaxis = new XAxis
+            {
+                Type = XAxisType.Numeric,
+                Min = 0,
+                Max = 1,
+                TickAmount = 10,
+                Title = new AxisTitle { Text = Loc["Pec_AxisPhase"].Value }
+            },
+            Yaxis = [new YAxis { Title = new AxisTitle { Text = Loc["Pec_AxisError"].Value } }]
+        };
+    }
+
+    private void OnThemeChanged() => _ = InvokeAsync(() =>
+    {
+        if (_disposed) return;
+        if (_curve is not null) BuildChartOptions();
+        StateHasChanged();
+    });
+
+    private void Run(Action action)
+    {
+        try { action(); }
+        catch (Exception ex) { Snackbar.Add(ex.Message, Severity.Error); }
+    }
+
+    private Task OnGainChangedAsync(double v) { _gain = v; return PushSettingsAsync(); }
+    private Task OnShiftChangedAsync(double v) { _shift = v; return PushSettingsAsync(); }
+
+    private Task PushSettingsAsync()
+    {
+        Run(() =>
+        {
+            var mount = GreenSwamp.Alpaca.MountControl.MountRegistry.GetInstance(DeviceNumber);
+            if (mount is null) return;
+            mount.Settings.PecGain = _gain;
+            mount.Settings.PecPhaseShiftDegrees = _shift;
+            PecData.ApplyPlaybackSettings(DeviceNumber);
+        });
+        return Task.CompletedTask;
+    }
+
+    private async Task OnFileSelectedAsync(IBrowserFile? file)
+    {
+        if (file is null) return;
+        try
+        {
+            using var stream = file.OpenReadStream(MaxImportBytes);
+            using var reader = new StreamReader(stream);
+            var text = await reader.ReadToEndAsync();
+            var name = PecData.ImportModel(DeviceNumber, text, file.Name);
+            RefreshModels();
+            await OnModelSelectedAsync(name);
+            Snackbar.Add(Loc["Pec_Imported", name].Value, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task ExportAsync(bool eqmod)
+    {
+        try
+        {
+            var (fileName, contents) = PecData.ExportModel(DeviceNumber, _selected, eqmod);
+            await using var module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/fileDownload.js");
+            await module.InvokeVoidAsync("downloadFile", fileName, System.Text.Encoding.UTF8.GetBytes(contents));
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (string.IsNullOrEmpty(_selected)) return;
+        Run(() => PecData.DeleteModel(DeviceNumber, _selected));
+        RefreshModels();
+        _curve = null;
+        _selected = string.Empty;
+        if (_models.Count > 0) await OnModelSelectedAsync(_models[0].Name);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _disposed = true;
+        ThemeService.Changed -= OnThemeChanged;
+        _cts.Cancel();
+        _heartbeat?.Dispose();
+        ActiveViews.Remove(_viewSessionId);
+        if (_hub is not null)
+        {
+            try { await _hub.InvokeAsync("LeavePecGroupAsync", DeviceNumber); } catch { }
+            await _hub.DisposeAsync();
+        }
+        _cts.Dispose();
+    }
+}

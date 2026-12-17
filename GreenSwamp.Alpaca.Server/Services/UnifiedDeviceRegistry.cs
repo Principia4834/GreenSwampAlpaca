@@ -274,7 +274,9 @@ namespace GreenSwamp.Alpaca.Server.Services
             if (mount is null)
                 return;
 
+            var pPecWasOn = mount.Settings.PPecOn;
             mount.Settings.ApplySettings(incoming);
+            mount.OnSettingsApplied(pPecWasOn);
             _logger.LogDebug("Applied settings to device {Number}", incoming.DeviceNumber);
         }
     }

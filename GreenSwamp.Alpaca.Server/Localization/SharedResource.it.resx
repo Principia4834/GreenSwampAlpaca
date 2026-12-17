@@ -1158,4 +1158,43 @@
   <data name="TW_ReloadDeferred" xml:space="preserve"><value>Il telescopio è salvato, ma non sarà utilizzabile nella pagina iniziale o nelle pagine a schede finché non si applicano le modifiche o si riavvia il server. Potrebbe comunque comparire nell'elenco.</value></data>
   <data name="TW_ReloadIncomplete" xml:space="preserve"><value>Il ricaricamento non ha registrato tutti i dispositivi abilitati. Consultare i registri e riprovare oppure applicare le modifiche più tardi.</value></data>
   <data name="TW_Reloaded" xml:space="preserve"><value>Telescopio salvato e modifiche ai dispositivi applicate.</value></data>
+  <data name="SE_Node_Pec" xml:space="preserve"><value>PEC</value></data>
+  <data name="SE_Desc_Pec" xml:space="preserve"><value>Impostazioni di riproduzione e acquisizione della correzione software dell&apos;errore periodico.</value></data>
+  <data name="MountInfo_PecChart" xml:space="preserve"><value>PEC</value></data>
+  <data name="MountInfo_PecChartTooltip" xml:space="preserve"><value>Apre la finestra della correzione dell&apos;errore periodico.</value></data>
+  <data name="Chart_PecTitle" xml:space="preserve"><value>PEC</value></data>
+  <data name="Chart_PecHeader" xml:space="preserve"><value>PEC - {0} (dispositivo {1})</value></data>
+  <data name="Pec_PlayOnConnect" xml:space="preserve"><value>Avvia la riproduzione PEC alla connessione</value></data>
+  <data name="Pec_PlayOnConnect_Tip" xml:space="preserve"><value>Avvia la riproduzione del modello PEC selezionato quando la montatura si connette.</value></data>
+  <data name="Pec_Gain" xml:space="preserve"><value>Guadagno PEC</value></data>
+  <data name="Pec_Gain_Tip" xml:space="preserve"><value>Scala la correzione, da 0 a 1,2.</value></data>
+  <data name="Pec_PhaseShift" xml:space="preserve"><value>Sfasamento (°)</value></data>
+  <data name="Pec_PhaseShift_Tip" xml:space="preserve"><value>Sposta la correzione lungo un giro della vite senza fine, da -180 a 180 gradi.</value></data>
+  <data name="Pec_WormPeriod" xml:space="preserve"><value>Periodo della vite senza fine (s)</value></data>
+  <data name="Pec_WormPeriod_Tip" xml:space="preserve"><value>Periodo della vite senza fine in secondi. 0 interroga la montatura.</value></data>
+  <data name="Pec_Harmonics" xml:space="preserve"><value>Armoniche adattate</value></data>
+  <data name="Pec_CaptureCycles" xml:space="preserve"><value>Cicli di acquisizione</value></data>
+  <data name="Pec_ReversePhd" xml:space="preserve"><value>Inverti il segno PHD2</value></data>
+  <data name="Pec_StateActive" xml:space="preserve"><value>PEC attivo</value></data>
+  <data name="Pec_StatePaused" xml:space="preserve"><value>PEC in pausa</value></data>
+  <data name="Pec_StateOff" xml:space="preserve"><value>PEC disattivato</value></data>
+  <data name="Pec_Phase" xml:space="preserve"><value>Fase</value></data>
+  <data name="Pec_Correction" xml:space="preserve"><value>Correzione (arcsec/s)</value></data>
+  <data name="Pec_Cycles" xml:space="preserve"><value>Cicli</value></data>
+  <data name="Pec_Model" xml:space="preserve"><value>Modello PEC</value></data>
+  <data name="Pec_Start" xml:space="preserve"><value>Avvia</value></data>
+  <data name="Pec_Stop" xml:space="preserve"><value>Arresta</value></data>
+  <data name="Pec_Import" xml:space="preserve"><value>Importa</value></data>
+  <data name="Pec_ExportJson" xml:space="preserve"><value>Esporta JSON</value></data>
+  <data name="Pec_ExportEqmod" xml:space="preserve"><value>Esporta EQMOD</value></data>
+  <data name="Pec_Delete" xml:space="preserve"><value>Elimina</value></data>
+  <data name="Pec_Training" xml:space="preserve"><value>Addestramento PPEC</value></data>
+  <data name="Pec_TrainInProgress" xml:space="preserve"><value>Addestramento in corso</value></data>
+  <data name="Pec_NoModel" xml:space="preserve"><value>Nessun modello PEC selezionato. Importane uno per iniziare.</value></data>
+  <data name="Pec_CurveSummary" xml:space="preserve"><value>{0} armoniche, picco-picco {1} arcsec, RMS residuo {2} arcsec</value></data>
+  <data name="Pec_Captured" xml:space="preserve"><value>Acquisito</value></data>
+  <data name="Pec_Fit" xml:space="preserve"><value>Adattato</value></data>
+  <data name="Pec_AxisPhase" xml:space="preserve"><value>Fase della vite senza fine (giri)</value></data>
+  <data name="Pec_AxisError" xml:space="preserve"><value>Errore (arcsec)</value></data>
+  <data name="Pec_Imported" xml:space="preserve"><value>Modello PEC {0} importato.</value></data>
 </root>
