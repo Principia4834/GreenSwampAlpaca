@@ -1585,6 +1585,7 @@ namespace GreenSwamp.Alpaca.MountControl
         internal void ReceiveSteps(double[] steps, DateTime sampleTimeUtc)
         {
             _steps = steps;
+            _stepsSample = new StepsSample(steps[0], sampleTimeUtc);
             SetSteps(steps, sampleTimeUtc);
             _positionHealth.RecordPosition();
             CheckHomeState();

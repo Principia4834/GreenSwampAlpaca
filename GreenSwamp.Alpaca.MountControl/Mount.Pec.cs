@@ -128,8 +128,35 @@ namespace GreenSwamp.Alpaca.MountControl
         private void SetPecRateOffset(double arcsecPerSec)
         {
             Volatile.Write(ref _pecRateOffset, arcsecPerSec);
-            // Re-send the RA rate so the offset takes effect
-            if (Tracking && IsMountRunning) SetTracking(TelescopeAxis.Primary);
+            // Re-send the RA rate so the offset takes effect. Not during a slew: the tracking rate is re-applied
+            // when the slew ends, and a re-send could race the hand-controller rate assignment.
+            if (Tracking && IsMountRunning && !IsSlewing) SetTracking(TelescopeAxis.Primary);
+        }
+
+        private const double MaxPecStepsAgeSeconds = 2.0;
+        private const double SiderealArcsecPerSec = 15.0410671786691;
+
+        private sealed record StepsSample(double RaSteps, DateTime SampleUtc);
+
+        private volatile StepsSample? _stepsSample;
+
+        /// <summary>
+        /// RA motor steps now: the last sample (timed by the UTC-synchronised mount clock) carried forward at the
+        /// tracking rate by its age, capped at 2 s. No carry-forward while slewing or not tracking.
+        /// </summary>
+        private double EstimateRaStepsNow()
+        {
+            var sample = _stepsSample;
+            if (sample == null) return _steps[0];
+            if (!Tracking || IsSlewing || _stepsPerRevolution[0] <= 0) return sample.RaSteps;
+
+            var age = (HiResDateTime.UtcNow - sample.SampleUtc).TotalSeconds;
+            if (!double.IsFinite(age) || age <= 0) return sample.RaSteps;
+            age = Math.Min(age, MaxPecStepsAgeSeconds);
+
+            var driftSign = Settings.Latitude >= 0 ? +1.0 : -1.0;
+            var stepsPerSec = _stepsPerRevolution[0] / 1296000.0 * SiderealArcsecPerSec;
+            return sample.RaSteps + driftSign * stepsPerSec * age;
         }
 
         private void LogPec(string message, MonitorType type = MonitorType.Information)
@@ -148,9 +175,9 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>What the playback loop needs of this mount.</summary>
         private sealed class PecMountAdapter(Mount mount) : IPecMount
         {
-            public long GetRaMotorSteps() => (long)Math.Round(mount._steps[0]);
+            public long GetRaMotorSteps() => (long)Math.Round(mount.EstimateRaStepsNow());
             public void SetRaRateOffsetArcsecPerSec(double arcsecPerSec) => mount.SetPecRateOffset(arcsecPerSec);
-            public bool IsTracking => mount.Tracking;
+            public bool IsTracking => mount.Tracking && !mount.AtPark;
             public bool IsSlewing => mount.IsSlewing;
         }
 
