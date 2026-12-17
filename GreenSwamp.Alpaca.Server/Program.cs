@@ -321,6 +321,9 @@ namespace GreenSwamp.Alpaca.Server
             // persist across Blazor circuit lifetimes (i.e. multiple chart windows).
             builder.Services.AddSingleton<ChartDataService>();
 
+            // PecDataService is singleton: it streams per-device PEC/PPEC status to PecHub groups.
+            builder.Services.AddSingleton<PecDataService>();
+
             // ChartLoggingService is scoped — each chart window circuit tracks its own
             // logging state (file path, active flag) independently.
             builder.Services.AddScoped<ChartLoggingService>();
@@ -689,6 +692,7 @@ namespace GreenSwamp.Alpaca.Server
 
             // Chart data streaming endpoint
             app.MapHub<ChartHub>("/charthub");
+            app.MapHub<PecHub>("/pechub");
 
             // Telescope state streaming endpoint (full TelescopeStateModel broadcast per device)
             app.MapHub<GreenSwamp.Alpaca.Server.Hubs.TelescopeStateHub>("/telescopestatehub");
