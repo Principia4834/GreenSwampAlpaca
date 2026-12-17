@@ -46,6 +46,8 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         private const string MountVersion = "0100";
         private bool _running;
         private DateTime _lastUpdateTime;
+        private DateTime _positionTime; // when the axes were at DegreesX and DegreesY
+        private readonly object _positionLock = new object();
         private double _gotoX;
         private double _gotoY;
         private double _pulseX;
@@ -109,6 +111,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         {
             DegreesX = 0;
             DegreesY = 0;
+            _positionTime = HiResDateTime.UtcNow;
             SlewSpeedEight = 13;
             SnapPort1 = false;
             SnapPort2 = false;
@@ -255,6 +258,11 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
                     }
 
                     break;
+                case "position":
+                    lock (_positionLock)
+                    {
+                        return FormattableString.Invariant($"{DegreesX}|{DegreesY}|{_positionTime.Ticks}");
+                    }
                 case "steps":
                     switch (ParseAxis(cmd[1]))
                     {
@@ -688,7 +696,11 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
             HomeSensorTripCheck(Axis.Axis2, changeY);
 
             // Updates position
-            CheckStopped(changeX, changeY);
+            lock (_positionLock)
+            {
+                CheckStopped(changeX, changeY);
+                _positionTime = now;
+            }
 
             // Updates slewing info
             CheckSlewing();

@@ -564,7 +564,7 @@ namespace GreenSwamp.Alpaca.MountControl
                         DeviceNumber = DeviceNumber
                     };
                     mqImpl.SetupCallbacks(
-                        steps => ReceiveSteps(steps),
+                        (steps, sampleTimeUtc) => ReceiveSteps(steps, sampleTimeUtc),
                         v => { IsPulseGuidingRa = v; },
                         v => { IsPulseGuidingDec = v; });
                     // Start the instance-owned simulator queue directly (no static facade)
@@ -601,7 +601,7 @@ namespace GreenSwamp.Alpaca.MountControl
                         DeviceNumber = DeviceNumber
                     };
                     sqImpl.SetupCallbacks(
-                        steps => ReceiveSteps(steps),
+                        (steps, sampleTimeUtc) => ReceiveSteps(steps, sampleTimeUtc),
                         v => { IsPulseGuidingRa = v; },
                         v => { IsPulseGuidingDec = v; });
                     sqImpl.Start(_serial, custom360Steps, customWormSteps, this.OnLowVoltageEvent);

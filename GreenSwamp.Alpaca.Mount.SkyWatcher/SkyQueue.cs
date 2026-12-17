@@ -34,7 +34,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private int[] _customMount360Steps;
         private double[] _customRaWormSteps;
         private EventHandler _lowVoltageEventHandler;
-        private Action<double[]>? _stepsCallback;
+        private Action<double[], DateTime>? _stepsCallback;
         private Action<bool>? _pulseGuideRaCallback;
         private Action<bool>? _pulseGuideDecCallback;
 
@@ -74,7 +74,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// Set the callbacks used by the executor to report steps and pulse-guide state.
         /// Must be called before Start() so the callbacks are available in InitializeExecutor.
         /// </summary>
-        public void SetupCallbacks(Action<double[]>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
+        public void SetupCallbacks(Action<double[], DateTime>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
         {
             _stepsCallback = stepsCallback;
             _pulseGuideRaCallback = pulseGuideRaCallback;

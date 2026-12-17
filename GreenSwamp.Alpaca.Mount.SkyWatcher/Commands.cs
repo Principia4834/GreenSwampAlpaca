@@ -914,18 +914,31 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             TryGetSteps(out steps1, out steps2, out _);
 
         /// <summary>As above, with the mount timer (microseconds) of the :X10F reply. TimerUs is -1 on the per-axis sources.</summary>
-        internal TransactionStatus TryGetSteps(out double steps1, out double steps2, out long timerUs)
+        internal TransactionStatus TryGetSteps(out double steps1, out double steps2, out long timerUs) =>
+            TryGetSteps(out steps1, out steps2, out timerUs, out _);
+
+        /// <summary>As above, with the UTC time the axes were at those positions: the middle of the axis 1 (or :X10F) exchange.</summary>
+        internal TransactionStatus TryGetSteps(out double steps1, out double steps2, out long timerUs, out DateTime sampleTimeUtc)
         {
             timerUs = -1;
+            sampleTimeUtc = HiResDateTime.UtcNow;
             if (EffectivePositionSource == PositionSource.Atomic)
             {
-                var status = ReadAtomicRaw(1, out var raw1, out var raw2, out timerUs);
+                var status = ReadAtomicRaw(1, out var raw1, out var raw2, out timerUs, out sampleTimeUtc);
                 steps1 = status == TransactionStatus.Ok ? raw1 / _resolutionFactor[0] : double.NaN;
                 steps2 = status == TransactionStatus.Ok ? raw2 / _resolutionFactor[1] : double.NaN;
                 return status;
             }
 
-            return TryReadPair(1, out steps1, out steps2);
+            return TryReadPair(1, out steps1, out steps2, out sampleTimeUtc);
+        }
+
+        /// <summary>UTC time at the middle of an exchange given its Stopwatch timestamps.</summary>
+        private static DateTime SampleTimeUtc(long sentAt, long repliedAt)
+        {
+            var now = HiResDateTime.UtcNow;
+            if (sentAt == 0 || repliedAt < sentAt) { return now; }
+            return now - Stopwatch.GetElapsedTime(sentAt + (repliedAt - sentAt) / 2);
         }
 
         /// <summary>
@@ -934,10 +947,14 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// longer than the limit restarts the pair from axis 1. No quality flag is published; a pair that never
         /// meets the rules is returned as a typed failure with both axes NaN.
         /// </summary>
-        private TransactionStatus TryReadPair(int maxPairAttempts, out double steps1, out double steps2)
+        private TransactionStatus TryReadPair(int maxPairAttempts, out double steps1, out double steps2) =>
+            TryReadPair(maxPairAttempts, out steps1, out steps2, out _);
+
+        private TransactionStatus TryReadPair(int maxPairAttempts, out double steps1, out double steps2, out DateTime sampleTimeUtc)
         {
             steps1 = double.NaN;
             steps2 = double.NaN;
+            sampleTimeUtc = HiResDateTime.UtcNow;
             var acquired = false;
             try
             {
@@ -951,6 +968,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     var source = EffectivePositionSource;
                     var start = Stopwatch.GetTimestamp();
                     status = TryGetAxisSteps(Axis.Axis1, out var first);
+                    var axis1End = Stopwatch.GetTimestamp();
                     if (status != TransactionStatus.Ok) { continue; }
                     var events = _lineEvents;   // any resync or retry after this point separates the two replies
                     status = TryGetAxisSteps(Axis.Axis2, out var second);
@@ -967,6 +985,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
 
                     steps1 = first;
                     steps2 = second;
+                    sampleTimeUtc = SampleTimeUtc(start, axis1End);
                     return TransactionStatus.Ok;
                 }
                 return status;
@@ -1156,15 +1175,22 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         /// As above, with the mount timer in microseconds. A reply whose timer fails the T1, T2 or T5 checks is TimerReject.
         /// When more than one attempt is allowed, a timer reject is read once more straight away.
         /// </summary>
-        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2, out long timerUs)
+        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2, out long timerUs) =>
+            ReadAtomicRaw(maxAttempts, out raw1, out raw2, out timerUs, out _);
+
+        /// <summary>As above, with the UTC time at the middle of the :X10F exchange.</summary>
+        private TransactionStatus ReadAtomicRaw(int maxAttempts, out int raw1, out int raw2, out long timerUs, out DateTime sampleTimeUtc)
         {
             raw1 = 0;
             raw2 = 0;
             timerUs = -1;
+            sampleTimeUtc = HiResDateTime.UtcNow;
             var status = TransactionStatus.TimerReject;
             var r1 = 0;
             var r2 = 0;
             var t = -1L;
+            var sentAt = 0L;
+            var repliedAt = 0L;
 
             // runs inside the serial lock; the shape (= plus 32 hex) was checked by the transaction, so the hex fields are valid hex
             TransactionStatus Accept(TransactionResult result)
@@ -1176,6 +1202,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 {
                     return TransactionStatus.BadReply;
                 }
+                sentAt = result.SentAt;
+                repliedAt = result.RepliedAt;
                 return AcceptTimer(t, result.SentAt, result.RepliedAt) ? TransactionStatus.Ok : TransactionStatus.TimerReject;
             }
 
@@ -1187,6 +1215,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     raw1 = r1;
                     raw2 = r2;
                     timerUs = t;
+                    sampleTimeUtc = SampleTimeUtc(sentAt, repliedAt);
                     MountConnected = true;
                     _positionRejects = 0;
                     return TransactionStatus.Ok;

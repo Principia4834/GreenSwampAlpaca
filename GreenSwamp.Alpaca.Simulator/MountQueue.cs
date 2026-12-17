@@ -28,14 +28,14 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         protected override int CompletionTimeoutMs => 22000;
         protected override string[] DiagnosticCommandFilter => ["CmdAxisPulse"];
 
-        private Action<double[]>? _stepsCallback;
+        private Action<double[], DateTime>? _stepsCallback;
         private Action<bool>? _pulseGuideRaCallback;
         private Action<bool>? _pulseGuideDecCallback;
 
         /// <summary>Alpaca device number stamped onto every MonitorEntry/PulseEntry the executor creates.</summary>
         public new int DeviceNumber { get; set; }
 
-        public void SetupCallbacks(Action<double[]>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
+        public void SetupCallbacks(Action<double[], DateTime>? stepsCallback, Action<bool>? pulseGuideRaCallback, Action<bool>? pulseGuideDecCallback)
         {
             _stepsCallback = stepsCallback;
             _pulseGuideRaCallback = pulseGuideRaCallback;
