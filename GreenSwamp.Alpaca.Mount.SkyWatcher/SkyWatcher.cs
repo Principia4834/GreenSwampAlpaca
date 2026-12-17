@@ -984,6 +984,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     _lastAcceptedTimerUs = timerUs;
                 }
                 _stepsCallback?.Invoke([x, y], sampleTimeUtc);
+                _commands.ResyncClockIfPending();
             }
             catch (Exception e)
             {

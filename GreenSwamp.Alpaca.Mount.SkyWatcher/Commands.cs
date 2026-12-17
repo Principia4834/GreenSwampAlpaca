@@ -91,6 +91,19 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
         private int _timerRejects;
         private int _positionRejects;
 
+        // Mount clock: set to UTC as Unix microseconds so the time in a :X10F reply is the time of the position
+        private static readonly DateTime UnixEpoch = new(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        internal static readonly TimeSpan ClockPlausibleTolerance = TimeSpan.FromSeconds(1);     // a mount time further from the PC than this is not used
+        internal static readonly TimeSpan ClockResyncThreshold = TimeSpan.FromMilliseconds(100);  // drift beyond the poll's own timing uncertainty that starts a resync
+        internal static readonly TimeSpan ClockResyncInterval = TimeSpan.FromSeconds(30);         // least time between clock sets
+        private const int ClockProbeCount = 3;                       // :X10B round trips timed before the clock is set
+        private const long ClockLow16Max = 0xD900;                   // the mount recommends the low 16 bits of a set time are 0 to 0xD900
+        private volatile bool _clockSet;                             // the mount clock holds UTC as Unix microseconds
+        private bool _clockWarned;                                   // the implausible clock warning is given once per connection
+        private bool _clockLimitLogged;                              // the resync rate limit is logged once until the next set
+        private volatile bool _clockResyncPending;                   // drift was seen, resync after the poll that saw it
+        private DateTime _lastClockSetUtc = DateTime.MinValue;
+
         /// <summary>Outcome of one command transaction. Reply is only set when Status is Ok.</summary>
         /// <summary>SentAt is taken as the request finishes writing and RepliedAt as the reply is read, for the successful attempt only (Stopwatch ticks).</summary>
         internal readonly record struct TransactionResult(TransactionStatus Status, string Reply, long SentAt = 0, long RepliedAt = 0);
@@ -192,6 +205,8 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
             InitializeAxes();
             // Inquire Axis Position
             ProbePositionSource();
+            // Atomic position reads report the mount time of each position, which needs the mount clock to be UTC
+            SetMountClock();
             GetStartupPosition(Axis.Axis1);
             GetStartupPosition(Axis.Axis2);
             // encoders
@@ -1215,7 +1230,7 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     raw1 = r1;
                     raw2 = r2;
                     timerUs = t;
-                    sampleTimeUtc = SampleTimeUtc(sentAt, repliedAt);
+                    sampleTimeUtc = MountClockTime(t, SampleTimeUtc(sentAt, repliedAt), Stopwatch.GetElapsedTime(sentAt, repliedAt));
                     MountConnected = true;
                     _positionRejects = 0;
                     return TransactionStatus.Ok;
@@ -1276,6 +1291,144 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                 _timerRejects = 0;
             }
         }
+
+        private static long ToUnixMicroseconds(DateTime utc) => (utc - UnixEpoch).Ticks / 10;
+
+        /// <summary>True once the mount clock has been set to UTC, so the time in a :X10F reply can be used</summary>
+        internal bool MountClockSet => _clockSet;
+
+        /// <summary>
+        /// X0B Sets the mount clock to the current UTC as Unix microseconds. Atomic position source only.
+        /// The round trip of the command is timed first, then the clock is set to the time the mount will
+        /// receive it. If the mount does not answer properly the clock is not used and positions
+        /// are timed from the poll as before.
+        /// </summary>
+        /// <param name="resync">True when repeating the set because the clock drifted</param>
+        /// <returns>True if the clock was set</returns>
+        internal bool SetMountClock(bool resync = false)
+        {
+            if (!resync)
+            {
+                _clockWarned = false;
+                _clockLimitLogged = false;
+            }
+            _clockSet = false;
+            _clockResyncPending = false;
+            if (EffectivePositionSource != PositionSource.Atomic) { return false; }
+
+            _lastClockSetUtc = HiResDateTime.UtcNow;
+            try
+            {
+                var roundTrip = TimeSpan.MaxValue;
+                for (var i = 0; i < ClockProbeCount; i++)
+                {
+                    var sent = HiResDateTime.UtcNow;
+                    var reply = CmdToMount(Axis.Axis1, 'X', "0B" + LongToHex64(ToUnixMicroseconds(sent)), true, 1);
+                    var elapsed = HiResDateTime.UtcNow - sent;
+                    if (string.IsNullOrEmpty(reply)) { continue; }
+                    if (elapsed < roundTrip) { roundTrip = elapsed; }
+                }
+
+                if (roundTrip == TimeSpan.MaxValue)
+                {
+                    LogClock(MonitorType.Warning, "No valid reply to :X10B, mount time not used");
+                    return false;
+                }
+
+                var half = TimeSpan.FromTicks(roundTrip.Ticks / 2);
+                long micros;
+                for (var tries = 0; ; tries++)
+                {
+                    micros = ToUnixMicroseconds(HiResDateTime.UtcNow + half);
+                    if ((micros & 0xFFFF) <= ClockLow16Max || tries >= 20) { break; }
+                    Thread.Sleep(1);
+                }
+
+                var response = CmdToMount(Axis.Axis1, 'X', "0B" + LongToHex64(micros), true, 1);
+                // the mount timer jumps, so the next timer checks start from a new baseline
+                ResetTimerBaseline();
+                if (string.IsNullOrEmpty(response) || response.Length != 17)
+                {
+                    LogClock(MonitorType.Warning, $"Invalid reply to :X10B: {response ?? "null"}, mount time not used");
+                    return false;
+                }
+
+                var reported = HexToInt64(response.Substring(1, 16));
+                _clockSet = true;
+                _clockLimitLogged = false;
+                LogClock(MonitorType.Information, $"Mount clock set|{(resync ? "Resync" : "Init")}|RoundTripMs:{roundTrip.TotalMilliseconds:F1}|SetMicros:{micros}|ReplyMicros:{reported}");
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                LogClock(MonitorType.Warning, $"Setting mount clock failed, mount time not used|{ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>Sets the clock again if the last poll saw it drift. Called once the poll has been published</summary>
+        internal void ResyncClockIfPending()
+        {
+            if (!_clockResyncPending) { return; }
+            SetMountClock(true);
+        }
+
+        /// <summary>
+        /// The time of a position poll from the time the mount reports. Positions are timed from the poll if
+        /// the clock is not set, or the mount time is not close to the PC time.
+        /// </summary>
+        /// <param name="micros">Mount time, Unix microseconds</param>
+        /// <param name="pollMidUtc">The middle of the poll exchange</param>
+        /// <param name="roundTrip">The time the exchange took</param>
+        private DateTime MountClockTime(long micros, DateTime pollMidUtc, TimeSpan roundTrip)
+        {
+            if (!_clockSet) { return pollMidUtc; }
+
+            var driftMicros = micros < 0 ? long.MaxValue : Math.Abs(micros - ToUnixMicroseconds(pollMidUtc));
+            var plausible = driftMicros <= ClockPlausibleTolerance.Ticks / 10;
+
+            // Half the round trip is how far the mount time can be from the middle of the exchange
+            var excessMicros = driftMicros == long.MaxValue ? long.MaxValue : driftMicros - roundTrip.Ticks / 20;
+            if (excessMicros > ClockResyncThreshold.Ticks / 10 && !_clockResyncPending)
+            {
+                if (HiResDateTime.UtcNow - _lastClockSetUtc >= ClockResyncInterval)
+                {
+                    _clockResyncPending = true;
+                    LogClock(MonitorType.Warning, plausible
+                        ? $"Mount clock drift {driftMicros / 1000.0:F1} ms, resync"
+                        : "Mount clock differs from the PC by over a second, resync");
+                }
+                else if (!_clockLimitLogged)
+                {
+                    _clockLimitLogged = true;
+                    LogClock(MonitorType.Warning, $"Mount clock drift {driftMicros / 1000.0:F1} ms, resync not done within {ClockResyncInterval.TotalSeconds:F0} s of the last set");
+                }
+            }
+
+            if (plausible) { return UnixEpoch.AddTicks(micros * 10); }
+
+            if (!_clockWarned)
+            {
+                _clockWarned = true;
+                LogClock(MonitorType.Warning, "Mount time is not close to the PC time, positions are timed from the poll");
+            }
+            return pollMidUtc;
+        }
+
+        private void LogClock(MonitorType type, string message)
+        {
+            LogMonitor(new MonitorEntry
+            { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Mount, Type = type, Method = "MountClock", Thread = Environment.CurrentManagedThreadId, Message = message });
+        }
+
+        /// <summary>64 bit value as 16 hex characters, most significant first as the advanced command set wants</summary>
+        internal static string LongToHex64(long number) => number.ToString("X16", CultureInfo.InvariantCulture);
+
+        internal static long HexToInt64(string hex) => long.Parse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture);
 
         /// <summary>Raw position of one axis from an atomic read; throws ErrNoResponseAxisN on failure.</summary>
         private int AtomicAxisRaw(Axis axis)
@@ -2039,6 +2192,12 @@ namespace GreenSwamp.Alpaca.Mount.SkyWatcher
                     if (cmdDataStr.StartsWith("0F", StringComparison.Ordinal))
                     {
                         digits = 32;
+                        strict = true;
+                        return true;
+                    }
+                    if (cmdDataStr.StartsWith("0B", StringComparison.Ordinal) && cmdDataStr.Length == 18)
+                    {
+                        digits = 16;
                         strict = true;
                         return true;
                     }
