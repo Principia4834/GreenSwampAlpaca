@@ -74,6 +74,9 @@ namespace GreenSwamp.Alpaca.Server.Models
         // Axis step positions
         public double[] AxisSteps { get; set; } = new double[2];
 
+        // Smoothed actual axis slew rate magnitude as a multiple of sidereal (index 0 = axis 1, 1 = axis 2)
+        public double[] AxisRateSidereal { get; set; } = new double[2];
+
         // Rates and guides
         public DriveRate TrackingRate { get; set; }
         public bool IsPulseGuidingRa { get; set; }

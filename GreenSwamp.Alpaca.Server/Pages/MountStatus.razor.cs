@@ -153,7 +153,7 @@ namespace GreenSwamp.Alpaca.Server.Pages
 
         private string StepsToArcSecs(long steps)
         {
-            return Math.Round(steps / 360.0 / 3600, 2).ToString(CultureInfo.CurrentCulture);
+            return Math.Round(Services.AxisRateCalculator.StepsPerArcSec(steps), 2).ToString(CultureInfo.CurrentCulture);
         }
 
         private string FormatHMS(double hours)

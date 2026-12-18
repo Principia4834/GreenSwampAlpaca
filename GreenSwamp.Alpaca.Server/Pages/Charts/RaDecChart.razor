@@ -110,7 +110,7 @@
                                 XValue="@(p => p.TimestampMs)"
                                 YValue="@(p => (decimal)p.Ra)"
                                 Hidden="@(!_settings.ShowAxis1)"
-                                Stroke="@(new SeriesStroke { Width = 2, Color = "#f44336" })" />
+                                Stroke="@(new SeriesStroke { Width = 2, Color = GreenSwamp.Alpaca.Server.Theme.AxisColors.Axis1 })" />
 
             <ApexPointSeries TItem="RaDecChartData"
                                 Items="@_chartItems"
@@ -119,7 +119,7 @@
                                 XValue="@(p => p.TimestampMs)"
                                 YValue="@(p => (decimal)p.Dec)"
                                 Hidden="@(!_settings.ShowAxis2)"
-                                Stroke="@(new SeriesStroke { Width = 2, Color = "#2196f3" })" />
+                                Stroke="@(new SeriesStroke { Width = 2, Color = GreenSwamp.Alpaca.Server.Theme.AxisColors.Axis2 })" />
 
         </ApexChart>
     </div>

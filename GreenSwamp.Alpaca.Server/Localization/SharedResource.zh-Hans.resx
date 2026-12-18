@@ -944,6 +944,10 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>赤经步/角秒</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>赤纬步/角秒</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>轴表盘</value></data>
+  <data name="AxisRate_Title" xml:space="preserve"><value>轴转动速率</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>轴1</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>轴2</value></data>
+  <data name="AxisRate_AriaLabel" xml:space="preserve"><value>以恒星速率倍数表示的轴转动速率</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>支持</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>不支持</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>跟踪</value></data>

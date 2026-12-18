@@ -944,6 +944,10 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>Ra Steps/Arcsec</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>Dec Steps/Arcsec</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>Quadranti assi</value></data>
+  <data name="AxisRate_Title" xml:space="preserve"><value>Velocità di spostamento degli assi</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>Asse 1</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>Asse 2</value></data>
+  <data name="AxisRate_AriaLabel" xml:space="preserve"><value>Velocità degli assi come multiplo della velocità siderale</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>Supportate</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>Non supportato</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>Inseguimento</value></data>

@@ -43,6 +43,7 @@ namespace GreenSwamp.Alpaca.Server.Services
         public event EventHandler? StateChanged;
         private readonly ActiveDeviceViewRegistry _activeViews;
         private readonly ILogger _diag;
+        private readonly AxisRateCalculator _axisRates = new();
 
         public sealed class TelescopeStateChangedEventArgs(int deviceNumber, string propertyName, TelescopeStateModel state) : EventArgs
         {
@@ -106,6 +107,7 @@ namespace GreenSwamp.Alpaca.Server.Services
                         {
                             // var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                             var snapshot = BuildSnapshot(dn);
+                            snapshot.AxisRateSidereal = _axisRates.Update(dn, snapshot);
                             // var snapshotMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
                             // worstSnapshotMs = Math.Max(worstSnapshotMs, snapshotMs);
                             // if (snapshotMs >= 200)

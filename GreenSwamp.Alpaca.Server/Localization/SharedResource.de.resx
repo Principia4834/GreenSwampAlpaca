@@ -944,6 +944,10 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>RA Schritte/Arksek</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>Dek Schritte/Arksek</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>Achsanzeigen</value></data>
+  <data name="AxisRate_Title" xml:space="preserve"><value>Achsen-Schwenkgeschwindigkeiten</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>Achse 1</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>Achse 2</value></data>
+  <data name="AxisRate_AriaLabel" xml:space="preserve"><value>Achsgeschwindigkeiten als Vielfaches der Sternzeitrate</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>Unterstützt</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>Nicht unterstützt</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>Nachführung</value></data>

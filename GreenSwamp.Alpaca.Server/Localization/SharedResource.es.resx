@@ -944,6 +944,10 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>Pasos AR/arcsec</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>Pasos Dec/arcsec</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>Diales de ejes</value></data>
+  <data name="AxisRate_Title" xml:space="preserve"><value>Velocidades de desplazamiento de ejes</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>Eje 1</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>Eje 2</value></data>
+  <data name="AxisRate_AriaLabel" xml:space="preserve"><value>Velocidades de los ejes como múltiplo de la sidérea</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>Admitido</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>No admitido</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>Seguimiento</value></data>

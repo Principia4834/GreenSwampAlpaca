@@ -1,0 +1,74 @@
+@* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published
+   by the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*@
+
+@using System.Globalization
+@using GreenSwamp.Alpaca.Server.Theme
+
+@*
+    AxisRateBars — Inline SVG pair of stacked horizontal bars showing the actual slew rate of
+    axis 1 and axis 2 as a multiple of sidereal on a logarithmic scale.
+
+    Scale   : decade ticks from 0.01 up to the first decade greater than MaxSlewRateDegPerSec
+    Bars    : magnitude only; rates below 0.01x draw no fill (frame, ticks and readout remain)
+    Colours : AxisColors.Axis1 / AxisColors.Axis2 (shared with the axis chart)
+    ViewBox : 0 0 200 100, rendered at Width px (as rem) so the text scales with UI zoom
+*@
+
+@{
+    var topExp = TopExponent;
+    var trackBottom = FirstRowY + RowPitch + 18 + TrackHeight;
+}
+
+<div style="width:@WidthRem">
+<MudText Typo="Typo.overline" Class="gs-panel-heading mb-1">@Loc["AxisRate_Title"]</MudText>
+<svg viewBox="0 0 @F(ViewWidth) @F(ViewHeight)" style="width:100%;overflow:visible;display:block"
+     aria-label="@Loc["AxisRate_AriaLabel"].Value">
+
+    @for (int axis = 0; axis < 2; axis++)
+    {
+        var rowY = FirstRowY + axis * RowPitch;
+        var trackY = rowY + 18;
+        var rate = RateAt(axis);
+
+        @SvgText(0, rowY + 6, axis == 0 ? Loc["AxisRate_Axis1"].Value : Loc["AxisRate_Axis2"].Value,
+                 anchor: "start", fontSize: "12", fontWeight: "600")
+        @SvgText(ViewWidth, rowY + 6, Readout(rate), anchor: "end", fontSize: "12", fontFamily: "monospace")
+
+        <rect x="@F(TrackLeft)" y="@F(trackY)" width="@F(TrackWidth)" height="@F(TrackHeight)"
+              fill="none" stroke="var(--mud-palette-text-secondary)" stroke-width="1" />
+
+        @if (rate >= 0.01)
+        {
+            <rect x="@F(TrackLeft)" y="@F(trackY)" width="@F(Fraction(rate, topExp) * TrackWidth)" height="@F(TrackHeight)"
+                  fill="@AxisColor(axis)" />
+        }
+    }
+
+    @* -- Decade ticks and labels -------------------------------------------- *@
+    @for (var e = -2.0; e <= topExp; e++)
+    {
+        var tx = TrackLeft + Fraction(Math.Pow(10, e), topExp) * TrackWidth;
+        for (int axis = 0; axis < 2; axis++)
+        {
+            var trackY = FirstRowY + axis * RowPitch + 18;
+            <line x1="@F(tx)" y1="@F(trackY)" x2="@F(tx)" y2="@F(trackY + TrackHeight)"
+                  stroke="var(--mud-palette-text-secondary)" stroke-width="1" stroke-opacity="0.6" />
+        }
+        @SvgText(tx, trackBottom + 8, TickLabel(e), fontSize: "10", fill: "var(--mud-palette-text-secondary)")
+    }
+
+</svg>
+</div>
