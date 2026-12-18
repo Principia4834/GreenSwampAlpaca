@@ -583,6 +583,10 @@
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Posizione di parcheggio azione primaria</value></data>
   <data name="Lim_GemHorizonAction" xml:space="preserve"><value>Azione orizzonte GEM</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Azione di attivazione orizzonte</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Abilita i controlli dei limiti di tracciamento e le azioni configurate sotto.</value></data>
+  <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>Posizione di parcheggio usata quando l'azione primaria del limite è Parcheggia.</value></data>
+  <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>Azione eseguita quando viene raggiunto il limite di tracciamento all'orizzonte.</value></data>
+  <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>Posizione di parcheggio usata quando l'azione orizzonte è Parcheggia.</value></data>
   <data name="Lim_HorizonPark" xml:space="preserve"><value>Posizione di parcheggio azione orizzonte</value></data>
   <data name="Lim_SyncPanel" xml:space="preserve"><value>Limiti Sincronizzazione</value></data>
   <data name="Lim_EnableSyncLimit_Tip" xml:space="preserve"><value>Abilita il limite dell'angolo di sincronizzazione: rifiuta le sincronizzazioni che sposterebbero il modello di un angolo superiore a questo.</value></data>
@@ -665,6 +669,15 @@
   <data name="MC_Handshake" xml:space="preserve"><value>Handshake</value></data>
   <data name="MC_ReadTimeout_Tip" xml:space="preserve"><value>Timeout di lettura in millisecondi.</value></data>
   <data name="MC_ReadTimeout" xml:space="preserve"><value>Timeout lettura (ms)</value></data>
+  <data name="MC_Dtr_Tip" xml:space="preserve"><value>Attiva la linea DTR della porta seriale. Lasciare disattivato salvo che l'adattatore lo richieda attivo.</value></data>
+  <data name="MC_Rts_Tip" xml:space="preserve"><value>Attiva la linea RTS della porta seriale. Lasciare disattivato salvo che l'adattatore lo richieda attivo.</value></data>
+  <data name="MC_CustomGearing_Tip" xml:space="preserve"><value>Sostituisce la riduzione predefinita della montatura con i valori seguenti.</value></data>
+  <data name="MC_Ra360_Tip" xml:space="preserve"><value>Passi del motore per un giro completo di 360 gradi dell'asse AR.</value></data>
+  <data name="MC_RaWorm_Tip" xml:space="preserve"><value>Numero di denti della ruota elicoidale AR.</value></data>
+  <data name="MC_RaTrkOffset_Tip" xml:space="preserve"><value>Correzione applicata al calcolo della velocità di tracciamento AR.</value></data>
+  <data name="MC_Dec360_Tip" xml:space="preserve"><value>Passi del motore per un giro completo di 360 gradi dell'asse Dec.</value></data>
+  <data name="MC_DecWorm_Tip" xml:space="preserve"><value>Numero di denti della ruota elicoidale Dec.</value></data>
+  <data name="MC_DecTrkOffset_Tip" xml:space="preserve"><value>Correzione applicata al calcolo della velocità di tracciamento Dec.</value></data>
   <data name="MC_Dtr" xml:space="preserve"><value>DTR abilitato</value></data>
   <data name="MC_Rts" xml:space="preserve"><value>RTS abilitato</value></data>
   <data name="MC_HardwarePanel" xml:space="preserve"><value>Hardware montatura</value></data>
@@ -1175,6 +1188,9 @@
   <data name="Pec_Harmonics" xml:space="preserve"><value>Armoniche adattate</value></data>
   <data name="Pec_CaptureCycles" xml:space="preserve"><value>Cicli di acquisizione</value></data>
   <data name="Pec_ReversePhd" xml:space="preserve"><value>Inverti il segno PHD2</value></data>
+    <data name="Pec_Harmonics_Tip" xml:space="preserve"><value>Numero di armoniche adattate all'errore periodico acquisito, da 1 a 10.</value></data>
+    <data name="Pec_CaptureCycles_Tip" xml:space="preserve"><value>Numero di cicli della vite senza fine mediati durante l'acquisizione, da 1 a 5.</value></data>
+    <data name="Pec_ReversePhd_Tip" xml:space="preserve"><value>Inverte il segno delle correzioni di guida PHD2 usate per l'acquisizione.</value></data>
   <data name="Pec_StateActive" xml:space="preserve"><value>PEC attivo</value></data>
   <data name="Pec_StatePaused" xml:space="preserve"><value>PEC in pausa</value></data>
   <data name="Pec_StateOff" xml:space="preserve"><value>PEC disattivato</value></data>

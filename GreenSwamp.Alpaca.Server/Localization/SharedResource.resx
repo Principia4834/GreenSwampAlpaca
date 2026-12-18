@@ -580,6 +580,10 @@
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Primary Action Park Position</value></data>
   <data name="Lim_GemHorizonAction" xml:space="preserve"><value>GEM Horizon Action</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Horizon Trigger Action</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Enables the tracking limit checks and the actions configured below.</value></data>
+  <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>Park position used when the primary limit action is Park.</value></data>
+  <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>Action taken when the horizon tracking limit is reached.</value></data>
+  <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>Park position used when the horizon action is Park.</value></data>
   <data name="Lim_HorizonPark" xml:space="preserve"><value>Horizon Action Park Position</value></data>
   <data name="Lim_SyncPanel" xml:space="preserve"><value>Sync Limits</value></data>
   <data name="Lim_EnableSyncLimit_Tip" xml:space="preserve"><value>Enable sync angle limit — reject syncs that would move the model by more than this angle.</value></data>
@@ -662,6 +666,15 @@
   <data name="MC_Handshake" xml:space="preserve"><value>Handshake</value></data>
   <data name="MC_ReadTimeout_Tip" xml:space="preserve"><value>Read timeout in milliseconds.</value></data>
   <data name="MC_ReadTimeout" xml:space="preserve"><value>Read Timeout (ms)</value></data>
+  <data name="MC_Dtr_Tip" xml:space="preserve"><value>Asserts the DTR line on the serial port. Leave off unless your adapter requires it on.</value></data>
+  <data name="MC_Rts_Tip" xml:space="preserve"><value>Asserts the RTS line on the serial port. Leave off unless your adapter requires it on.</value></data>
+  <data name="MC_CustomGearing_Tip" xml:space="preserve"><value>Overrides the mount's default gearing with the values below.</value></data>
+  <data name="MC_Ra360_Tip" xml:space="preserve"><value>Motor steps for one full 360 degree turn of the RA axis.</value></data>
+  <data name="MC_RaWorm_Tip" xml:space="preserve"><value>Number of teeth on the RA worm wheel.</value></data>
+  <data name="MC_RaTrkOffset_Tip" xml:space="preserve"><value>Adjustment applied to the RA tracking rate calculation.</value></data>
+  <data name="MC_Dec360_Tip" xml:space="preserve"><value>Motor steps for one full 360 degree turn of the Dec axis.</value></data>
+  <data name="MC_DecWorm_Tip" xml:space="preserve"><value>Number of teeth on the Dec worm wheel.</value></data>
+  <data name="MC_DecTrkOffset_Tip" xml:space="preserve"><value>Adjustment applied to the Dec tracking rate calculation.</value></data>
   <data name="MC_Dtr" xml:space="preserve"><value>DTR Enable</value></data>
   <data name="MC_Rts" xml:space="preserve"><value>RTS Enable</value></data>
   <data name="MC_HardwarePanel" xml:space="preserve"><value>Mount Hardware</value></data>
@@ -1175,6 +1188,9 @@
   <data name="Pec_Harmonics" xml:space="preserve"><value>Fitted harmonics</value></data>
   <data name="Pec_CaptureCycles" xml:space="preserve"><value>Capture cycles</value></data>
   <data name="Pec_ReversePhd" xml:space="preserve"><value>Reverse PHD2 sign</value></data>
+    <data name="Pec_Harmonics_Tip" xml:space="preserve"><value>Number of harmonics fitted to the captured periodic error, 1 to 10.</value></data>
+    <data name="Pec_CaptureCycles_Tip" xml:space="preserve"><value>Number of worm cycles averaged during capture, 1 to 5.</value></data>
+    <data name="Pec_ReversePhd_Tip" xml:space="preserve"><value>Inverts the sign of PHD2 guide corrections used for capture.</value></data>
   <data name="Pec_StateActive" xml:space="preserve"><value>PEC active</value></data>
   <data name="Pec_StatePaused" xml:space="preserve"><value>PEC paused</value></data>
   <data name="Pec_StateOff" xml:space="preserve"><value>PEC off</value></data>

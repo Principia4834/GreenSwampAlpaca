@@ -583,6 +583,10 @@
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>主要动作停放位置</value></data>
   <data name="Lim_GemHorizonAction" xml:space="preserve"><value>GEM地平动作</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>地平触发动作</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>启用跟踪限位检查以及下方配置的动作。</value></data>
+  <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>主要限位动作为停放时使用的停放位置。</value></data>
+  <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>达到地平跟踪限位时执行的动作。</value></data>
+  <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>地平动作为停放时使用的停放位置。</value></data>
   <data name="Lim_HorizonPark" xml:space="preserve"><value>地平动作停放位置</value></data>
   <data name="Lim_SyncPanel" xml:space="preserve"><value>同步限制</value></data>
   <data name="Lim_EnableSyncLimit_Tip" xml:space="preserve"><value>启用同步角度限制——拒绝使模型偏移超过此角度的同步。</value></data>
@@ -665,6 +669,15 @@
   <data name="MC_Handshake" xml:space="preserve"><value>握手</value></data>
   <data name="MC_ReadTimeout_Tip" xml:space="preserve"><value>读取超时，单位为毫秒。</value></data>
   <data name="MC_ReadTimeout" xml:space="preserve"><value>读取超时（ms）</value></data>
+  <data name="MC_Dtr_Tip" xml:space="preserve"><value>置位串口的 DTR 信号线。除非适配器需要开启，否则保持关闭。</value></data>
+  <data name="MC_Rts_Tip" xml:space="preserve"><value>置位串口的 RTS 信号线。除非适配器需要开启，否则保持关闭。</value></data>
+  <data name="MC_CustomGearing_Tip" xml:space="preserve"><value>用下方的数值覆盖赤道仪默认的传动参数。</value></data>
+  <data name="MC_Ra360_Tip" xml:space="preserve"><value>赤经轴转动完整 360 度所需的电机步数。</value></data>
+  <data name="MC_RaWorm_Tip" xml:space="preserve"><value>赤经蜗轮的齿数。</value></data>
+  <data name="MC_RaTrkOffset_Tip" xml:space="preserve"><value>应用于赤经跟踪速率计算的调整值。</value></data>
+  <data name="MC_Dec360_Tip" xml:space="preserve"><value>赤纬轴转动完整 360 度所需的电机步数。</value></data>
+  <data name="MC_DecWorm_Tip" xml:space="preserve"><value>赤纬蜗轮的齿数。</value></data>
+  <data name="MC_DecTrkOffset_Tip" xml:space="preserve"><value>应用于赤纬跟踪速率计算的调整值。</value></data>
   <data name="MC_Dtr" xml:space="preserve"><value>启用DTR</value></data>
   <data name="MC_Rts" xml:space="preserve"><value>启用RTS</value></data>
   <data name="MC_HardwarePanel" xml:space="preserve"><value>赤道仪硬件</value></data>
@@ -1175,6 +1188,9 @@
   <data name="Pec_Harmonics" xml:space="preserve"><value>拟合谐波数</value></data>
   <data name="Pec_CaptureCycles" xml:space="preserve"><value>采集周期数</value></data>
   <data name="Pec_ReversePhd" xml:space="preserve"><value>反转 PHD2 符号</value></data>
+    <data name="Pec_Harmonics_Tip" xml:space="preserve"><value>拟合到所采集周期误差的谐波数，范围 1 至 10。</value></data>
+    <data name="Pec_CaptureCycles_Tip" xml:space="preserve"><value>采集时取平均的蜗杆周期数，范围 1 至 5。</value></data>
+    <data name="Pec_ReversePhd_Tip" xml:space="preserve"><value>反转用于采集的 PHD2 导星修正的符号。</value></data>
   <data name="Pec_StateActive" xml:space="preserve"><value>PEC 已启用</value></data>
   <data name="Pec_StatePaused" xml:space="preserve"><value>PEC 已暂停</value></data>
   <data name="Pec_StateOff" xml:space="preserve"><value>PEC 已关闭</value></data>
