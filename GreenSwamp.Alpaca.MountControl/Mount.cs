@@ -852,10 +852,8 @@ namespace GreenSwamp.Alpaca.MountControl
             if (IsWithinFlipLimits(Axes.AxesMountToApp(axes, Settings)))
             {
                 _flipOnNextGoto = true;
-                if (Tracking)
-                    _ = SlewRaDecAsync(RightAscensionXForm, DeclinationXForm, true);
-                else
-                    _ = SlewAltAzAsync(Altitude, Azimuth);
+                // Always RA/Dec: Alt/Az loses axis 1 when the mount points at the pole
+                _ = SlewRaDecAsync(RightAscensionXForm, DeclinationXForm, Tracking);
                 LogMount($"SetSideOfPier|{value}|limit:{Settings.HourAngleLimit}|{axisX}|{axisY}");
             }
             else
