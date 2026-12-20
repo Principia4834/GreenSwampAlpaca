@@ -360,6 +360,8 @@
   <data name="HandCtl_SouthEast" xml:space="preserve"><value>Sud-Est</value></data>
   <data name="HandCtl_SpeedTooltip" xml:space="preserve"><value>Velocità di movimento della pulsantiera</value></data>
   <data name="HandCtl_Speed" xml:space="preserve"><value>Velocità: {0}</value></data>
+  <data name="HandCtl_SpeedTooltip_Sidereal" xml:space="preserve"><value>Velocità della pulsantiera: {0} × siderale</value></data>
+  <data name="HandCtl_SpeedTooltip_Deg" xml:space="preserve"><value>Velocità della pulsantiera: {0} °/s</value></data>
   <data name="HandCtl_OneClickTooltip" xml:space="preserve"><value>Un clic avvia e arresta il movimento</value></data>
   <data name="HandCtl_OneClickStart" xml:space="preserve"><value>Avvio con un clic</value></data>
   <data name="HandCtl_KeysOffTooltip" xml:space="preserve"><value>Tasti disabilitati durante lo spostamento</value></data>
@@ -1088,8 +1090,6 @@
   <data name="Chart_RenderFailed" xml:space="preserve"><value>Impossibile visualizzare il grafico. Chiudere e riaprire questa finestra.</value></data>
   <data name="TView_Title" xml:space="preserve"><value>Vista telescopio — Dispositivo {0}</value></data>
   <data name="TView_Header" xml:space="preserve"><value>&lt;b style="color:var(--gs-accent-500);"&gt;Vista 3D telescopio&lt;/b&gt; — Dispositivo {0}</value></data>
-  <data name="TView_Axis1" xml:space="preserve"><value>Asse 1: {0}°</value></data>
-  <data name="TView_Axis2" xml:space="preserve"><value>Asse 2: {0}°</value></data>
   <data name="TView_SaveView" xml:space="preserve"><value>Salvare vista</value></data>
   <data name="TView_Options" xml:space="preserve"><value>Opzioni vista 3D</value></data>
   <data name="TView_OptionsTitle" xml:space="preserve"><value>Opzioni vista telescopio</value></data>
@@ -1113,6 +1113,15 @@
   <data name="TView_SaveSettings" xml:space="preserve"><value>Salva impostazioni</value></data>
   <data name="TView_Cancel" xml:space="preserve"><value>Annulla</value></data>
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Centra sulla montatura</value></data>
+  <data name="TView_PanelInstead" xml:space="preserve"><value>Mostra il pannello al posto della barra</value></data>
+  <data name="TView_PanelSettings" xml:space="preserve"><value>Campi del pannello</value></data>
+  <data name="TView_PanelReset" xml:space="preserve"><value>Reimposta posizione del pannello</value></data>
+  <data name="TView_Fld_Utc" xml:space="preserve"><value>UTC</value></data>
+  <data name="TView_Fld_Local" xml:space="preserve"><value>Locale</value></data>
+  <data name="TView_Fld_Axis1" xml:space="preserve"><value>Asse 1</value></data>
+  <data name="TView_Fld_Axis2" xml:space="preserve"><value>Asse 2</value></data>
+  <data name="TView_Fld_Steps1" xml:space="preserve"><value>Passi 1</value></data>
+  <data name="TView_Fld_Steps2" xml:space="preserve"><value>Passi 2</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Reimposta fotocamera</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Rivolgi a nord</value></data>
   <data name="TView_WebGlUnavailable" xml:space="preserve"><value>Vista 3D non disponibile: il browser non è riuscito ad avviare WebGL. Attiva l'accelerazione hardware nelle impostazioni del browser o prova un altro browser.</value></data>

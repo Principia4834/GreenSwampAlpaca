@@ -76,6 +76,7 @@ namespace GreenSwamp.Alpaca.Server.Helpers
                 .Replace('"', '″')
                 .Replace(':', ' ')
                 .Replace("°", " ")
+                .Replace("d", " ", StringComparison.OrdinalIgnoreCase)
                 .Replace("h", " ", StringComparison.OrdinalIgnoreCase)
                 .Replace("m", " ", StringComparison.OrdinalIgnoreCase)
                 .Replace("s", " ", StringComparison.OrdinalIgnoreCase)

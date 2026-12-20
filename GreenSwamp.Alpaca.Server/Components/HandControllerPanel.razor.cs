@@ -57,6 +57,22 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         private string GetButtonClass(string direction) => Vm.GetButtonClass(direction);
 
+        // Sidereal rate in degrees/second (15.0410671786691 arcsec/s)
+        private const double SiderealDegPerSec = 15.0410671786691 / 3600.0;
+
+        private string SpeedTooltipText
+        {
+            get
+            {
+                // IsEnabled changes on connect/disconnect and re-renders the panel
+                var rate = IsEnabled ? Vm.SpeedRateDegPerSec : null;
+                if (rate is null or <= 0) return Loc["HandCtl_SpeedTooltip"];
+                return rate < 1.0
+                    ? Loc["HandCtl_SpeedTooltip_Sidereal", (rate.Value / SiderealDegPerSec).ToString("0.#")]
+                    : Loc["HandCtl_SpeedTooltip_Deg", rate.Value.ToString("0.##")];
+            }
+        }
+
         protected override async Task OnAfterRenderAsync(bool firstRender)
         {
             if (firstRender)

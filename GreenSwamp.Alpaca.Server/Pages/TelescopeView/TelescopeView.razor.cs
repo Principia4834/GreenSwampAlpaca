@@ -15,6 +15,7 @@
  */
 
 
+using GreenSwamp.Alpaca.Server.Helpers;
 using GreenSwamp.Alpaca.Server.Models;
 using GreenSwamp.Alpaca.Server.Services;
 using Microsoft.AspNetCore.Components;
@@ -42,6 +43,14 @@ public partial class TelescopeView : IAsyncDisposable
     private bool _savingView;
     private bool _webGlUnavailable;
 
+    private TelescopeInfoPanelSettings _panelSettings = new();
+    private ElementReference _viewArea;
+    private ElementReference _panelElement;
+    private IJSObjectReference? _panelModule;
+    private DotNetObjectReference<TelescopeView>? _panelRef;
+    private bool _panelAttached;
+    private bool _panelOptionsOpen;
+
     private readonly string _viewSessionId = Guid.NewGuid().ToString("N");
     private readonly CancellationTokenSource _disposeCts = new();
     private PeriodicTimer? _viewHeartbeat;
@@ -60,10 +69,19 @@ public partial class TelescopeView : IAsyncDisposable
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender) return;
+        if (!firstRender)
+        {
+            await EnsurePanelAttachedAsync();
+            return;
+        }
 
         try
         {
+            _panelSettings = await BrowserSettings.GetAsync(
+                TelescopeInfoPanelSettings.GetStorageKey(DeviceNumber), new TelescopeInfoPanelSettings());
+            _panelSettings.Normalize();
+            StateHasChanged();
+
             await PushStateAsync();
         }
         finally
@@ -341,6 +359,86 @@ public partial class TelescopeView : IAsyncDisposable
         _settings.DecAdjustmentDegrees = viewerSettings.DecAdjustmentDegrees;
     }
 
+    // ---- Floating info panel ------------------------------------------------
+
+    private async Task EnsurePanelAttachedAsync()
+    {
+        try
+        {
+            if (_panelSettings.ShowPanelInsteadOfBar && !_panelAttached)
+            {
+                _panelModule ??= await JS.InvokeAsync<IJSObjectReference>("import", "/js/floatingPanel.js");
+                _panelRef ??= DotNetObjectReference.Create(this);
+                await _panelModule.InvokeVoidAsync("attach", _panelElement, _viewArea, _panelRef,
+                    _panelSettings.X, _panelSettings.Y);
+                _panelAttached = true;
+            }
+            else if (!_panelSettings.ShowPanelInsteadOfBar && _panelAttached)
+            {
+                if (_panelModule is not null) await _panelModule.InvokeVoidAsync("detach");
+                _panelAttached = false;
+            }
+        }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+    }
+
+    [JSInvokable]
+    public async Task OnPanelMoved(double x, double y)
+    {
+        _panelSettings.X = x;
+        _panelSettings.Y = y;
+        await SavePanelSettingsAsync();
+    }
+
+    private Task SavePanelSettingsAsync()
+        => BrowserSettings.SetAsync(TelescopeInfoPanelSettings.GetStorageKey(DeviceNumber), _panelSettings);
+
+    private async Task TogglePanelModeAsync()
+    {
+        _panelSettings.ShowPanelInsteadOfBar = !_panelSettings.ShowPanelInsteadOfBar;
+        await SavePanelSettingsAsync();
+    }
+
+    private async Task ResetPanelPositionAsync()
+    {
+        _panelSettings.X = null;
+        _panelSettings.Y = null;
+        await SavePanelSettingsAsync();
+        try
+        {
+            if (_panelModule is not null && _panelAttached)
+                await _panelModule.InvokeVoidAsync("reset");
+        }
+        catch (JSDisconnectedException) { }
+        catch (TaskCanceledException) { }
+    }
+
+    private IEnumerable<(string Label, string Value)> GetPanelRows()
+    {
+        var s = StateService.GetCurrentState(DeviceNumber);
+        var p = _panelSettings;
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+
+        if (p.ShowRa) yield return (Loc["Coord_Ra"], CoordinateFormatter.FormatHMS(s.RightAscension));
+        if (p.ShowDec) yield return (Loc["Coord_Dec"], CoordinateFormatter.FormatDMS(s.Declination));
+        if (p.ShowLha) yield return (Loc["MCtl_Lha"], CoordinateFormatter.FormatHMS(s.LocalHourAngle));
+        if (p.ShowAz) yield return (Loc["Coord_Az"], CoordinateFormatter.FormatDMS(s.Azimuth));
+        if (p.ShowAlt) yield return (Loc["Coord_Alt"], CoordinateFormatter.FormatDMS(s.Altitude));
+        if (p.ShowLst) yield return (Loc["MCtl_Lst"], CoordinateFormatter.FormatHMS(s.LocalSiderealTime));
+        if (p.ShowUtc) yield return (Loc["TView_Fld_Utc"], s.UTCDate.ToString("HH:mm:ss", inv));
+        if (p.ShowLocalTime) yield return (Loc["TView_Fld_Local"], s.LocalDate.ToString("HH:mm:ss", inv));
+        if (p.ShowAxis1) yield return (Loc["TView_Fld_Axis1"], $"{_axisX.ToString("F2", inv)}°");
+        if (p.ShowAxis2) yield return (Loc["TView_Fld_Axis2"], $"{_axisY.ToString("F2", inv)}°");
+        if (p.ShowSteps1) yield return (Loc["TView_Fld_Steps1"], FormatSteps(s, 0));
+        if (p.ShowSteps2) yield return (Loc["TView_Fld_Steps2"], FormatSteps(s, 1));
+    }
+
+    private static string FormatSteps(TelescopeStateModel s, int axis)
+        => s.AxisSteps is { } steps && axis < steps.Length
+            ? steps[axis].ToString("N0", System.Globalization.CultureInfo.InvariantCulture)
+            : "-";
+
     private async Task CenterOnMountAsync()
     {
         if (_module is null) return;
@@ -393,6 +491,18 @@ public partial class TelescopeView : IAsyncDisposable
             catch (TaskCanceledException) { }
         }
 
+        if (_panelModule is not null)
+        {
+            try
+            {
+                await _panelModule.InvokeVoidAsync("detach");
+                await _panelModule.DisposeAsync();
+            }
+            catch (JSDisconnectedException) { }
+            catch (TaskCanceledException) { }
+        }
+
+        _panelRef?.Dispose();
         _disposeCts.Dispose();
     }
 

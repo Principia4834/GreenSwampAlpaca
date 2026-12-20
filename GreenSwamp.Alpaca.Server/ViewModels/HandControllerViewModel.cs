@@ -255,6 +255,28 @@ namespace GreenSwamp.Alpaca.Server.ViewModels
             StatusMessage = "Stopped";
         }
 
+        /// <summary>Hand-controller rate in degrees/second for the current <see cref="Speed"/>; null when there is no mount.</summary>
+        public double? SpeedRateDegPerSec
+        {
+            get
+            {
+                var mount = Mount;
+                if (mount == null) return null;
+                return Speed switch
+                {
+                    1 => mount.SlewSpeedOne,
+                    2 => mount.SlewSpeedTwo,
+                    3 => mount.SlewSpeedThree,
+                    4 => mount.SlewSpeedFour,
+                    5 => mount.SlewSpeedFive,
+                    6 => mount.SlewSpeedSix,
+                    7 => mount.SlewSpeedSeven,
+                    8 => mount.SlewSpeedEight,
+                    _ => null
+                };
+            }
+        }
+
         // ---- Option commands (persist to mount settings and settings file) ------
 
         public Task SetSpeedAsync(int value)

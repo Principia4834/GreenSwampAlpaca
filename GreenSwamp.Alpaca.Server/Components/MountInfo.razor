@@ -21,6 +21,9 @@
 
 <MudStack Spacing="2">
 
+    @* -- Axis slew rates -------------------------------------------------- *@
+    <AxisRateBars Rates="@State.AxisRateSidereal" MaxSlewRateDegPerSec="@MaxSlewRateDegPerSec" Width="200" />
+
     @* -- Axis dials ------------------------------------------------------- *@
     <MudStack Row="true" Justify="Justify.FlexStart" Spacing="4" Wrap="Wrap.Wrap" Class="mt-1">
         @if (_coordMode == CoordMode.AltAz)

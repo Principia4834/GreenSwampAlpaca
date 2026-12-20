@@ -360,6 +360,8 @@
   <data name="HandCtl_SouthEast" xml:space="preserve"><value>South-East</value></data>
   <data name="HandCtl_SpeedTooltip" xml:space="preserve"><value>Hand controller motion speed</value></data>
   <data name="HandCtl_Speed" xml:space="preserve"><value>Speed: {0}</value></data>
+  <data name="HandCtl_SpeedTooltip_Sidereal" xml:space="preserve"><value>Hand controller speed: {0} × sidereal</value></data>
+  <data name="HandCtl_SpeedTooltip_Deg" xml:space="preserve"><value>Hand controller speed: {0} °/s</value></data>
   <data name="HandCtl_OneClickTooltip" xml:space="preserve"><value>One click starts and stops motion</value></data>
   <data name="HandCtl_OneClickStart" xml:space="preserve"><value>One Click Start</value></data>
   <data name="HandCtl_KeysOffTooltip" xml:space="preserve"><value>Keys disabled while slewing</value></data>
@@ -1088,8 +1090,6 @@
   <data name="Chart_RenderFailed" xml:space="preserve"><value>Chart failed to render. Please close and reopen this window.</value></data>
   <data name="TView_Title" xml:space="preserve"><value>Telescope View — Device {0}</value></data>
   <data name="TView_Header" xml:space="preserve"><value>&lt;b style="color:var(--gs-accent-500);"&gt;Telescope 3D View&lt;/b&gt; — Device {0}</value></data>
-  <data name="TView_Axis1" xml:space="preserve"><value>Axis 1: {0}°</value></data>
-  <data name="TView_Axis2" xml:space="preserve"><value>Axis 2: {0}°</value></data>
   <data name="TView_SaveView" xml:space="preserve"><value>Save View</value></data>
   <data name="TView_Options" xml:space="preserve"><value>3D view options</value></data>
   <data name="TView_OptionsTitle" xml:space="preserve"><value>Telescope view options</value></data>
@@ -1113,6 +1113,15 @@
   <data name="TView_SaveSettings" xml:space="preserve"><value>Save settings</value></data>
   <data name="TView_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Center on mount</value></data>
+  <data name="TView_PanelInstead" xml:space="preserve"><value>Show panel instead of bar</value></data>
+  <data name="TView_PanelSettings" xml:space="preserve"><value>Panel fields</value></data>
+  <data name="TView_PanelReset" xml:space="preserve"><value>Reset panel position</value></data>
+  <data name="TView_Fld_Utc" xml:space="preserve"><value>UTC</value></data>
+  <data name="TView_Fld_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="TView_Fld_Axis1" xml:space="preserve"><value>Axis 1</value></data>
+  <data name="TView_Fld_Axis2" xml:space="preserve"><value>Axis 2</value></data>
+  <data name="TView_Fld_Steps1" xml:space="preserve"><value>Steps 1</value></data>
+  <data name="TView_Fld_Steps2" xml:space="preserve"><value>Steps 2</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Reset camera</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Face north</value></data>
   <data name="TView_WebGlUnavailable" xml:space="preserve"><value>3D view unavailable: this browser could not start WebGL. Turn on hardware acceleration in the browser settings or try another browser.</value></data>

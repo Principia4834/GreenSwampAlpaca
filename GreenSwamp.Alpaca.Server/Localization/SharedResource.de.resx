@@ -360,6 +360,8 @@
   <data name="HandCtl_SouthEast" xml:space="preserve"><value>Südost</value></data>
   <data name="HandCtl_SpeedTooltip" xml:space="preserve"><value>Bewegungsgeschwindigkeit der Handsteuerung</value></data>
   <data name="HandCtl_Speed" xml:space="preserve"><value>Geschwindigkeit: {0}</value></data>
+  <data name="HandCtl_SpeedTooltip_Sidereal" xml:space="preserve"><value>Geschwindigkeit der Handsteuerung: {0} × siderisch</value></data>
+  <data name="HandCtl_SpeedTooltip_Deg" xml:space="preserve"><value>Geschwindigkeit der Handsteuerung: {0} °/s</value></data>
   <data name="HandCtl_OneClickTooltip" xml:space="preserve"><value>Ein Klick startet und stoppt die Bewegung</value></data>
   <data name="HandCtl_OneClickStart" xml:space="preserve"><value>Ein-Klick-Start</value></data>
   <data name="HandCtl_KeysOffTooltip" xml:space="preserve"><value>Tasten während des Schwenkens deaktiviert</value></data>
@@ -1088,8 +1090,6 @@
   <data name="Chart_RenderFailed" xml:space="preserve"><value>Das Diagramm konnte nicht dargestellt werden. Bitte schließen Sie dieses Fenster und öffnen Sie es erneut.</value></data>
   <data name="TView_Title" xml:space="preserve"><value>Teleskopansicht — Gerät {0}</value></data>
   <data name="TView_Header" xml:space="preserve"><value>&lt;b style="color:var(--gs-accent-500);"&gt;Teleskop-3D-Ansicht&lt;/b&gt; — Gerät {0}</value></data>
-  <data name="TView_Axis1" xml:space="preserve"><value>Achse 1: {0}°</value></data>
-  <data name="TView_Axis2" xml:space="preserve"><value>Achse 2: {0}°</value></data>
   <data name="TView_SaveView" xml:space="preserve"><value>Ansicht speichern</value></data>
   <data name="TView_Options" xml:space="preserve"><value>3D-Ansichtsoptionen</value></data>
   <data name="TView_OptionsTitle" xml:space="preserve"><value>Teleskopansicht-Optionen</value></data>
@@ -1113,6 +1113,15 @@
   <data name="TView_SaveSettings" xml:space="preserve"><value>Einstellungen speichern</value></data>
   <data name="TView_Cancel" xml:space="preserve"><value>Abbrechen</value></data>
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Auf Montierung zentrieren</value></data>
+  <data name="TView_PanelInstead" xml:space="preserve"><value>Panel statt Leiste anzeigen</value></data>
+  <data name="TView_PanelSettings" xml:space="preserve"><value>Panelfelder</value></data>
+  <data name="TView_PanelReset" xml:space="preserve"><value>Panelposition zurücksetzen</value></data>
+  <data name="TView_Fld_Utc" xml:space="preserve"><value>UTC</value></data>
+  <data name="TView_Fld_Local" xml:space="preserve"><value>Lokal</value></data>
+  <data name="TView_Fld_Axis1" xml:space="preserve"><value>Achse 1</value></data>
+  <data name="TView_Fld_Axis2" xml:space="preserve"><value>Achse 2</value></data>
+  <data name="TView_Fld_Steps1" xml:space="preserve"><value>Schritte 1</value></data>
+  <data name="TView_Fld_Steps2" xml:space="preserve"><value>Schritte 2</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Kamera zurücksetzen</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Nach Norden ausrichten</value></data>
   <data name="TView_WebGlUnavailable" xml:space="preserve"><value>3D-Ansicht nicht verfügbar: Der Browser konnte WebGL nicht starten. Aktivieren Sie die Hardwarebeschleunigung in den Browsereinstellungen oder verwenden Sie einen anderen Browser.</value></data>

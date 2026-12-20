@@ -1,4 +1,4 @@
-﻿/* Copyright(C) 2019-2026 Rob Morgan (robert.morgan.e@gmail.com)
+﻿/* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published
@@ -73,11 +73,6 @@ namespace GreenSwamp.Alpaca.Server.Services
         /// <returns>A task representing the background loop.</returns>
         private async Task RunLoopAsync(CancellationToken ct)
         {
-            // _diag.LogInformation("[GS.Diag] TelescopeStateService loop started");
-            // var summary = System.Diagnostics.Stopwatch.StartNew();
-            // long ticks = 0, idleTicks = 0, worstSnapshotMs = 0, worstHandlersMs = 0;
-            // var lastActive = string.Empty;
-
             try
             {
                 while (!ct.IsCancellationRequested)
@@ -86,52 +81,27 @@ namespace GreenSwamp.Alpaca.Server.Services
 
                     try
                     {
-                        // ticks++;
                         var active = _activeViews.GetActiveDeviceNumbers(TimeSpan.FromSeconds(10));
-
-                        // var activeText = string.Join(",", active);
-                        // if (activeText != lastActive)
-                        // {
-                        //     _diag.LogInformation("[GS.Diag] TelescopeStateService active devices changed: [{Old}] -> [{New}]", lastActive, activeText);
-                        //     lastActive = activeText;
-                        // }
-
                         if (active.Count == 0)
                         {
-                            // idleTicks++;
                             continue;
                         }
 
                         var next = new Dictionary<int, TelescopeStateModel>(active.Count);
                         foreach (var dn in active)
                         {
-                            // var t0 = System.Diagnostics.Stopwatch.GetTimestamp();
                             var snapshot = BuildSnapshot(dn);
                             snapshot.AxisRateSidereal = _axisRates.Update(dn, snapshot);
-                            // var snapshotMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
-                            // worstSnapshotMs = Math.Max(worstSnapshotMs, snapshotMs);
-                            // if (snapshotMs >= 200)
-                            //     _diag.LogWarning("[GS.Diag] TelescopeStateService BuildSnapshot(dev={Dev}) took {Ms} ms", dn, snapshotMs);
                             next[dn] = snapshot;
 
-                            // var t1 = System.Diagnostics.Stopwatch.GetTimestamp();
                             DeviceStateChanged?.Invoke(
                                 this,
                                 new TelescopeStateChangedEventArgs(dn, nameof(TelescopeStateModel.AxisSteps), snapshot));
-                            // var deviceHandlersMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(t1).TotalMilliseconds;
-                            // worstHandlersMs = Math.Max(worstHandlersMs, deviceHandlersMs);
-                            // if (deviceHandlersMs >= 200)
-                            //     _diag.LogWarning("[GS.Diag] TelescopeStateService DeviceStateChanged handlers (dev={Dev}) took {Ms} ms", dn, deviceHandlersMs);
                         }
 
                         _cache = next;
 
-                        // var t2 = System.Diagnostics.Stopwatch.GetTimestamp();
                         StateChanged?.Invoke(this, EventArgs.Empty);
-                        // var stateHandlersMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(t2).TotalMilliseconds;
-                        // worstHandlersMs = Math.Max(worstHandlersMs, stateHandlersMs);
-                        // if (stateHandlersMs >= 200)
-                        //     _diag.LogWarning("[GS.Diag] TelescopeStateService StateChanged handlers took {Ms} ms", stateHandlersMs);
                     }
                     catch (OperationCanceledException) when (ct.IsCancellationRequested)
                     {
@@ -142,18 +112,6 @@ namespace GreenSwamp.Alpaca.Server.Services
                         // Previously an exception here ended the loop silently (fire-and-forget task).
                         _diag.LogError(ex, "[GS.Diag] TelescopeStateService tick failed");
                     }
-
-                    // if (summary.Elapsed >= TimeSpan.FromSeconds(10))
-                    // {
-                    //     _diag.LogInformation(
-                    //         "[GS.Diag] TelescopeStateService 10 s summary: ticks={Ticks} idle={Idle} active=[{Active}] stateSubscribers={S} deviceSubscribers={D} worstSnapshot={Snap} ms worstHandlers={Hand} ms",
-                    //         ticks, idleTicks, lastActive,
-                    //         StateChanged?.GetInvocationList().Length ?? 0,
-                    //         DeviceStateChanged?.GetInvocationList().Length ?? 0,
-                    //         worstSnapshotMs, worstHandlersMs);
-                    //     ticks = idleTicks = worstSnapshotMs = worstHandlersMs = 0;
-                    //     summary.Restart();
-                    // }
                 }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)

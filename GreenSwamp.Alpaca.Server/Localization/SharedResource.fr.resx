@@ -358,6 +358,8 @@
   <data name="HandCtl_SouthWest" xml:space="preserve"><value>Sud-Ouest</value></data>
   <data name="HandCtl_South" xml:space="preserve"><value>Sud</value></data>
   <data name="HandCtl_SouthEast" xml:space="preserve"><value>Sud-Est</value></data>
+  <data name="HandCtl_SpeedTooltip_Sidereal" xml:space="preserve"><value>Vitesse de la raquette : {0} × sidéral</value></data>
+  <data name="HandCtl_SpeedTooltip_Deg" xml:space="preserve"><value>Vitesse de la raquette : {0} °/s</value></data>
   <data name="HandCtl_SpeedTooltip" xml:space="preserve"><value>Vitesse de déplacement de la raquette</value></data>
   <data name="HandCtl_Speed" xml:space="preserve"><value>Vitesse : {0}</value></data>
   <data name="HandCtl_OneClickTooltip" xml:space="preserve"><value>Un clic démarre et arrête le mouvement</value></data>
@@ -1088,8 +1090,6 @@
   <data name="Chart_RenderFailed" xml:space="preserve"><value>Échec de l'affichage du graphique. Veuillez fermer puis rouvrir cette fenêtre.</value></data>
   <data name="TView_Title" xml:space="preserve"><value>Vue du télescope — Périphérique {0}</value></data>
   <data name="TView_Header" xml:space="preserve"><value>&lt;b style="color:var(--gs-accent-500);"&gt;Vue 3D du télescope&lt;/b&gt; — Périphérique {0}</value></data>
-  <data name="TView_Axis1" xml:space="preserve"><value>Axe 1 : {0}°</value></data>
-  <data name="TView_Axis2" xml:space="preserve"><value>Axe 2 : {0}°</value></data>
   <data name="TView_SaveView" xml:space="preserve"><value>Enregistrer la vue</value></data>
   <data name="TView_Options" xml:space="preserve"><value>Options de la vue 3D</value></data>
   <data name="TView_OptionsTitle" xml:space="preserve"><value>Options de la vue du télescope</value></data>
@@ -1113,6 +1113,15 @@
   <data name="TView_SaveSettings" xml:space="preserve"><value>Enregistrer les paramètres</value></data>
   <data name="TView_Cancel" xml:space="preserve"><value>Annuler</value></data>
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Centrer sur la monture</value></data>
+  <data name="TView_PanelInstead" xml:space="preserve"><value>Afficher le panneau à la place de la barre</value></data>
+  <data name="TView_PanelSettings" xml:space="preserve"><value>Champs du panneau</value></data>
+  <data name="TView_PanelReset" xml:space="preserve"><value>Réinitialiser la position du panneau</value></data>
+  <data name="TView_Fld_Utc" xml:space="preserve"><value>UTC</value></data>
+  <data name="TView_Fld_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="TView_Fld_Axis1" xml:space="preserve"><value>Axe 1</value></data>
+  <data name="TView_Fld_Axis2" xml:space="preserve"><value>Axe 2</value></data>
+  <data name="TView_Fld_Steps1" xml:space="preserve"><value>Pas 1</value></data>
+  <data name="TView_Fld_Steps2" xml:space="preserve"><value>Pas 2</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Réinitialiser la caméra</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Orienter vers le nord</value></data>
   <data name="TView_WebGlUnavailable" xml:space="preserve"><value>Vue 3D indisponible : le navigateur n'a pas pu démarrer WebGL. Activez l'accélération matérielle dans les paramètres du navigateur ou essayez un autre navigateur.</value></data>

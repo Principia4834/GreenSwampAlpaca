@@ -28,6 +28,7 @@
                DeviceNumber="@DeviceNumber"
                IsConnected="@context.IsConnected"
                AlignmentMode="@AlignmentMode"
+               MaxSlewRateDegPerSec="@MaxSlewRate"
                DeviceLabel="@DeviceLabel" />
 </PopOutShell>
 
@@ -36,6 +37,9 @@
 
     private string? AlignmentMode => SettingsService.GetAllDeviceSettings()
         .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.AlignmentMode;
+
+    private double MaxSlewRate => SettingsService.GetAllDeviceSettings()
+        .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.MaximumSlewRate ?? 3.5;
 
     private string DeviceLabel
     {

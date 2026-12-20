@@ -360,6 +360,8 @@
   <data name="HandCtl_SouthEast" xml:space="preserve"><value>Sureste</value></data>
   <data name="HandCtl_SpeedTooltip" xml:space="preserve"><value>Velocidad de movimiento del mando manual</value></data>
   <data name="HandCtl_Speed" xml:space="preserve"><value>Velocidad: {0}</value></data>
+  <data name="HandCtl_SpeedTooltip_Sidereal" xml:space="preserve"><value>Velocidad del mando manual: {0} × sidéreo</value></data>
+  <data name="HandCtl_SpeedTooltip_Deg" xml:space="preserve"><value>Velocidad del mando manual: {0} °/s</value></data>
   <data name="HandCtl_OneClickTooltip" xml:space="preserve"><value>Un clic inicia y detiene el movimiento</value></data>
   <data name="HandCtl_OneClickStart" xml:space="preserve"><value>Inicio con un clic</value></data>
   <data name="HandCtl_KeysOffTooltip" xml:space="preserve"><value>Teclas deshabilitadas durante el desplazamiento</value></data>
@@ -1088,8 +1090,6 @@
   <data name="Chart_RenderFailed" xml:space="preserve"><value>No se pudo representar el gráfico. Cierre y vuelva a abrir esta ventana.</value></data>
   <data name="TView_Title" xml:space="preserve"><value>Vista del telescopio — Dispositivo {0}</value></data>
   <data name="TView_Header" xml:space="preserve"><value>&lt;b style="color:var(--gs-accent-500);"&gt;Vista 3D del telescopio&lt;/b&gt; — Dispositivo {0}</value></data>
-  <data name="TView_Axis1" xml:space="preserve"><value>Eje 1: {0}°</value></data>
-  <data name="TView_Axis2" xml:space="preserve"><value>Eje 2: {0}°</value></data>
   <data name="TView_SaveView" xml:space="preserve"><value>Guardar vista</value></data>
   <data name="TView_Options" xml:space="preserve"><value>Opciones de vista 3D</value></data>
   <data name="TView_OptionsTitle" xml:space="preserve"><value>Opciones de vista del telescopio</value></data>
@@ -1113,6 +1113,15 @@
   <data name="TView_SaveSettings" xml:space="preserve"><value>Guardar ajustes</value></data>
   <data name="TView_Cancel" xml:space="preserve"><value>Cancelar</value></data>
   <data name="TView_CenterOnMount" xml:space="preserve"><value>Centrar en la montura</value></data>
+  <data name="TView_PanelInstead" xml:space="preserve"><value>Mostrar panel en lugar de la barra</value></data>
+  <data name="TView_PanelSettings" xml:space="preserve"><value>Campos del panel</value></data>
+  <data name="TView_PanelReset" xml:space="preserve"><value>Restablecer posición del panel</value></data>
+  <data name="TView_Fld_Utc" xml:space="preserve"><value>UTC</value></data>
+  <data name="TView_Fld_Local" xml:space="preserve"><value>Local</value></data>
+  <data name="TView_Fld_Axis1" xml:space="preserve"><value>Eje 1</value></data>
+  <data name="TView_Fld_Axis2" xml:space="preserve"><value>Eje 2</value></data>
+  <data name="TView_Fld_Steps1" xml:space="preserve"><value>Pasos 1</value></data>
+  <data name="TView_Fld_Steps2" xml:space="preserve"><value>Pasos 2</value></data>
   <data name="TView_ResetCamera" xml:space="preserve"><value>Restablecer cámara</value></data>
   <data name="TView_FaceNorth" xml:space="preserve"><value>Orientar hacia el norte</value></data>
   <data name="TView_WebGlUnavailable" xml:space="preserve"><value>Vista 3D no disponible: el navegador no pudo iniciar WebGL. Active la aceleración por hardware en la configuración del navegador o pruebe otro navegador.</value></data>

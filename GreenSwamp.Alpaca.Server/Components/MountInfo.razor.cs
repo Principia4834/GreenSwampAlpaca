@@ -37,6 +37,9 @@ namespace GreenSwamp.Alpaca.Server.Components
         /// <summary>Width of each axis dial in px at 100% zoom; AxisDial renders it in rem so it follows the UI zoom.</summary>
         [Parameter] public int DialSize { get; set; } = 160;
 
+        /// <summary>Maximum axis slew rate in degrees per second; sets the top of the slew rate scale.</summary>
+        [Parameter] public double MaxSlewRateDegPerSec { get; set; } = 3.5;
+
         private enum CoordMode { RaDec, AltAz, Optics }
         private CoordMode _coordMode = CoordMode.RaDec;
 

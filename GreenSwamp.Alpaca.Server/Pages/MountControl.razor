@@ -179,6 +179,7 @@ else
                                            DeviceNumber="@dn"
                                            IsConnected="@isUiClientConnected"
                                            AlignmentMode="@ms?.AlignmentMode"
+                                           MaxSlewRateDegPerSec="@(ms?.MaximumSlewRate ?? 3.5)"
                                            DeviceLabel="@TabLabel(dn)" />
                             </MudPaper>
                         }

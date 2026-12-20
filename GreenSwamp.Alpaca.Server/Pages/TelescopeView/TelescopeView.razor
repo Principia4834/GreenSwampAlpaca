@@ -32,9 +32,6 @@
             @Loc.Html("TView_Header", DeviceNumber)
         </MudText>
         <MudSpacer />
-        <MudText Typo="Typo.caption" Class="gs-font-mono">
-            @Loc["TView_Axis1", _axisX.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)]&nbsp;&nbsp;@Loc["TView_Axis2", _axisY.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)]
-        </MudText>
         <MudTooltip Text="@Loc["TView_SaveView"]">
             <MudIconButton Icon="@Icons.Material.Filled.Save"
                            Size="Size.Small"
@@ -53,6 +50,13 @@
                            aria-label="@Loc["TView_ResetCamera"]"
                            OnClick="ResetCameraAsync" />
         </MudTooltip>
+        <MudTooltip Text="@Loc["TView_PanelInstead"]">
+            <MudIconButton Icon="@Icons.Material.Filled.PictureInPicture"
+                           Size="Size.Small"
+                           Color="@(_panelSettings.ShowPanelInsteadOfBar ? Color.Primary : Color.Default)"
+                           aria-label="@Loc["TView_PanelInstead"]"
+                           OnClick="TogglePanelModeAsync" />
+        </MudTooltip>
         <MudTooltip Text="@Loc["TView_Options"]" Placement="Placement.Left">
             <MudIconButton Icon="@Icons.Material.Filled.Settings"
                            Size="Size.Small"
@@ -60,10 +64,13 @@
                            OnClick="OpenOptionsAsync" />
         </MudTooltip>
     </MudStack>
-    <div style="zoom: 0.85">
-        <CompactPositionHeader State="@StateService.GetCurrentState(DeviceNumber)" />
-    </div>
-    <div style="position:relative; flex:1; min-height:0;">
+    @if (!_panelSettings.ShowPanelInsteadOfBar)
+    {
+        <div style="zoom: 0.85">
+            <CompactPositionHeader State="@StateService.GetCurrentState(DeviceNumber)" />
+        </div>
+    }
+    <div @ref="_viewArea" style="position:relative; flex:1; min-height:0; overflow:hidden;">
         @if (_webGlUnavailable)
         {
             <MudAlert Severity="Severity.Warning">@Loc["TView_WebGlUnavailable"]</MudAlert>
@@ -77,5 +84,54 @@
                 000°
             </MudButton>
         </MudTooltip>
+        @if (_panelSettings.ShowPanelInsteadOfBar)
+        {
+            @* left/top are set by floatingPanel.js, so the style must stay static *@
+            <div @ref="_panelElement" style="position:absolute; left:8px; top:8px; z-index:2; touch-action:none;">
+                <MudPaper Elevation="4" Class="pa-1" Style="min-width:9rem; opacity:0.92;">
+                    <MudStack Row="true" AlignItems="AlignItems.Center" Spacing="0" data-fp-handle="true" Style="cursor:move;">
+                        <MudIcon Icon="@Icons.Material.Filled.DragIndicator" Size="Size.Small" />
+                        <MudSpacer />
+                        <MudTooltip Text="@Loc["TView_PanelSettings"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.Settings" Size="Size.Small"
+                                           aria-label="@Loc["TView_PanelSettings"]"
+                                           OnClick="@(() => _panelOptionsOpen = !_panelOptionsOpen)" />
+                        </MudTooltip>
+                        <MudTooltip Text="@Loc["TView_PanelReset"]">
+                            <MudIconButton Icon="@Icons.Material.Filled.RestartAlt" Size="Size.Small"
+                                           aria-label="@Loc["TView_PanelReset"]"
+                                           OnClick="ResetPanelPositionAsync" />
+                        </MudTooltip>
+                    </MudStack>
+                    @foreach (var row in GetPanelRows())
+                    {
+                        <MudStack Row="true" Justify="Justify.SpaceBetween" Spacing="2">
+                            <MudText Typo="Typo.caption" Color="Color.Secondary">@row.Label</MudText>
+                            <MudText Typo="Typo.caption" Class="gs-font-mono">@row.Value</MudText>
+                        </MudStack>
+                    }
+                    @if (_panelOptionsOpen)
+                    {
+                        <MudDivider Class="my-1" />
+                        <MudStack Spacing="0">
+                            <MudCheckBox @bind-Value="_panelSettings.ShowRa" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["Coord_Ra"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowDec" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["Coord_Dec"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowLha" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["MCtl_Lha"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowAz" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["Coord_Az"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowAlt" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["Coord_Alt"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowLst" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["MCtl_Lst"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowUtc" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["TView_Fld_Utc"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowLocalTime" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["TView_Fld_Local"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowAxis1" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["TView_Fld_Axis1"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowAxis2" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["TView_Fld_Axis2"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowSteps1" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["TView_Fld_Steps1"]" />
+                            <MudCheckBox @bind-Value="_panelSettings.ShowSteps2" @bind-Value:after="SavePanelSettingsAsync" Dense="true" Size="Size.Small" Label="@Loc["TView_Fld_Steps2"]" />
+                            <MudDivider Class="my-1" />
+                            <MudCheckBox Value="_panelSettings.ShowPanelInsteadOfBar" ValueChanged="@((bool _) => TogglePanelModeAsync())" Dense="true" Size="Size.Small" Label="@Loc["TView_PanelInstead"]" />
+                        </MudStack>
+                    }
+                </MudPaper>
+            </div>
+        }
     </div>
 </div>
