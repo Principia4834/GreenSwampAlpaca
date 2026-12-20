@@ -946,10 +946,17 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>Pasos AR/arcsec</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>Pasos Dec/arcsec</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>Diales de ejes</value></data>
-  <data name="AxisRate_Title" xml:space="preserve"><value>Velocidades de desplazamiento de ejes</value></data>
-  <data name="AxisRate_Axis1" xml:space="preserve"><value>Eje 1</value></data>
-  <data name="AxisRate_Axis2" xml:space="preserve"><value>Eje 2</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>Eje 1 Velocidad</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>Eje 2 Velocidad</value></data>
   <data name="AxisRate_AriaLabel" xml:space="preserve"><value>Velocidades de los ejes como múltiplo de la sidérea</value></data>
+  <data name="FlipBar_Title" xml:space="preserve"><value>Rango de volteo</value></data>
+  <data name="FlipBar_Lha" xml:space="preserve"><value>LHA: {0}</value></data>
+    <data name="AxisRate_Tip" xml:space="preserve"><value>Velocidades reales de los ejes, múltiplos de la sidérea (escala log.)</value></data>
+    <data name="FlipBar_Tip" xml:space="preserve"><value>Posición del eje 1. Verde: rango de volteo. Ámbar: límite de seguimiento.</value></data>
+    <data name="Dial_AltAz_Tip" xml:space="preserve"><value>Acimut y altitud de la posición de la montura</value></data>
+    <data name="Dial_RaDec_Tip" xml:space="preserve"><value>Ascensión recta y declinación de la posición de la montura</value></data>
+    <data name="Dial_Axes_Tip" xml:space="preserve"><value>Posiciones de los ejes 1 y 2 de la montura</value></data>
+  <data name="FlipBar_AriaLabel" xml:space="preserve"><value>Posición del eje 1 respecto al rango de volteo: {0}</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>Admitido</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>No admitido</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>Seguimiento</value></data>

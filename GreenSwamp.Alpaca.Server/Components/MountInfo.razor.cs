@@ -40,6 +40,12 @@ namespace GreenSwamp.Alpaca.Server.Components
         /// <summary>Maximum axis slew rate in degrees per second; sets the top of the slew rate scale.</summary>
         [Parameter] public double MaxSlewRateDegPerSec { get; set; } = 3.5;
 
+        /// <summary>Flip range half-width in degrees (the HourAngleLimit setting).</summary>
+        [Parameter] public double HourAngleLimit { get; set; } = 15;
+
+        /// <summary>Tracking limit beyond the flip range in degrees (the AxisTrackingLimit setting).</summary>
+        [Parameter] public double AxisTrackingLimit { get; set; }
+
         private enum CoordMode { RaDec, AltAz, Optics }
         private CoordMode _coordMode = CoordMode.RaDec;
 

@@ -17,12 +17,8 @@
 @page "/mount-status"
 @page "/mount-status/{DeviceNumber:int}"
 @using GreenSwamp.Alpaca.Server.Components
-@using GreenSwamp.Alpaca.Server.Components.ButtonBar
 @using GreenSwamp.Alpaca.Server.Services
-@using GreenSwamp.Alpaca.MountControl
 @using GreenSwamp.Alpaca.Settings.Services
-@using ASCOM.Alpaca
-@using System.Globalization
 @inject TelescopeStateService StateService
 @inject IVersionedSettingsService SettingsService
 @inject IDialogService DialogService
@@ -284,12 +280,18 @@ else
                         <MudPaper Elevation="0" Class="pa-3">
                             <MudText Typo="Typo.overline" Class="gs-panel-heading mb-2">@Loc["MStat_AxisDials"]</MudText>
                             <MudStack Row="true" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center" Justify="Justify.FlexStart" Spacing="6" Class="mt-1">
-                                <AxisDial Angle="@s.Azimuth" Label="@Loc["MountInfo_Azimuth"]" Size="180" />
-                                <AxisDial Angle="@s.Altitude" Label="@Loc["MountInfo_Altitude"]" Size="180" />
-                                <AxisDial Angle="@(s.RightAscension * 15)" Label="@Loc["MountInfo_RightAscension"]"
+                                <AxisDial Angle="@s.Azimuth" Label="@Loc["MountInfo_Azimuth"]" Tooltip="@Loc["Dial_AltAz_Tip"]" Size="180" />
+                                <AxisDial Angle="@s.Altitude" Label="@Loc["MountInfo_Altitude"]" Tooltip="@Loc["Dial_AltAz_Tip"]" Size="180" />
+                                <AxisDial Angle="@(s.RightAscension * 15)" Label="@Loc["MountInfo_RightAscension"]" Tooltip="@Loc["Dial_RaDec_Tip"]"
                                           DisplayUnits="DialDisplayUnits.Hours" Size="180" />
-                                <AxisDial Angle="@s.Declination" Label="@Loc["MountInfo_Declination"]" Size="180" />
-                                <AxisRateBars Rates="@s.AxisRateSidereal" MaxSlewRateDegPerSec="@(mountSettings?.MaximumSlewRate ?? 3.5)" Width="200" />
+                                <AxisDial Angle="@s.Declination" Label="@Loc["MountInfo_Declination"]" Tooltip="@Loc["Dial_RaDec_Tip"]" Size="180" />
+                                <MudStack Spacing="2">
+                                    <AxisRateBars Rates="@s.AxisRateSidereal" MaxSlewRateDegPerSec="@(mountSettings?.MaximumSlewRate ?? 3.5)" Width="200" />
+                                    <FlipIndicatorBar AxisAngle="@s.AppAxisX" AlignmentMode="@mountSettings?.AlignmentMode"
+                                                      FlipHalfRangeDeg="@(mountSettings?.HourAngleLimit ?? 15)"
+                                                      TrackingLimitDeg="@(mountSettings?.AxisTrackingLimit ?? 0)"
+                                                      SouthernHemisphere="@(s.SiteLatitude < 0)" Width="200" />
+                                </MudStack>
                             </MudStack>
                         </MudPaper>
                     </MudItem>

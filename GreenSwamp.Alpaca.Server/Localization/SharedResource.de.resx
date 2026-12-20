@@ -946,10 +946,17 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>RA Schritte/Arksek</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>Dek Schritte/Arksek</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>Achsanzeigen</value></data>
-  <data name="AxisRate_Title" xml:space="preserve"><value>Achsen-Schwenkgeschwindigkeiten</value></data>
-  <data name="AxisRate_Axis1" xml:space="preserve"><value>Achse 1</value></data>
-  <data name="AxisRate_Axis2" xml:space="preserve"><value>Achse 2</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>Achse 1 Geschw.</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>Achse 2 Geschw.</value></data>
   <data name="AxisRate_AriaLabel" xml:space="preserve"><value>Achsgeschwindigkeiten als Vielfaches der Sternzeitrate</value></data>
+  <data name="FlipBar_Title" xml:space="preserve"><value>Flip-Bereich</value></data>
+  <data name="FlipBar_Lha" xml:space="preserve"><value>LHA: {0}</value></data>
+    <data name="AxisRate_Tip" xml:space="preserve"><value>Tatsächliche Achsgeschwindigkeiten, Vielfache der siderischen (log. Skala)</value></data>
+    <data name="FlipBar_Tip" xml:space="preserve"><value>Position der Achse 1. Grün: Flip-Bereich. Gelb: Nachführgrenze.</value></data>
+    <data name="Dial_AltAz_Tip" xml:space="preserve"><value>Azimut und Höhe der Montierungsposition</value></data>
+    <data name="Dial_RaDec_Tip" xml:space="preserve"><value>Rektaszension und Deklination der Montierungsposition</value></data>
+    <data name="Dial_Axes_Tip" xml:space="preserve"><value>Positionen der Montierungsachsen 1 und 2</value></data>
+  <data name="FlipBar_AriaLabel" xml:space="preserve"><value>Position der Achse 1 relativ zum Flip-Bereich: {0}</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>Unterstützt</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>Nicht unterstützt</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>Nachführung</value></data>

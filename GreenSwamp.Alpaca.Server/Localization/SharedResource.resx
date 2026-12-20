@@ -946,10 +946,17 @@
   <data name="MStat_RaStepsArcSec" xml:space="preserve"><value>RA Steps/ArcSec</value></data>
   <data name="MStat_DecStepsArcSec" xml:space="preserve"><value>Dec Steps/ArcSec</value></data>
   <data name="MStat_AxisDials" xml:space="preserve"><value>Axis Dials</value></data>
-  <data name="AxisRate_Title" xml:space="preserve"><value>Axis Slew Rates</value></data>
-  <data name="AxisRate_Axis1" xml:space="preserve"><value>Axis 1</value></data>
-  <data name="AxisRate_Axis2" xml:space="preserve"><value>Axis 2</value></data>
+  <data name="AxisRate_Axis1" xml:space="preserve"><value>Axis 1 Slew Rate</value></data>
+  <data name="AxisRate_Axis2" xml:space="preserve"><value>Axis 2 Slew Rate</value></data>
   <data name="AxisRate_AriaLabel" xml:space="preserve"><value>Axis slew rates as a multiple of sidereal</value></data>
+  <data name="FlipBar_Title" xml:space="preserve"><value>Flip Range</value></data>
+  <data name="FlipBar_Lha" xml:space="preserve"><value>LHA: {0}</value></data>
+    <data name="AxisRate_Tip" xml:space="preserve"><value>Actual axis slew rates, multiples of sidereal (log scale)</value></data>
+    <data name="FlipBar_Tip" xml:space="preserve"><value>Axis 1 position. Green: flip range. Amber: tracking limit.</value></data>
+    <data name="Dial_AltAz_Tip" xml:space="preserve"><value>Azimuth and altitude of the mount position</value></data>
+    <data name="Dial_RaDec_Tip" xml:space="preserve"><value>Right ascension and declination of the mount position</value></data>
+    <data name="Dial_Axes_Tip" xml:space="preserve"><value>Mount axis 1 and axis 2 positions</value></data>
+  <data name="FlipBar_AriaLabel" xml:space="preserve"><value>Axis 1 position relative to the flip range: {0}</value></data>
   <data name="MStat_Supported" xml:space="preserve"><value>Supported</value></data>
   <data name="MStat_NotSupported" xml:space="preserve"><value>Not supported</value></data>
   <data name="MStat_Tracking" xml:space="preserve"><value>Tracking</value></data>

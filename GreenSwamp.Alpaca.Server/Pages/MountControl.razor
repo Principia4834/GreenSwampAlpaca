@@ -16,12 +16,10 @@
 
 @page "/mount-control"
 @page "/mount-control/{DeviceNumber:int}"
-@using ASCOM.Common.DeviceInterfaces;
 @using GreenSwamp.Alpaca.Server.Components
 @using GreenSwamp.Alpaca.Server.Services
 @using GreenSwamp.Alpaca.Settings.Services
 @using GreenSwamp.Alpaca.MountControl
-@using ASCOM.Alpaca
 @inject IVersionedSettingsService SettingsService
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
@@ -180,6 +178,8 @@ else
                                            IsConnected="@isUiClientConnected"
                                            AlignmentMode="@ms?.AlignmentMode"
                                            MaxSlewRateDegPerSec="@(ms?.MaximumSlewRate ?? 3.5)"
+                                           HourAngleLimit="@(ms?.HourAngleLimit ?? 15)"
+                                           AxisTrackingLimit="@(ms?.AxisTrackingLimit ?? 0)"
                                            DeviceLabel="@TabLabel(dn)" />
                             </MudPaper>
                         }

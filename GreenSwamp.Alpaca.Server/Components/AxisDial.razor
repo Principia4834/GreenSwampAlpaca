@@ -32,6 +32,7 @@
     Angle 0°     : 12 o'clock (top), increases clockwise
 *@
 
+<MudTooltip Text="@Tooltip" Disabled="@string.IsNullOrEmpty(Tooltip)" Placement="Placement.Top" Arrow="true" RootStyle="display:block;max-width:260px">
 <svg viewBox="0 0 240 260" style="width:@WidthRem;overflow:visible;display:block" aria-label="@(Loc["AxisDial_AriaLabel", Label, Angle.ToString("F1", CultureInfo.InvariantCulture)].Value)">
 
     @* -- Outer ring ------------------------------------------------------- *@
@@ -95,6 +96,7 @@
     @SvgText(120, 248, ReadoutText, fontSize: "18", fontFamily: "monospace", fill: "var(--mud-palette-text-primary)")
 
 </svg>
+</MudTooltip>
 
 @code {
     /// <summary>Current axis angle in degrees. May be negative or greater than 360.</summary>
@@ -102,6 +104,9 @@
 
     /// <summary>Label displayed beneath the dial, e.g. "Axis X".</summary>
     [Parameter] public string Label { get; set; } = string.Empty;
+
+    /// <summary>Static localised tooltip shown above the dial; empty for none.</summary>
+    [Parameter] public string Tooltip { get; set; } = string.Empty;
 
     /// <summary>Dial width in px at 100% zoom (rendered as rem, so it scales with the root zoom). Height scales proportionally via the viewBox.</summary>
     [Parameter] public int Size { get; set; } = 180;

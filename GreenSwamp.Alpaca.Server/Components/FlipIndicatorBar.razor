@@ -1,0 +1,98 @@
+﻿@* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published
+   by the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*@
+
+@*
+    FlipIndicatorBar — Inline SVG linear bar showing axis 1 against the meridian flip range.
+
+    Span    : German polar - full axis 1 travel -L..180+L (north) or -180-L..+L (south), L = flip + tracking limit,
+              folded about its midpoint: the bar shows distance from the midpoint (flip zone at the right end),
+              with an LHA 00h / 12h label for the half of the travel the axis is in
+              Alt/Az and Polar - centre ±90° (centre 0° hour-angle modes, 180° Alt/Az)
+    Flip    : each flip position ±FlipHalfRangeDeg filled with the theme success (green) colour
+    Limit   : German polar only - the tracking limit margin at each end of the travel in the theme warning (amber) colour
+    Marker  : vertical line at the axis 1 position, extending above the bar;
+              pinned to the nearest end when the axis is outside the displayed span
+    ViewBox : 0 0 200 56, rendered at Width px (as rem) so the text scales with UI zoom
+*@
+
+@{
+    var markerX = X(MarkerPosition);
+    var rangeMin = RangeMin;
+    var rangeMax = RangeMax;
+    var amberWidth = IsGem ? Math.Min(TrackingLimit, (rangeMax - rangeMin) / 2) : 0;
+}
+
+<MudTooltip Text="@Loc["FlipBar_Tip"]" Placement="Placement.Top" Arrow="true" RootStyle="display:block;max-width:260px">
+<div style="width:@WidthRem">
+<svg viewBox="0 0 @F(ViewWidth) @F(ViewHeight)" style="width:100%;overflow:visible;display:block"
+     aria-label="@Loc["FlipBar_AriaLabel", Readout].Value">
+
+    @SvgText(0, 4, Loc["FlipBar_Title"].Value, anchor: "start", fontSize: "12", fontWeight: "600")
+    @SvgText(ViewWidth, 4, Readout, anchor: "end", fontSize: "12", fontFamily: "monospace")
+
+    <rect x="@F(TrackLeft)" y="@F(TrackY)" width="@F(TrackWidth)" height="@F(TrackHeight)"
+          fill="none" stroke="var(--mud-palette-text-secondary)" stroke-width="1" />
+
+    @if (amberWidth > 0)
+    {
+        @if (!IsGem)
+        {
+            <rect x="@F(X(rangeMin))" y="@F(TrackY)" width="@F(X(rangeMin + amberWidth) - X(rangeMin))" height="@F(TrackHeight)"
+                  fill="var(--mud-palette-warning)" fill-opacity="0.7" />
+        }
+        <rect x="@F(X(rangeMax - amberWidth))" y="@F(TrackY)" width="@F(X(rangeMax) - X(rangeMax - amberWidth))" height="@F(TrackHeight)"
+              fill="var(--mud-palette-warning)" fill-opacity="0.7" />
+    }
+
+    @foreach (var centre in FlipCentres)
+    {
+        var zoneLeft = X(Math.Max(rangeMin, centre - FlipHalf));
+        var zoneRight = X(Math.Min(rangeMax, centre + FlipHalf));
+        <rect x="@F(zoneLeft)" y="@F(TrackY)" width="@F(Math.Max(0, zoneRight - zoneLeft))" height="@F(TrackHeight)"
+              fill="var(--mud-palette-success)" fill-opacity="0.7" />
+    }
+
+    @if (IsGem)
+    {
+        var centreX = X(FlipCentres[0]);
+        <line x1="@F(centreX)" y1="@F(TrackY)" x2="@F(centreX)" y2="@F(TrackY + TrackHeight)"
+              stroke="var(--mud-palette-text-secondary)" stroke-width="1" />
+    }
+
+    @foreach (var tick in TickValues)
+    {
+        var tx = X(tick);
+        <line x1="@F(tx)" y1="@F(TrackY)" x2="@F(tx)" y2="@F(TrackY + TrackHeight)"
+              stroke="var(--mud-palette-text-secondary)" stroke-width="1" stroke-opacity="0.6" />
+        @SvgText(tx, TrackY + TrackHeight + 12, DegreeLabel(tick), fontSize: "10",
+                 fill: "var(--mud-palette-text-secondary)")
+    }
+
+    @if (IsGem)
+    {
+        @SvgText(TrackLeft + TrackWidth, TrackY + TrackHeight + 12, LhaText, anchor: "end", fontSize: "10",
+                 fill: "var(--mud-palette-text-secondary)")
+    }
+
+    @if (HasAngle)
+    {
+        <line x1="@F(markerX)" y1="@F(MarkerTop)" x2="@F(markerX)" y2="@F(TrackY + TrackHeight)"
+              stroke="var(--mud-palette-text-primary)" stroke-width="2.5" stroke-linecap="round" />
+    }
+
+</svg>
+</div>
+</MudTooltip>

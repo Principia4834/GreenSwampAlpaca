@@ -29,6 +29,8 @@
                IsConnected="@context.IsConnected"
                AlignmentMode="@AlignmentMode"
                MaxSlewRateDegPerSec="@MaxSlewRate"
+               HourAngleLimit="@HourAngleLimit"
+               AxisTrackingLimit="@AxisTrackingLimit"
                DeviceLabel="@DeviceLabel" />
 </PopOutShell>
 
@@ -40,6 +42,12 @@
 
     private double MaxSlewRate => SettingsService.GetAllDeviceSettings()
         .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.MaximumSlewRate ?? 3.5;
+
+    private double HourAngleLimit => SettingsService.GetAllDeviceSettings()
+        .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.HourAngleLimit ?? 15;
+
+    private double AxisTrackingLimit => SettingsService.GetAllDeviceSettings()
+        .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.AxisTrackingLimit ?? 0;
 
     private string DeviceLabel
     {

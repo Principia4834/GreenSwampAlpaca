@@ -1,4 +1,4 @@
-/* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
+﻿/* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
 
    This program is free software: you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published
