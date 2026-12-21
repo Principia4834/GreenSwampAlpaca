@@ -194,7 +194,20 @@ namespace GreenSwamp.Alpaca.Settings.Models
         public double AxisLowerLimitY { get; set; }
         [UniqueSetting]
         public double AxisLimitX { get; set; }
-        
+
+        // Hardware limits (absolute protection). AxisLimitX/AxisUpperLimitY/AxisLowerLimitY above are the hardware limit values.
+        // Advanced: false disables hardware limit protection entirely.
+        [UniqueSetting]
+        public bool HardwareLimitsEnabled { get; set; } = true;
+        // Axis 1 index position in raw mount degrees; AxisLimitX is a symmetric range around it. 0 is the home reference.
+        [UniqueSetting]
+        public double AxisIndexX { get; set; }
+
+        // Motion limits. LimitsOn above enables the motion limits; HourAngleLimit is the flip half-range.
+        // Action when a goto target is below HorizonLimit (None, StopTracking or Park; Park uses ParkHzLimitName).
+        [UniqueSetting]
+        public string HorizonLimitAction { get; set; } = "None";
+
         // PPEC Settings
         [CommonSetting]
         public bool PpecOn { get; set; }

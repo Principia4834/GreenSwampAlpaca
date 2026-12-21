@@ -567,25 +567,25 @@
   <data name="Ui_RegionalFormat" xml:space="preserve"><value>区域格式</value></data>
   <data name="Ui_AutoStartBrowser_Tip" xml:space="preserve"><value>服务器启动时自动打开默认浏览器。</value></data>
   <data name="Ui_AutoStartBrowser" xml:space="preserve"><value>自动启动浏览器</value></data>
-  <data name="Lim_HardwarePanel" xml:space="preserve"><value>硬件限位值（始终强制执行，以确保转动安全）</value></data>
+  <data name="Lim_HardwarePanel" xml:space="preserve"><value>硬件限位（绝对保护）</value></data>
   <data name="Lim_UpperDecAlt_Tip" xml:space="preserve"><value>赤纬/高度角上限硬件限位，单位为度。</value></data>
   <data name="Lim_UpperDecAlt" xml:space="preserve"><value>赤纬/高度角上限硬件限位（°）</value></data>
   <data name="Lim_LowerDecAlt_Tip" xml:space="preserve"><value>赤纬/高度角下限硬件限位，单位为度。</value></data>
   <data name="Lim_LowerDecAlt" xml:space="preserve"><value>赤纬/高度角下限硬件限位（°）</value></data>
-  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>赤经/方位角硬件限位，单位为度。</value></data>
-  <data name="Lim_RaAz" xml:space="preserve"><value>赤经/方位角硬件限位（°）</value></data>
-  <data name="Lim_ActionsPanel" xml:space="preserve"><value>跟踪限位动作（由“限位开启”控制）</value></data>
-  <data name="Lim_LimitsOn" xml:space="preserve"><value>限位开启</value></data>
-  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>GEM围绕子午线的安全限位，单位为度。</value></data>
-  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>GEM越过翻转角后允许继续跟踪子午线的额外角度，单位为度。</value></data>
-  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>GEM地平跟踪触发角度，单位为度。</value></data>
+  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>轴1（赤经/方位角）硬件限位，单位为度。允许范围以索引位置为中心对称。</value></data>
+  <data name="Lim_RaAz" xml:space="preserve"><value>轴1（赤经/方位角）硬件限位 ±（°）</value></data>
+  <data name="Lim_ActionsPanel" xml:space="preserve"><value>运动限位（由“运动限位开启”控制）</value></data>
+  <data name="Lim_LimitsOn" xml:space="preserve"><value>运动限位开启</value></data>
+  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>翻转限位在参考方向两侧的半范围，单位为度：GEM为子午线，AltAz为方位角180°，Polar为两种姿态均可到达区域的中心。</value></data>
+  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>越过翻转限位后额外允许跟踪的角度，单位为度。</value></data>
+  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>地平跟踪触发角度，单位为度；适用于两侧支柱位置和所有赤道仪类型。</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>地平GoTo限位角度，单位为度。</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>仅警告</value></data>
   <data name="Lim_StopTracking" xml:space="preserve"><value>停止跟踪</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>主要动作停放位置</value></data>
-  <data name="Lim_GemHorizonAction" xml:space="preserve"><value>GEM地平动作</value></data>
+  <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>地平GoTo动作</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>地平触发动作</value></data>
-  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>启用跟踪限位检查以及下方配置的动作。</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>启用运动限位检查（翻转、跟踪和地平）以及下方配置的动作。硬件限位不受影响。</value></data>
   <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>主要限位动作为停放时使用的停放位置。</value></data>
   <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>达到地平跟踪限位时执行的动作。</value></data>
   <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>地平动作为停放时使用的停放位置。</value></data>
@@ -597,10 +597,29 @@
   <data name="Lim_SyncAngle" xml:space="preserve"><value>同步限制（°）</value></data>
   <data name="Lim_NoSyncMeridian_Tip" xml:space="preserve"><value>望远镜越过子午线时拒绝同步请求（GEM/极轴式）。</value></data>
   <data name="Lim_NoSyncMeridian" xml:space="preserve"><value>越过子午线禁止同步</value></data>
-  <data name="Lim_PrimaryLabelGem" xml:space="preserve"><value>主要触发动作（GEM子午线）</value></data>
-  <data name="Lim_PrimaryLabelHw" xml:space="preserve"><value>主要触发动作（硬件限位）</value></data>
-  <data name="Lim_PrimaryHelpGem" xml:space="preserve"><value>达到GEM子午线限位时执行的动作。</value></data>
-  <data name="Lim_PrimaryHelpHw" xml:space="preserve"><value>跟踪时达到硬件限位时执行的动作。</value></data>
+  <data name="Lim_AxisIndex_Tip" xml:space="preserve"><value>测量轴1硬件限位所依据的原始位置，通常为归位位置（0）。</value></data>
+  <data name="Lim_AxisIndex" xml:space="preserve"><value>轴1索引位置（°）</value></data>
+  <data name="Lim_Advanced" xml:space="preserve"><value>高级</value></data>
+  <data name="Lim_HwEnabled" xml:space="preserve"><value>启用硬件限位</value></data>
+  <data name="Lim_HwEnabled_Tip" xml:space="preserve"><value>硬件限位会在赤道仪受损之前停止所有运动。仅在有其他保护措施时才可禁用。</value></data>
+  <data name="Lim_HwDisabledWarn" xml:space="preserve"><value>硬件限位已禁用。赤道仪可能被驱动超出物理限位并受损。</value></data>
+  <data name="Lim_FlipHeader" xml:space="preserve"><value>翻转与跟踪限位</value></data>
+  <data name="Lim_HorizonHeader" xml:space="preserve"><value>地平限位</value></data>
+  <data name="Lim_PrimaryLabelFlip" xml:space="preserve"><value>翻转/跟踪限位动作</value></data>
+  <data name="Lim_PrimaryHelpFlip" xml:space="preserve"><value>达到翻转限位之后的跟踪限位时执行的动作。</value></data>
+  <data name="Lim_HorizonGoToAction_Tip" xml:space="preserve"><value>GoTo目标低于地平GoTo限位时执行的动作。停靠将使用地平动作的停靠位置。</value></data>
+  <data name="Lim_Err_Axis1Range" xml:space="preserve"><value>轴1硬件限位必须大于0且不超过360°。</value></data>
+  <data name="Lim_Err_IndexRange" xml:space="preserve"><value>轴1索引位置必须在±180°范围内。</value></data>
+  <data name="Lim_Err_Axis2Range" xml:space="preserve"><value>轴2限位超出此赤道仪类型的允许范围（Polar为±90°，其他为±180°）。</value></data>
+  <data name="Lim_Err_Axis2Order" xml:space="preserve"><value>轴2下限必须小于上限。</value></data>
+  <data name="Lim_Err_FlipRange" xml:space="preserve"><value>翻转半范围必须在0°到180°之间。</value></data>
+  <data name="Lim_Err_TrackingRange" xml:space="preserve"><value>翻转限位之后的跟踪限位不得为负。</value></data>
+  <data name="Lim_Err_HorizonRange" xml:space="preserve"><value>地平GoTo限位必须在±90°范围内。</value></data>
+  <data name="Lim_Err_HorizonTrackingRange" xml:space="preserve"><value>地平跟踪限位必须在±90°范围内。</value></data>
+  <data name="Lim_Err_ActionInvalid" xml:space="preserve"><value>某个限位动作无效。</value></data>
+  <data name="Lim_Err_FlipBeyondHardware" xml:space="preserve"><value>翻转范围加跟踪限位超出了硬件限位。</value></data>
+  <data name="Lim_Err_ParkMissing" xml:space="preserve"><value>某个限位动作为停靠，但所选停靠位置不存在。</value></data>
+  <data name="SE_ErrLimitsInvalid" xml:space="preserve"><value>限位设置无效，未保存：{0}</value></data>
   <data name="Trk_Tracking" xml:space="preserve"><value>跟踪</value></data>
   <data name="Trk_PulseGuiding" xml:space="preserve"><value>脉冲导星</value></data>
   <data name="Trk_HcPulseGuides" xml:space="preserve"><value>手控器脉冲导星</value></data>

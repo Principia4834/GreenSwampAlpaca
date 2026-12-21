@@ -567,25 +567,25 @@
   <data name="Ui_RegionalFormat" xml:space="preserve"><value>Format régional</value></data>
   <data name="Ui_AutoStartBrowser_Tip" xml:space="preserve"><value>Ouvrir automatiquement le navigateur par défaut au démarrage du serveur.</value></data>
   <data name="Ui_AutoStartBrowser" xml:space="preserve"><value>Démarrage auto du navigateur</value></data>
-  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Valeurs des limites matérielles (toujours appliquées pour la sécurité des déplacements)</value></data>
+  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Limites matérielles (protection absolue)</value></data>
   <data name="Lim_UpperDecAlt_Tip" xml:space="preserve"><value>Limite matérielle haute Dec/Alt en degrés.</value></data>
   <data name="Lim_UpperDecAlt" xml:space="preserve"><value>Limite matérielle haute Dec/Alt (°)</value></data>
   <data name="Lim_LowerDecAlt_Tip" xml:space="preserve"><value>Limite matérielle basse Dec/Alt en degrés.</value></data>
   <data name="Lim_LowerDecAlt" xml:space="preserve"><value>Limite matérielle basse Dec/Alt (°)</value></data>
-  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>Limite matérielle AD/Az en degrés.</value></data>
-  <data name="Lim_RaAz" xml:space="preserve"><value>Limite matérielle AD/Az (°)</value></data>
-  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Actions sur limites de suivi (contrôlées par Limites actives)</value></data>
-  <data name="Lim_LimitsOn" xml:space="preserve"><value>Limites actives</value></data>
-  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>Limite de sécurité GEM en degrés autour du méridien.</value></data>
-  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Tolérance supplémentaire de suivi GEM au-delà du méridien, en degrés après l'angle de retournement.</value></data>
-  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Angle de déclenchement du suivi à l'horizon GEM, en degrés.</value></data>
+  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>Limite matérielle de l'axe 1 (AD/Az) en degrés. La plage autorisée est symétrique de part et d'autre de la position d'index.</value></data>
+  <data name="Lim_RaAz" xml:space="preserve"><value>Limite matérielle axe 1 (AD/Az) ± (°)</value></data>
+  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Limites de mouvement (contrôlées par Limites de mouvement actives)</value></data>
+  <data name="Lim_LimitsOn" xml:space="preserve"><value>Limites de mouvement actives</value></data>
+  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>Demi-plage de retournement en degrés de chaque côté de la direction de référence : le méridien pour GEM, l'azimut 180° pour AltAz, le centre de la région accessible dans les deux orientations pour Polar.</value></data>
+  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Tolérance de suivi supplémentaire en degrés au-delà de la limite de retournement.</value></data>
+  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Angle de déclenchement du suivi à l'horizon en degrés ; s'applique aux deux côtés du pilier et à tous les types de monture.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Angle limite de GoTo à l'horizon, en degrés.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Avertissement seul</value></data>
   <data name="Lim_StopTracking" xml:space="preserve"><value>Arrêter le suivi</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Position de parking de l'action principale</value></data>
-  <data name="Lim_GemHorizonAction" xml:space="preserve"><value>Action horizon GEM</value></data>
+  <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Action de pointage à l'horizon</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Action de déclenchement à l'horizon</value></data>
-  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Active les vérifications des limites de suivi et les actions configurées ci-dessous.</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Active les vérifications des limites de mouvement (retournement, suivi et horizon) et les actions configurées ci-dessous. Les limites matérielles ne sont pas affectées.</value></data>
   <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>Position de parking utilisée lorsque l'action principale de limite est Parquer.</value></data>
   <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>Action effectuée lorsque la limite de suivi à l'horizon est atteinte.</value></data>
   <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>Position de parking utilisée lorsque l'action horizon est Parquer.</value></data>
@@ -597,10 +597,29 @@
   <data name="Lim_SyncAngle" xml:space="preserve"><value>Limite de synchro (°)</value></data>
   <data name="Lim_NoSyncMeridian_Tip" xml:space="preserve"><value>Rejeter les demandes de synchronisation lorsque le télescope a dépassé le méridien (GEM/Polaire).</value></data>
   <data name="Lim_NoSyncMeridian" xml:space="preserve"><value>Pas de synchro après le méridien</value></data>
-  <data name="Lim_PrimaryLabelGem" xml:space="preserve"><value>Action de déclenchement principale (méridien GEM)</value></data>
-  <data name="Lim_PrimaryLabelHw" xml:space="preserve"><value>Action de déclenchement principale (limites matérielles)</value></data>
-  <data name="Lim_PrimaryHelpGem" xml:space="preserve"><value>Action à effectuer lorsque la limite du méridien GEM est atteinte.</value></data>
-  <data name="Lim_PrimaryHelpHw" xml:space="preserve"><value>Action à effectuer lorsque les limites matérielles sont atteintes pendant le suivi.</value></data>
+  <data name="Lim_AxisIndex_Tip" xml:space="preserve"><value>Position brute de l'axe 1 à partir de laquelle la limite matérielle est mesurée, généralement la position d'origine (0).</value></data>
+  <data name="Lim_AxisIndex" xml:space="preserve"><value>Position d'index de l'axe 1 (°)</value></data>
+  <data name="Lim_Advanced" xml:space="preserve"><value>Avancé</value></data>
+  <data name="Lim_HwEnabled" xml:space="preserve"><value>Limites matérielles activées</value></data>
+  <data name="Lim_HwEnabled_Tip" xml:space="preserve"><value>Les limites matérielles arrêtent tout mouvement avant que la monture ne s'endommage. Ne les désactivez que si vous disposez d'une autre protection.</value></data>
+  <data name="Lim_HwDisabledWarn" xml:space="preserve"><value>Les limites matérielles sont désactivées. La monture peut être déplacée au-delà de ses limites physiques et endommagée.</value></data>
+  <data name="Lim_FlipHeader" xml:space="preserve"><value>Limites de retournement et de suivi</value></data>
+  <data name="Lim_HorizonHeader" xml:space="preserve"><value>Limites d'horizon</value></data>
+  <data name="Lim_PrimaryLabelFlip" xml:space="preserve"><value>Action à la limite de retournement/suivi</value></data>
+  <data name="Lim_PrimaryHelpFlip" xml:space="preserve"><value>Action à effectuer lorsque la limite de suivi au-delà de la limite de retournement est atteinte.</value></data>
+  <data name="Lim_HorizonGoToAction_Tip" xml:space="preserve"><value>Action lorsqu'une cible de pointage est sous la limite d'horizon. Stationner utilise la position de stationnement de l'action d'horizon.</value></data>
+  <data name="Lim_Err_Axis1Range" xml:space="preserve"><value>La limite matérielle de l'axe 1 doit être supérieure à 0 et au plus 360°.</value></data>
+  <data name="Lim_Err_IndexRange" xml:space="preserve"><value>La position d'index de l'axe 1 doit être comprise entre ±180°.</value></data>
+  <data name="Lim_Err_Axis2Range" xml:space="preserve"><value>Les limites de l'axe 2 sont hors de la plage autorisée pour ce type de monture (±90° pour Polar, ±180° sinon).</value></data>
+  <data name="Lim_Err_Axis2Order" xml:space="preserve"><value>La limite inférieure de l'axe 2 doit être inférieure à la limite supérieure.</value></data>
+  <data name="Lim_Err_FlipRange" xml:space="preserve"><value>La demi-plage de retournement doit être comprise entre 0° et 180°.</value></data>
+  <data name="Lim_Err_TrackingRange" xml:space="preserve"><value>La limite de suivi au-delà du retournement ne doit pas être négative.</value></data>
+  <data name="Lim_Err_HorizonRange" xml:space="preserve"><value>La limite de pointage à l'horizon doit être comprise entre ±90°.</value></data>
+  <data name="Lim_Err_HorizonTrackingRange" xml:space="preserve"><value>La limite de suivi à l'horizon doit être comprise entre ±90°.</value></data>
+  <data name="Lim_Err_ActionInvalid" xml:space="preserve"><value>Une action de limite n'est pas valide.</value></data>
+  <data name="Lim_Err_FlipBeyondHardware" xml:space="preserve"><value>La plage de retournement plus la limite de suivi dépasse la limite matérielle.</value></data>
+  <data name="Lim_Err_ParkMissing" xml:space="preserve"><value>Une action de limite est Stationner, mais la position de stationnement sélectionnée n'existe pas.</value></data>
+  <data name="SE_ErrLimitsInvalid" xml:space="preserve"><value>Les paramètres de limites sont invalides et n'ont pas été enregistrés : {0}</value></data>
   <data name="Trk_Tracking" xml:space="preserve"><value>Suivi</value></data>
   <data name="Trk_PulseGuiding" xml:space="preserve"><value>Guidage par impulsions</value></data>
   <data name="Trk_HcPulseGuides" xml:space="preserve"><value>Guidages par impulsions de la raquette</value></data>

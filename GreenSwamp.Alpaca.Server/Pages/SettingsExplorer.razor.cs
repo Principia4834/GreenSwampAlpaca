@@ -792,6 +792,13 @@ public partial class SettingsExplorer : IDisposable
                     var deviceNumber = _selectedNode.DeviceNumber;
                     var incoming     = _deviceWork[deviceNumber];
 
+                    var limitErrors = LimitSettingsValidator.Validate(incoming).Where(i => i.IsError).ToList();
+                    if (limitErrors.Count > 0)
+                    {
+                        ShowError(Loc["SE_ErrLimitsInvalid", string.Join("; ", limitErrors.Select(i => Loc[$"Lim_Err_{i.Code}"].Value))]);
+                        return;
+                    }
+
                     // Detect breaking changes by comparing to the persisted original.
                     var original = DeserializeOrDefault<SkySettings>(
                         _deviceOrigJson.GetValueOrDefault(deviceNumber, string.Empty));

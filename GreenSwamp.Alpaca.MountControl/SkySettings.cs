@@ -144,6 +144,9 @@ namespace GreenSwamp.Alpaca.MountControl
         private bool _syncLimitOn = false;
         private LimitAction _horizonTrackingAction = LimitAction.None;
         private LimitAction _meridianTrackingAction = LimitAction.None;
+        private LimitAction _horizonLimitAction = LimitAction.None;
+        private bool _hardwareLimitsEnabled = true;
+        private double _axisIndexX = 0.0;
         private string _parkHzLimitName = string.Empty;
         private int _syncLimit = 45;
 
@@ -1437,7 +1440,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
         public double AxisUpperLimitY
         {
-            get => _axisUpperLimitY + (AlignmentMode == AlignmentMode.Polar ? Math.Abs(Latitude) : 0);
+            get => _axisUpperLimitY;
             set
             {
                 if (Math.Abs(_axisUpperLimitY - value) > 0.01)
@@ -1447,6 +1450,9 @@ namespace GreenSwamp.Alpaca.MountControl
                 }
             }
         }
+
+        /// <summary>Upper Dec/Alt hardware limit in effect; Polar mode adds the site latitude to the configured value.</summary>
+        public double EffectiveAxisUpperLimitY => _axisUpperLimitY + (AlignmentMode == AlignmentMode.Polar ? Math.Abs(Latitude) : 0);
 
         public double AxisLowerLimitY
         {
@@ -1495,6 +1501,48 @@ namespace GreenSwamp.Alpaca.MountControl
                 if (_horizonTrackingAction != value)
                 {
                     _horizonTrackingAction = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Advanced: false disables hardware limit protection.</summary>
+        public bool HardwareLimitsEnabled
+        {
+            get => _hardwareLimitsEnabled;
+            set
+            {
+                if (_hardwareLimitsEnabled != value)
+                {
+                    _hardwareLimitsEnabled = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Axis 1 index position in raw mount degrees; AxisLimitX is a symmetric range around it.</summary>
+        public double AxisIndexX
+        {
+            get => _axisIndexX;
+            set
+            {
+                if (Math.Abs(_axisIndexX - value) > 0.001)
+                {
+                    _axisIndexX = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        /// <summary>Action when a goto target is below HorizonLimit.</summary>
+        public LimitAction HorizonLimitAction
+        {
+            get => _horizonLimitAction;
+            set
+            {
+                if (_horizonLimitAction != value)
+                {
+                    _horizonLimitAction = value;
                     OnPropertyChanged();
                 }
             }
@@ -2058,6 +2106,10 @@ namespace GreenSwamp.Alpaca.MountControl
                     _horizonTrackingAction = horizonAction;
                 if (Enum.TryParse<LimitAction>(settings.MeridianTrackingAction, true, out var meridianAction))
                     _meridianTrackingAction = meridianAction;
+                _hardwareLimitsEnabled = settings.HardwareLimitsEnabled;
+                _axisIndexX = settings.AxisIndexX;
+                _horizonLimitAction = Enum.TryParse<LimitAction>(settings.HorizonLimitAction, true, out var horizonLimitAction)
+                    ? horizonLimitAction : LimitAction.None;
                 _parkHzLimitName = settings.ParkHzLimitName ?? string.Empty;
                 _syncLimit = settings.SyncLimit;
 
@@ -2255,6 +2307,9 @@ namespace GreenSwamp.Alpaca.MountControl
                 settings.ParkHzLimitName = _parkHzLimitName;
                 settings.HorizonTrackingAction = _horizonTrackingAction.ToString();
                 settings.MeridianTrackingAction = _meridianTrackingAction.ToString();
+                settings.HorizonLimitAction = _horizonLimitAction.ToString();
+                settings.HardwareLimitsEnabled = _hardwareLimitsEnabled;
+                settings.AxisIndexX = _axisIndexX;
 
                 settings.PpecOn = _pPecOn;
                 settings.PolarLedLevel = _polarLedLevel;

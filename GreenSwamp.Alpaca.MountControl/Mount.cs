@@ -1532,21 +1532,8 @@ namespace GreenSwamp.Alpaca.MountControl
                 ConvertStepsToDegrees(steps[1], 1)
             };
 
-            // Limit status
-            {
-                const double oneArcSec = 1.0 / 3600;
-                _limitStatus.AtLowerLimitAxisX = rawPositions[0] <= -Settings.AxisLimitX - oneArcSec;
-                _limitStatus.AtUpperLimitAxisX = rawPositions[0] >= Settings.AxisLimitX + oneArcSec;
-                var axisUpperLimitY = Settings.AxisUpperLimitY;
-                var axisLowerLimitY = Settings.AxisLowerLimitY;
-                if (Settings.AlignmentMode == AlignmentMode.Polar && Settings.PolarMode == PolarMode.Left)
-                {
-                    axisLowerLimitY = 180 - Settings.AxisUpperLimitY;
-                    axisUpperLimitY = 180 - Settings.AxisLowerLimitY;
-                }
-                _limitStatus.AtLowerLimitAxisY = rawPositions[1] <= axisLowerLimitY - oneArcSec;
-                _limitStatus.AtUpperLimitAxisY = rawPositions[1] >= axisUpperLimitY + oneArcSec;
-            }
+            // Hardware limit status (see Mount.HardwareLimits.cs)
+            UpdateHardwareLimitStatus(rawPositions[0], rawPositions[1]);
 
             // UI diagnostics in degrees
             _actualAxisX = rawPositions[0];
@@ -1599,7 +1586,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <param name="xAxis">X axis position</param>
         /// <param name="yAxis">Y axis position</param>
         /// <returns>Home axes vector adjusted for alignment mode and hemisphere</returns>
-        private Vector GetHomeAxes(double xAxis, double yAxis)
+        internal Vector GetHomeAxes(double xAxis, double yAxis)
         {
             var home = new[] { xAxis, yAxis };
             if (Settings.AlignmentMode != AlignmentMode.Polar)

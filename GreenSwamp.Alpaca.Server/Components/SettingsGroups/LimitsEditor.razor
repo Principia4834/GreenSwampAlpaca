@@ -15,57 +15,79 @@
 *@
 
 @using GreenSwamp.Alpaca.Settings.Models
+@using GreenSwamp.Alpaca.Settings.Services
 
-@* Unified panel: hardware limit values + tracking-limit actions + sync limits *@
+@* Hardware limits (absolute protection), motion limits (flip, tracking, horizon) and sync limits *@
 
 <MudExpansionPanels MultiExpansion="true">
 
     <MudExpansionPanel Text="@Loc["Lim_HardwarePanel"]" Icon="@Icons.Material.Filled.Block" Expanded="false">
         <MudStack Spacing="3">
-            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_UpperDecAlt_Tip"]" Placement="Placement.Right" Arrow="true">
-                <MudNumericField T="double" @bind-Value="Device!.AxisUpperLimitY" @bind-Value:after="NotifyChanged"
-                                 Label="@Loc["Lim_UpperDecAlt"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true" />
-            </MudTooltip>
-            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_LowerDecAlt_Tip"]" Placement="Placement.Right" Arrow="true">
-                <MudNumericField T="double" @bind-Value="Device!.AxisLowerLimitY" @bind-Value:after="NotifyChanged"
-                                 Label="@Loc["Lim_LowerDecAlt"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true" />
+            @foreach (var issue in IssuesFor(nameof(SkySettings.AxisLimitX), nameof(SkySettings.AxisIndexX), nameof(SkySettings.AxisLowerLimitY), nameof(SkySettings.AxisUpperLimitY)))
+            {
+                <MudAlert Severity="@(issue.IsError ? Severity.Error : Severity.Warning)" Dense="true">@Loc[$"Lim_Err_{issue.Code}"]</MudAlert>
+            }
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_AxisIndex_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.AxisIndexX" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["Lim_AxisIndex"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.AxisIndexX))" />
             </MudTooltip>
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_RaAz_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudNumericField T="double" @bind-Value="Device!.AxisLimitX" @bind-Value:after="NotifyChanged"
-                                 Label="@Loc["Lim_RaAz"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true" />
+                                 Label="@Loc["Lim_RaAz"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.AxisLimitX))" />
             </MudTooltip>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_UpperDecAlt_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.AxisUpperLimitY" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["Lim_UpperDecAlt"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.AxisUpperLimitY))" />
+            </MudTooltip>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_LowerDecAlt_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.AxisLowerLimitY" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["Lim_LowerDecAlt"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.AxisLowerLimitY))" />
+            </MudTooltip>
+
+            <MudDivider />
+            <MudText Typo="Typo.subtitle2">@Loc["Lim_Advanced"]</MudText>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HwEnabled_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudCheckBox @bind-Value="Device!.HardwareLimitsEnabled" @bind-Value:after="NotifyChanged"
+                             Label="@Loc["Lim_HwEnabled"]" Color="Color.Primary" />
+            </MudTooltip>
+            @if (!Device!.HardwareLimitsEnabled)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true">@Loc["Lim_HwDisabledWarn"]</MudAlert>
+            }
         </MudStack>
     </MudExpansionPanel>
 
     <MudExpansionPanel Text="@Loc["Lim_ActionsPanel"]" Icon="@Icons.Material.Filled.WarningAmber" Expanded="false">
         <MudStack Spacing="3">
+            @foreach (var issue in IssuesFor(nameof(SkySettings.HourAngleLimit), nameof(SkySettings.AxisTrackingLimit), nameof(SkySettings.HorizonLimit),
+                nameof(SkySettings.AxisHzTrackingLimit), nameof(SkySettings.MeridianTrackingAction), nameof(SkySettings.HorizonTrackingAction), nameof(SkySettings.HorizonLimitAction)))
+            {
+                <MudAlert Severity="@(issue.IsError ? Severity.Error : Severity.Warning)" Dense="true">@Loc[$"Lim_Err_{issue.Code}"]</MudAlert>
+            }
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_LimitsOn_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudCheckBox @bind-Value="Device!.LimitsOn" @bind-Value:after="NotifyChanged"
                              Label="@Loc["Lim_LimitsOn"]" Color="Color.Primary" />
             </MudTooltip>
 
-            @if (IsGem)
-            {
-                <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_FlipAngle_Tip"]" Placement="Placement.Right" Arrow="true">
-                    <MudNumericField T="double" @bind-Value="Device!.HourAngleLimit" @bind-Value:after="NotifyChanged"
-                                     Label="@Loc["GoTo_FlipAngle"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="30" Immediate="true" />
-                </MudTooltip>
-                <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_AfterFlip_Tip"]" Placement="Placement.Right" Arrow="true">
-                    <MudNumericField T="double" @bind-Value="Device!.AxisTrackingLimit" @bind-Value:after="NotifyChanged"
-                                     Label="@Loc["GoTo_TrackingLimitAfterFlip"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="15" Immediate="true" />
-                </MudTooltip>
-                <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HzTracking_Tip"]" Placement="Placement.Right" Arrow="true">
-                    <MudNumericField T="double" @bind-Value="Device!.AxisHzTrackingLimit" @bind-Value:after="NotifyChanged"
-                                     Label="@Loc["GoTo_HorizonTrackingLimit"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true" />
-                </MudTooltip>
-            }
-            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HzGoTo_Tip"]" Placement="Placement.Right" Arrow="true">
-                <MudNumericField T="double" @bind-Value="Device!.HorizonLimit" @bind-Value:after="NotifyChanged"
-                                  Label="@Loc["GoTo_HorizonGoToLimit"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="-20" Max="30" Immediate="true" />
+            <MudDivider />
+            <MudText Typo="Typo.subtitle2">@Loc["Lim_FlipHeader"]</MudText>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_FlipAngle_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.HourAngleLimit" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["GoTo_FlipAngle"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="180" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.HourAngleLimit))" />
+            </MudTooltip>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_AfterFlip_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.AxisTrackingLimit" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["GoTo_TrackingLimitAfterFlip"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="90" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.AxisTrackingLimit))" />
             </MudTooltip>
 
-            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@PrimaryActionHelpText" Placement="Placement.Right" Arrow="true">
-                <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@PrimaryAction" ValueChanged="OnPrimaryActionChanged" Label="@PrimaryActionLabel">
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_PrimaryHelpFlip"]" Placement="Placement.Right" Arrow="true">
+                <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@PrimaryAction" ValueChanged="OnPrimaryActionChanged" Label="@Loc["Lim_PrimaryLabelFlip"]">
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
@@ -85,32 +107,48 @@
                 </MudSelect>
             </MudTooltip>
 
-            @if (IsGem)
-            {
-                <MudDivider />
-                <MudText Typo="Typo.subtitle2">@Loc["Lim_GemHorizonAction"]</MudText>
+            <MudDivider />
+            <MudText Typo="Typo.subtitle2">@Loc["Lim_HorizonHeader"]</MudText>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HzGoTo_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.HorizonLimit" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["GoTo_HorizonGoToLimit"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="-20" Max="30" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.HorizonLimit))" />
+            </MudTooltip>
 
-                <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonTrigger_Tip"]" Placement="Placement.Right" Arrow="true">
-                    <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@HorizonAction" ValueChanged="OnHorizonActionChanged" Label="@Loc["Lim_HorizonTrigger"]">
-                        <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
-                        <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
-                        <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
-                    </MudSelect>
-                </MudTooltip>
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonGoToAction_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@HorizonGoToAction" ValueChanged="OnHorizonGoToActionChanged" Label="@Loc["Lim_HorizonGoToAction"]">
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
+                </MudSelect>
+            </MudTooltip>
 
-                <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonPark_Tip"]" Placement="Placement.Right" Arrow="true">
-                    <MudSelect T="string"
-                                Value="@Device!.ParkHzLimitName"
-                                ValueChanged="OnHorizonParkPositionChanged"
-                                Label="@Loc["Lim_HorizonPark"]"
-                                Disabled="@(HorizonAction != GreenSwamp.Alpaca.MountControl.LimitAction.Park)">
-                        @foreach (var name in ParkPositionNames)
-                        {
-                            <MudSelectItem Value="@name">@name</MudSelectItem>
-                        }
-                    </MudSelect>
-                </MudTooltip>
-            }
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HzTracking_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudNumericField T="double" @bind-Value="Device!.AxisHzTrackingLimit" @bind-Value:after="NotifyChanged"
+                                 Label="@Loc["GoTo_HorizonTrackingLimit"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Immediate="true"
+                                 Error="@HasError(nameof(SkySettings.AxisHzTrackingLimit))" />
+            </MudTooltip>
+
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonTrigger_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@HorizonAction" ValueChanged="OnHorizonActionChanged" Label="@Loc["Lim_HorizonTrigger"]">
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
+                </MudSelect>
+            </MudTooltip>
+
+            <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonPark_Tip"]" Placement="Placement.Right" Arrow="true">
+                <MudSelect T="string"
+                            Value="@Device!.ParkHzLimitName"
+                            ValueChanged="OnHorizonParkPositionChanged"
+                            Label="@Loc["Lim_HorizonPark"]"
+                            Disabled="@(HorizonAction != GreenSwamp.Alpaca.MountControl.LimitAction.Park && HorizonGoToAction != GreenSwamp.Alpaca.MountControl.LimitAction.Park)">
+                    @foreach (var name in ParkPositionNames)
+                    {
+                        <MudSelectItem Value="@name">@name</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudTooltip>
         </MudStack>
     </MudExpansionPanel>
 
@@ -138,15 +176,24 @@
     [Parameter] public SkySettings? Device { get; set; }
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    private bool IsGem => Device?.AlignmentMode?.Equals("GermanPolar", StringComparison.OrdinalIgnoreCase) ?? false;
+    private IReadOnlyList<LimitSettingsIssue> Issues =>
+        Device is null ? [] : LimitSettingsValidator.Validate(Device);
 
-    private string PrimaryActionLabel => IsGem
-        ? Loc["Lim_PrimaryLabelGem"].Value
-        : Loc["Lim_PrimaryLabelHw"].Value;
+    private IEnumerable<LimitSettingsIssue> IssuesFor(params string[] properties) =>
+        Issues.Where(i => properties.Contains(i.Property));
 
-    private string PrimaryActionHelpText => IsGem
-        ? Loc["Lim_PrimaryHelpGem"].Value
-        : Loc["Lim_PrimaryHelpHw"].Value;
+    private bool HasError(string property) =>
+        Issues.Any(i => i.IsError && i.Property == property);
+
+    private GreenSwamp.Alpaca.MountControl.LimitAction HorizonGoToAction =>
+        ParseLimitAction(Device?.HorizonLimitAction);
+
+    private async Task OnHorizonGoToActionChanged(GreenSwamp.Alpaca.MountControl.LimitAction value)
+    {
+        if (Device is null) return;
+        Device.HorizonLimitAction = value.ToString();
+        await NotifyChanged();
+    }
 
     private IReadOnlyList<string> ParkPositionNames =>
         Device?.ParkPositions?.Select(p => p.Name).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct().OrderBy(n => n).ToList()

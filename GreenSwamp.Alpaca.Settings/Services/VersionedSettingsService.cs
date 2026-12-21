@@ -802,6 +802,19 @@ namespace GreenSwamp.Alpaca.Settings.Services
                 });
             }
 
+            // Reported as warnings so existing device files still load; the settings editor blocks saving errors.
+            foreach (var issue in LimitSettingsValidator.Validate(settings))
+            {
+                result.Warnings.Add(new ValidationError
+                {
+                    ErrorCode = $"LIMIT_{issue.Code.ToUpperInvariant()}",
+                    Severity = "warning",
+                    DeviceNumber = deviceNumber,
+                    Message = issue.Message,
+                    Resolution = $"Review {issue.Property} in the Limits settings."
+                });
+            }
+
             return result;
         }
 

@@ -564,25 +564,30 @@
   <data name="Ui_RegionalFormat" xml:space="preserve"><value>Regional Format</value></data>
   <data name="Ui_AutoStartBrowser_Tip" xml:space="preserve"><value>Open the default browser automatically when the server starts.</value></data>
   <data name="Ui_AutoStartBrowser" xml:space="preserve"><value>Auto-start Browser</value></data>
-  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Hardware Limit Values (always enforced for slew safety)</value></data>
+  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Hardware Limits (absolute protection)</value></data>
   <data name="Lim_UpperDecAlt_Tip" xml:space="preserve"><value>Upper Dec/Alt hardware limit in degrees.</value></data>
   <data name="Lim_UpperDecAlt" xml:space="preserve"><value>Upper Dec/Alt Hardware Limit (°)</value></data>
   <data name="Lim_LowerDecAlt_Tip" xml:space="preserve"><value>Lower Dec/Alt hardware limit in degrees.</value></data>
   <data name="Lim_LowerDecAlt" xml:space="preserve"><value>Lower Dec/Alt Hardware Limit (°)</value></data>
-  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>RA/Az hardware limit in degrees.</value></data>
-  <data name="Lim_RaAz" xml:space="preserve"><value>RA/Az Hardware Limit (°)</value></data>
-  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Tracking-Limit Actions (controlled by Limits On)</value></data>
-  <data name="Lim_LimitsOn" xml:space="preserve"><value>Limits On</value></data>
-  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>GEM safety limit in degrees around meridian.</value></data>
-  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Additional GEM meridian tracking allowance in degrees past flip angle.</value></data>
-  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>GEM horizon tracking trigger angle in degrees.</value></data>
+  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>Axis 1 (RA/Az) hardware limit in degrees. The allowed range is symmetric either side of the index position.</value></data>
+  <data name="Lim_RaAz" xml:space="preserve"><value>Axis 1 (RA/Az) Hardware Limit ± (°)</value></data>
+  <data name="Lim_AxisIndex_Tip" xml:space="preserve"><value>Raw mount position of axis 1 that the hardware limit is measured from, typically the home position (0).</value></data>
+  <data name="Lim_AxisIndex" xml:space="preserve"><value>Axis 1 Index Position (°)</value></data>
+  <data name="Lim_Advanced" xml:space="preserve"><value>Advanced</value></data>
+  <data name="Lim_HwEnabled" xml:space="preserve"><value>Hardware Limits Enabled</value></data>
+  <data name="Lim_HwEnabled_Tip" xml:space="preserve"><value>Hardware limits stop all motion before the mount can damage itself. Only disable them if you have another means of protection.</value></data>
+  <data name="Lim_HwDisabledWarn" xml:space="preserve"><value>Hardware limits are disabled. The mount can be driven past its physical limits and may be damaged.</value></data>
+  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Motion Limits (controlled by Motion Limits On)</value></data>
+  <data name="Lim_LimitsOn" xml:space="preserve"><value>Motion Limits On</value></data>
+  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>Flip half-range in degrees either side of the reference direction: the meridian for GEM, azimuth 180° for AltAz, the centre of the region reachable in both orientations for Polar.</value></data>
+  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Additional tracking allowance in degrees past the flip limit.</value></data>
+  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Horizon tracking trigger angle in degrees; applies on both pier sides and to all mount types.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Horizon go to limit angle in degrees.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Warning Only</value></data>
   <data name="Lim_StopTracking" xml:space="preserve"><value>Stop Tracking</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Primary Action Park Position</value></data>
-  <data name="Lim_GemHorizonAction" xml:space="preserve"><value>GEM Horizon Action</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Horizon Trigger Action</value></data>
-  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Enables the tracking limit checks and the actions configured below.</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Enables the motion limit checks (flip, tracking and horizon) and the actions configured below. Hardware limits are not affected.</value></data>
   <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>Park position used when the primary limit action is Park.</value></data>
   <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>Action taken when the horizon tracking limit is reached.</value></data>
   <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>Park position used when the horizon action is Park.</value></data>
@@ -594,10 +599,23 @@
   <data name="Lim_SyncAngle" xml:space="preserve"><value>Sync Limit (°)</value></data>
   <data name="Lim_NoSyncMeridian_Tip" xml:space="preserve"><value>Reject sync requests when the scope is past the meridian (GEM/Polar).</value></data>
   <data name="Lim_NoSyncMeridian" xml:space="preserve"><value>No Sync Past Meridian</value></data>
-  <data name="Lim_PrimaryLabelGem" xml:space="preserve"><value>Primary Trigger Action (GEM Meridian)</value></data>
-  <data name="Lim_PrimaryLabelHw" xml:space="preserve"><value>Primary Trigger Action (Hardware Limits)</value></data>
-  <data name="Lim_PrimaryHelpGem" xml:space="preserve"><value>Action to take when GEM meridian limit is reached.</value></data>
-  <data name="Lim_PrimaryHelpHw" xml:space="preserve"><value>Action to take when hardware limits are reached while tracking.</value></data>
+    <data name="Lim_FlipHeader" xml:space="preserve"><value>Flip and Tracking Limits</value></data>
+    <data name="Lim_HorizonHeader" xml:space="preserve"><value>Horizon Limits</value></data>
+    <data name="Lim_PrimaryLabelFlip" xml:space="preserve"><value>Flip/Tracking Limit Action</value></data>
+    <data name="Lim_PrimaryHelpFlip" xml:space="preserve"><value>Action to take when the tracking limit past the flip limit is reached.</value></data>
+    <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Horizon Go To Action</value></data>
+    <data name="Lim_HorizonGoToAction_Tip" xml:space="preserve"><value>Action taken when a go to target is below the horizon go to limit. Park uses the horizon action park position.</value></data>
+    <data name="Lim_Err_Axis1Range" xml:space="preserve"><value>Axis 1 hardware limit must be greater than 0 and at most 360°.</value></data>
+    <data name="Lim_Err_IndexRange" xml:space="preserve"><value>Axis 1 index position must be within ±180°.</value></data>
+    <data name="Lim_Err_Axis2Range" xml:space="preserve"><value>Axis 2 limits are outside the allowed range for this mount type (±90° for Polar, ±180° otherwise).</value></data>
+    <data name="Lim_Err_Axis2Order" xml:space="preserve"><value>Axis 2 lower limit must be below the upper limit.</value></data>
+    <data name="Lim_Err_FlipRange" xml:space="preserve"><value>Flip half-range must be between 0° and 180°.</value></data>
+    <data name="Lim_Err_TrackingRange" xml:space="preserve"><value>Tracking limit past the flip limit must not be negative.</value></data>
+    <data name="Lim_Err_HorizonRange" xml:space="preserve"><value>Horizon go to limit must be within ±90°.</value></data>
+    <data name="Lim_Err_HorizonTrackingRange" xml:space="preserve"><value>Horizon tracking limit must be within ±90°.</value></data>
+    <data name="Lim_Err_ActionInvalid" xml:space="preserve"><value>A limit action is not valid.</value></data>
+    <data name="Lim_Err_FlipBeyondHardware" xml:space="preserve"><value>Flip range plus tracking limit extends beyond the hardware limit.</value></data>
+    <data name="Lim_Err_ParkMissing" xml:space="preserve"><value>A limit action is Park but the selected park position does not exist.</value></data>
   <data name="Trk_Tracking" xml:space="preserve"><value>Tracking</value></data>
   <data name="Trk_PulseGuiding" xml:space="preserve"><value>Pulse Guiding</value></data>
   <data name="Trk_HcPulseGuides" xml:space="preserve"><value>HC Pulse Guides</value></data>
@@ -993,6 +1011,7 @@
   <data name="SE_LoggingReset" xml:space="preserve"><value>Logging settings reset to last saved state.</value></data>
   <data name="SE_Saved" xml:space="preserve"><value>Settings saved successfully.</value></data>
   <data name="SE_ErrSave" xml:space="preserve"><value>Error saving settings: {0}</value></data>
+    <data name="SE_ErrLimitsInvalid" xml:space="preserve"><value>Limits settings are invalid and were not saved: {0}</value></data>
   <data name="SE_Chg_MountType" xml:space="preserve"><value>Mount Type: {0} → {1}</value></data>
   <data name="SE_Chg_ComPort" xml:space="preserve"><value>COM Port: {0} → {1}</value></data>
   <data name="SE_Chg_BaudRate" xml:space="preserve"><value>Baud Rate: {0} → {1}</value></data>

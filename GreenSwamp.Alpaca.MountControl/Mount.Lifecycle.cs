@@ -39,6 +39,9 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private void CheckAxisLimits()
         {
+            // Hardware limits protect the mount and do not depend on the motion limits switch
+            CheckHardwareLimits();
+
             if (!Settings.LimitsOn)
             {
                 ClearLimitWarningState();
@@ -49,9 +52,7 @@ namespace GreenSwamp.Alpaca.MountControl
             var sh = Settings.Latitude < 0;
             Dictionary<LimitType, bool> limitState = new()
             {
-                { LimitType.Hardware, _limitStatus.AtLowerLimitAxisX || _limitStatus.AtUpperLimitAxisX
-                                        || _limitStatus.AtLowerLimitAxisY || _limitStatus.AtUpperLimitAxisY },
-
+                // Hardware limits are handled by CheckHardwareLimits
                 { LimitType.Meridian, sh ? _appAxes.X >= totalMeridianLimit
                                         || _appAxes.X <= -totalMeridianLimit - 180 :
                                         _appAxes.X >= totalMeridianLimit + 180
@@ -61,18 +62,15 @@ namespace GreenSwamp.Alpaca.MountControl
                                         && _altAzm.Y <= Settings.AxisHzTrackingLimit }
             };
 
-            if (Settings.AlignmentMode == AlignmentMode.GermanPolar)
-            {
-                limitState[LimitType.Hardware] = false;
-            }
-            else
+            // Motion limits for AltAz and Polar are added in Stage 3
+            if (Settings.AlignmentMode != AlignmentMode.GermanPolar)
             {
                 limitState[LimitType.Meridian] = false;
                 limitState[LimitType.Horizon] = false;
             }
 
             bool activeLimit = limitState.Values.Contains(true);
-            bool primaryLimit = Settings.AlignmentMode == AlignmentMode.GermanPolar ? limitState[LimitType.Meridian] : limitState[LimitType.Hardware];
+            bool primaryLimit = limitState[LimitType.Meridian];
 
             if (!activeLimit)
             {
@@ -95,8 +93,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
             if (primaryLimit)
             {
-                var source = Settings.AlignmentMode == AlignmentMode.GermanPolar ? "Meridian Limit" : "Hardware Limit";
-                HandleLimitAction(source, Settings.MeridianTrackingAction, Settings.ParkLimitName);
+                HandleLimitAction("Meridian Limit", Settings.MeridianTrackingAction, Settings.ParkLimitName);
                 return;
             }
 
@@ -106,9 +103,11 @@ namespace GreenSwamp.Alpaca.MountControl
         private void ClearLimitWarningState()
         {
             _limitDebounce.Reset();
+            LimitTriggered = false;
+            // A latched hardware limit owns the warning until the mount is back inside its limits
+            if (_hardwareLimitLatched) return;
             LimitWarningActive = false;
             LimitWarningMessage = string.Empty;
-            LimitTriggered = false;
         }
 
         private void HandleLimitAction(string source, LimitAction limitAction, string parkPositionName)

@@ -113,7 +113,20 @@
         },
         "LimitsOn": {
           "type": "boolean",
-          "description": "Enable tracking-limit checking and actions"
+          "description": "Enable motion limits (flip, tracking and horizon limits) and their actions"
+        },
+        "HardwareLimitsEnabled": {
+          "type": "boolean",
+          "description": "Advanced: false disables hardware limit protection (absolute axis limits)"
+        },
+        "AxisIndexX": {
+          "type": "number",
+          "description": "Axis 1 index position in raw mount degrees; AxisLimitX is a symmetric range around it"
+        },
+        "HorizonLimitAction": {
+          "type": "string",
+          "enum": [ "None", "StopTracking", "Park" ],
+          "description": "Action when a goto target is below HorizonLimit"
         },
         "ParkLimitName": {
           "type": "string",

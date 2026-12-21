@@ -1,0 +1,182 @@
+﻿using ASCOM.Common.DeviceInterfaces;
+using GreenSwamp.Alpaca.Principles;
+using GreenSwamp.Alpaca.Shared;
+using System.Reflection;
+
+namespace GreenSwamp.Alpaca.MountControl
+{
+    /// <summary>
+    /// Hardware (absolute protection) limits. Independent of the motion limits switch (LimitsOn):
+    /// whenever <see cref="SkySettings.HardwareLimitsEnabled"/> is set, every source of motion
+    /// (slews, MoveAxis, hand controller, pulse guide, tracking) is stopped at the limit.
+    /// Motion that retreats from a limit is allowed.
+    /// </summary>
+    public partial class Mount
+    {
+        private const double HardwareLimitToleranceDeg = 1.0 / 3600;
+
+        // Position changes smaller than this are measurement noise, not motion (about 2 arc seconds)
+        private const double HardwareRetreatEpsilonDeg = 2.0 / 3600;
+
+        private bool _hardwareLimitLatched;
+        private double _hardwarePenetrationPrev = double.NaN;
+
+        /// <summary>True from the moment a hardware limit stops the mount until the mount is back inside its limits.</summary>
+        public bool HardwareLimitActive => _hardwareLimitLatched;
+
+        /// <summary>Which hardware limits the axes are currently at or beyond.</summary>
+        public LimitStatusType LimitStatus => _limitStatus;
+
+        /// <summary>
+        /// Hardware limits in raw mount degrees. Axis 1 is symmetric about <see cref="SkySettings.AxisIndexX"/>;
+        /// axis 2 has independent lower and upper limits (mirrored for a Polar mount with the OTA on the left).
+        /// </summary>
+        internal (double LimitX, double LowerY, double UpperY) GetHardwareLimits()
+        {
+            var lower = Settings.AxisLowerLimitY;
+            var upper = Settings.EffectiveAxisUpperLimitY;
+            if (Settings.AlignmentMode == AlignmentMode.Polar && Settings.PolarMode == PolarMode.Left)
+            {
+                lower = 180 - Settings.EffectiveAxisUpperLimitY;
+                upper = 180 - Settings.AxisLowerLimitY;
+            }
+            return (Settings.AxisLimitX, lower, upper);
+        }
+
+        /// <summary>Distance in degrees by which a raw position is beyond the hardware limits; 0 when inside.</summary>
+        internal double GetHardwarePenetration(double rawX, double rawY)
+        {
+            var (limitX, lowerY, upperY) = GetHardwareLimits();
+            var overX = Math.Max(0, Math.Abs(rawX - Settings.AxisIndexX) - limitX);
+            var overY = Math.Max(0, Math.Max(lowerY - rawY, rawY - upperY));
+            return overX + overY;
+        }
+
+        /// <summary>Updates the four limit flags from a new raw position. All false when hardware limits are disabled.</summary>
+        internal void UpdateHardwareLimitStatus(double rawX, double rawY)
+        {
+            if (!Settings.HardwareLimitsEnabled)
+            {
+                _limitStatus = default;
+                return;
+            }
+
+            var (limitX, lowerY, upperY) = GetHardwareLimits();
+            var offsetX = rawX - Settings.AxisIndexX;
+            _limitStatus.AtLowerLimitAxisX = offsetX <= -limitX - HardwareLimitToleranceDeg;
+            _limitStatus.AtUpperLimitAxisX = offsetX >= limitX + HardwareLimitToleranceDeg;
+            _limitStatus.AtLowerLimitAxisY = rawY <= lowerY - HardwareLimitToleranceDeg;
+            _limitStatus.AtUpperLimitAxisY = rawY >= upperY + HardwareLimitToleranceDeg;
+        }
+
+        /// <summary>Checks whether target axes (raw mount degrees) are within the hardware limits.</summary>
+        internal bool IsTargetWithinHardwareLimits(double[] target)
+        {
+            var (limitX, lowerY, upperY) = GetHardwareLimits();
+            return Math.Abs(target[0] - Settings.AxisIndexX) <= limitX + HardwareLimitToleranceDeg
+                   && target[1] >= lowerY - HardwareLimitToleranceDeg
+                   && target[1] <= upperY + HardwareLimitToleranceDeg;
+        }
+
+        /// <summary>
+        /// Slew set-up check. A target inside the limits is always accepted, so a slew can retreat from a limit.
+        /// </summary>
+        /// <returns>An error message when the target is beyond the hardware limits, otherwise null.</returns>
+        internal string? ValidateSlewAgainstHardwareLimits(double[] target, SlewType slewType)
+        {
+            if (!Settings.HardwareLimitsEnabled) return null;
+            if (slewType is SlewType.SlewNone or SlewType.SlewSettle) return null;
+
+            double[] axes;
+            var savedFlip = _flipOnNextGoto;
+            try
+            {
+                axes = MapSlewTargetToAxes(target, slewType);
+            }
+            finally
+            {
+                _flipOnNextGoto = savedFlip;
+            }
+
+            if (axes == null || axes.Length < 2 || IsTargetWithinHardwareLimits(axes)) return null;
+            return "Target is beyond the hardware limits";
+        }
+
+        /// <summary>
+        /// Runs on every update tick. Stops all motion on reaching a hardware limit and on any further
+        /// outward motion while at the limit. Motion back towards the limits is left alone.
+        /// </summary>
+        internal void CheckHardwareLimits()
+        {
+            if (!Settings.HardwareLimitsEnabled || !_limitStatus.AtLimit)
+            {
+                ReleaseHardwareLimit();
+                return;
+            }
+
+            var penetration = GetHardwarePenetration(_actualAxisX, _actualAxisY);
+
+            if (!_hardwareLimitLatched)
+            {
+                StopForHardwareLimit();
+            }
+            else if (penetration > _hardwarePenetrationPrev + HardwareRetreatEpsilonDeg)
+            {
+                // Moving further out: stop again (retreat motion has decreasing penetration)
+                StopForHardwareLimit();
+            }
+
+            _hardwarePenetrationPrev = penetration;
+        }
+
+        private void ReleaseHardwareLimit()
+        {
+            _hardwarePenetrationPrev = double.NaN;
+            if (!_hardwareLimitLatched) return;
+            _hardwareLimitLatched = false;
+            LimitWarningActive = false;
+            LimitWarningMessage = string.Empty;
+            LimitWarningSequence++;
+        }
+
+        private void StopForHardwareLimit()
+        {
+            var firstStop = !_hardwareLimitLatched;
+            _hardwareLimitLatched = true;
+
+            _slewController?.RequestCancellation();
+            CancelAllAsync();
+            MountStopAxes();
+
+            var message = $"Hardware limit: all motion stopped ({DescribeLimitStatus()})";
+            if (firstStop)
+            {
+                LogMount(new MonitorEntry
+                {
+                    Datetime = HiResDateTime.UtcNow,
+                    Device = MonitorDevice.Server,
+                    Category = MonitorCategory.Server,
+                    Type = MonitorType.Warning,
+                    Method = MethodBase.GetCurrentMethod()?.Name,
+                    Thread = Environment.CurrentManagedThreadId,
+                    Message = $"{message}|{_actualAxisX}|{_actualAxisY}"
+                });
+            }
+
+            LimitWarningMessage = message;
+            LimitWarningActive = true;
+            LimitWarningSequence++;
+        }
+
+        private string DescribeLimitStatus()
+        {
+            var s = _limitStatus;
+            var parts = new List<string>(4);
+            if (s.AtLowerLimitAxisX) parts.Add("axis 1 lower");
+            if (s.AtUpperLimitAxisX) parts.Add("axis 1 upper");
+            if (s.AtLowerLimitAxisY) parts.Add("axis 2 lower");
+            if (s.AtUpperLimitAxisY) parts.Add("axis 2 upper");
+            return string.Join(", ", parts);
+        }
+    }
+}

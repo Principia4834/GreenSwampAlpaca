@@ -567,25 +567,25 @@
   <data name="Ui_RegionalFormat" xml:space="preserve"><value>Formato regionale</value></data>
   <data name="Ui_AutoStartBrowser_Tip" xml:space="preserve"><value>Apre automaticamente il browser predefinito all'avvio del server.</value></data>
   <data name="Ui_AutoStartBrowser" xml:space="preserve"><value>Avvio automatico browser</value></data>
-  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Valori dei limiti hardware (sempre applicati per la sicurezza dello spostamento)</value></data>
+  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Limiti hardware (protezione assoluta)</value></data>
   <data name="Lim_UpperDecAlt_Tip" xml:space="preserve"><value>Limite hardware superiore Dec/Alt in gradi.</value></data>
   <data name="Lim_UpperDecAlt" xml:space="preserve"><value>Limite hardware superiore Dec/Alt (°)</value></data>
   <data name="Lim_LowerDecAlt_Tip" xml:space="preserve"><value>Limite hardware inferiore Dec/Alt in gradi.</value></data>
   <data name="Lim_LowerDecAlt" xml:space="preserve"><value>Limite hardware inferiore Dec/Alt (°)</value></data>
-  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>Limite hardware AR/Az in gradi.</value></data>
-  <data name="Lim_RaAz" xml:space="preserve"><value>Limite hardware AR/Az (°)</value></data>
-  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Azioni al limite di inseguimento (controllate da Limiti attivi)</value></data>
-  <data name="Lim_LimitsOn" xml:space="preserve"><value>Limiti attivi</value></data>
-  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>Limite di sicurezza GEM in gradi attorno al meridiano.</value></data>
-  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Ulteriore tolleranza di inseguimento al meridiano GEM in gradi oltre l'angolo di inversione.</value></data>
-  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Angolo di attivazione dell'inseguimento all'orizzonte GEM in gradi.</value></data>
+  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>Limite hardware dell'asse 1 (AR/Az) in gradi. L'intervallo consentito è simmetrico rispetto alla posizione di indice.</value></data>
+  <data name="Lim_RaAz" xml:space="preserve"><value>Limite hardware asse 1 (AR/Az) ± (°)</value></data>
+  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Limiti di movimento (controllati da Limiti di movimento attivi)</value></data>
+  <data name="Lim_LimitsOn" xml:space="preserve"><value>Limiti di movimento attivi</value></data>
+  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>Semi-intervallo di inversione in gradi ai due lati della direzione di riferimento: il meridiano per GEM, l'azimut 180° per AltAz, il centro della regione raggiungibile in entrambi gli orientamenti per Polar.</value></data>
+  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Tolleranza di inseguimento aggiuntiva in gradi oltre il limite di inversione.</value></data>
+  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Angolo di attivazione dell'inseguimento all'orizzonte in gradi; si applica a entrambi i lati del pilastro e a tutti i tipi di montatura.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Angolo del limite GoTo all'orizzonte in gradi.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Solo avviso</value></data>
   <data name="Lim_StopTracking" xml:space="preserve"><value>Arrestare inseguimento</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Posizione di parcheggio azione primaria</value></data>
-  <data name="Lim_GemHorizonAction" xml:space="preserve"><value>Azione orizzonte GEM</value></data>
+  <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Azione GoTo all'orizzonte</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Azione di attivazione orizzonte</value></data>
-  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Abilita i controlli dei limiti di tracciamento e le azioni configurate sotto.</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Abilita i controlli dei limiti di movimento (inversione, inseguimento e orizzonte) e le azioni configurate sotto. I limiti hardware non sono influenzati.</value></data>
   <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>Posizione di parcheggio usata quando l'azione primaria del limite è Parcheggia.</value></data>
   <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>Azione eseguita quando viene raggiunto il limite di tracciamento all'orizzonte.</value></data>
   <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>Posizione di parcheggio usata quando l'azione orizzonte è Parcheggia.</value></data>
@@ -597,10 +597,29 @@
   <data name="Lim_SyncAngle" xml:space="preserve"><value>Limite di sincronizzazione (°)</value></data>
   <data name="Lim_NoSyncMeridian_Tip" xml:space="preserve"><value>Rifiuta le richieste di sincronizzazione quando il telescopio ha oltrepassato il meridiano (GEM/Polare).</value></data>
   <data name="Lim_NoSyncMeridian" xml:space="preserve"><value>Nessuna sincronizzazione oltre il meridiano</value></data>
-  <data name="Lim_PrimaryLabelGem" xml:space="preserve"><value>Azione di attivazione primaria (meridiano GEM)</value></data>
-  <data name="Lim_PrimaryLabelHw" xml:space="preserve"><value>Azione di attivazione primaria (limiti hardware)</value></data>
-  <data name="Lim_PrimaryHelpGem" xml:space="preserve"><value>Azione da eseguire al raggiungimento del limite del meridiano GEM.</value></data>
-  <data name="Lim_PrimaryHelpHw" xml:space="preserve"><value>Azione da eseguire al raggiungimento dei limiti hardware durante l'inseguimento.</value></data>
+  <data name="Lim_AxisIndex_Tip" xml:space="preserve"><value>Posizione grezza dell'asse 1 da cui viene misurato il limite hardware, in genere la posizione home (0).</value></data>
+  <data name="Lim_AxisIndex" xml:space="preserve"><value>Posizione di indice asse 1 (°)</value></data>
+  <data name="Lim_Advanced" xml:space="preserve"><value>Avanzate</value></data>
+  <data name="Lim_HwEnabled" xml:space="preserve"><value>Limiti hardware abilitati</value></data>
+  <data name="Lim_HwEnabled_Tip" xml:space="preserve"><value>I limiti hardware arrestano ogni movimento prima che la montatura possa danneggiarsi. Disabilitarli solo se si dispone di un'altra protezione.</value></data>
+  <data name="Lim_HwDisabledWarn" xml:space="preserve"><value>I limiti hardware sono disabilitati. La montatura può essere spostata oltre i suoi limiti fisici e danneggiarsi.</value></data>
+  <data name="Lim_FlipHeader" xml:space="preserve"><value>Limiti di inversione e inseguimento</value></data>
+  <data name="Lim_HorizonHeader" xml:space="preserve"><value>Limiti all'orizzonte</value></data>
+  <data name="Lim_PrimaryLabelFlip" xml:space="preserve"><value>Azione al limite di inversione/inseguimento</value></data>
+  <data name="Lim_PrimaryHelpFlip" xml:space="preserve"><value>Azione da eseguire al raggiungimento del limite di inseguimento oltre il limite di inversione.</value></data>
+  <data name="Lim_HorizonGoToAction_Tip" xml:space="preserve"><value>Azione quando un obiettivo GoTo è sotto il limite GoTo all'orizzonte. Parcheggia usa la posizione di parcheggio dell'azione orizzonte.</value></data>
+  <data name="Lim_Err_Axis1Range" xml:space="preserve"><value>Il limite hardware dell'asse 1 deve essere maggiore di 0 e al massimo 360°.</value></data>
+  <data name="Lim_Err_IndexRange" xml:space="preserve"><value>La posizione di indice dell'asse 1 deve essere entro ±180°.</value></data>
+  <data name="Lim_Err_Axis2Range" xml:space="preserve"><value>I limiti dell'asse 2 sono fuori dall'intervallo consentito per questo tipo di montatura (±90° per Polar, ±180° altrimenti).</value></data>
+  <data name="Lim_Err_Axis2Order" xml:space="preserve"><value>Il limite inferiore dell'asse 2 deve essere minore del limite superiore.</value></data>
+  <data name="Lim_Err_FlipRange" xml:space="preserve"><value>Il semi-intervallo di inversione deve essere compreso tra 0° e 180°.</value></data>
+  <data name="Lim_Err_TrackingRange" xml:space="preserve"><value>Il limite di inseguimento oltre l'inversione non deve essere negativo.</value></data>
+  <data name="Lim_Err_HorizonRange" xml:space="preserve"><value>Il limite GoTo all'orizzonte deve essere entro ±90°.</value></data>
+  <data name="Lim_Err_HorizonTrackingRange" xml:space="preserve"><value>Il limite di inseguimento all'orizzonte deve essere entro ±90°.</value></data>
+  <data name="Lim_Err_ActionInvalid" xml:space="preserve"><value>Un'azione di limite non è valida.</value></data>
+  <data name="Lim_Err_FlipBeyondHardware" xml:space="preserve"><value>L'intervallo di inversione più il limite di inseguimento supera il limite hardware.</value></data>
+  <data name="Lim_Err_ParkMissing" xml:space="preserve"><value>Un'azione di limite è Parcheggia, ma la posizione di parcheggio selezionata non esiste.</value></data>
+  <data name="SE_ErrLimitsInvalid" xml:space="preserve"><value>Le impostazioni dei limiti non sono valide e non sono state salvate: {0}</value></data>
   <data name="Trk_Tracking" xml:space="preserve"><value>Inseguimento</value></data>
   <data name="Trk_PulseGuiding" xml:space="preserve"><value>Guida a impulsi</value></data>
   <data name="Trk_HcPulseGuides" xml:space="preserve"><value>Guida a impulsi pulsantiera</value></data>

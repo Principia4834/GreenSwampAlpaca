@@ -391,6 +391,13 @@ namespace GreenSwamp.Alpaca.MountControl
                 return SlewResult.Failed("Mount not running");
             }
 
+            // Hardware limits: refuse a target beyond the limits (a target inside them is always allowed, so a slew can retreat)
+            var limitError = operation.Mount.ValidateSlewAgainstHardwareLimits(operation.Target, operation.SlewType);
+            if (limitError != null)
+            {
+                return SlewResult.Failed(limitError);
+            }
+
             // Stop any residual motion from previous operation
             if (operation.Mount._slewState != SlewType.SlewNone)
             {

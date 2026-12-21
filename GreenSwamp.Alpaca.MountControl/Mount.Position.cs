@@ -181,16 +181,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Checks if the target is within the defined limits.</summary>
         private bool IsTargetWithinLimits(double[] target)
         {
-            const double oneArcSec = 1.0 / 3600;
-            var axisUpperLimitY = Settings.AxisUpperLimitY;
-            var axisLowerLimitY = Settings.AxisLowerLimitY;
-            if (Settings.AlignmentMode == AlignmentMode.Polar && Settings.PolarMode == PolarMode.Left)
-            {
-                axisLowerLimitY = 180 - Settings.AxisUpperLimitY;
-                axisUpperLimitY = 180 - Settings.AxisLowerLimitY;
-            }
-            return (-Settings.AxisLimitX - oneArcSec <= target[0] && target[0] <= Settings.AxisLimitX + oneArcSec) &&
-                   (axisLowerLimitY <= target[1] && target[1] <= axisUpperLimitY);
+            return IsTargetWithinHardwareLimits(target);
         }
 
         #endregion

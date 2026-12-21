@@ -567,25 +567,25 @@
   <data name="Ui_RegionalFormat" xml:space="preserve"><value>Regionales Format</value></data>
   <data name="Ui_AutoStartBrowser_Tip" xml:space="preserve"><value>Den Standardbrowser beim Start des Servers automatisch öffnen.</value></data>
   <data name="Ui_AutoStartBrowser" xml:space="preserve"><value>Browser automatisch starten</value></data>
-  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Hardware-Grenzwerte (werden zur Schwenksicherheit stets durchgesetzt)</value></data>
+  <data name="Lim_HardwarePanel" xml:space="preserve"><value>Hardware-Grenzwerte (absoluter Schutz)</value></data>
   <data name="Lim_UpperDecAlt_Tip" xml:space="preserve"><value>Oberer Dek/Alt-Hardware-Grenzwert in Grad.</value></data>
   <data name="Lim_UpperDecAlt" xml:space="preserve"><value>Oberer Dek/Alt-Hardware-Grenzwert (°)</value></data>
   <data name="Lim_LowerDecAlt_Tip" xml:space="preserve"><value>Unterer Dek/Alt-Hardware-Grenzwert in Grad.</value></data>
   <data name="Lim_LowerDecAlt" xml:space="preserve"><value>Unterer Dek/Alt-Hardware-Grenzwert (°)</value></data>
-  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>RA/Az-Hardware-Grenzwert in Grad.</value></data>
-  <data name="Lim_RaAz" xml:space="preserve"><value>RA/Az-Hardware-Grenzwert (°)</value></data>
-  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Aktionen bei Nachführgrenzen (gesteuert durch „Grenzwerte an“)</value></data>
-  <data name="Lim_LimitsOn" xml:space="preserve"><value>Grenzwerte an</value></data>
-  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>GEM-Sicherheitsgrenze in Grad um den Meridian.</value></data>
-  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Zusätzlicher GEM-Nachführspielraum in Grad jenseits des Meridians über den Flipwinkel hinaus.</value></data>
-  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Auslösewinkel der GEM-Horizont-Nachführung in Grad.</value></data>
+  <data name="Lim_RaAz_Tip" xml:space="preserve"><value>Hardware-Grenzwert für Achse 1 (RA/Az) in Grad. Der erlaubte Bereich ist symmetrisch um die Indexposition.</value></data>
+  <data name="Lim_RaAz" xml:space="preserve"><value>Hardware-Grenzwert Achse 1 (RA/Az) ± (°)</value></data>
+  <data name="Lim_ActionsPanel" xml:space="preserve"><value>Bewegungsgrenzen (gesteuert durch „Bewegungsgrenzen an“)</value></data>
+  <data name="Lim_LimitsOn" xml:space="preserve"><value>Bewegungsgrenzen an</value></data>
+  <data name="Lim_FlipAngle_Tip" xml:space="preserve"><value>Halber Flip-Bereich in Grad beiderseits der Referenzrichtung: Meridian bei GEM, Azimut 180° bei AltAz, Mitte des in beiden Ausrichtungen erreichbaren Bereichs bei Polar.</value></data>
+  <data name="Lim_AfterFlip_Tip" xml:space="preserve"><value>Zusätzlicher Nachführspielraum in Grad jenseits der Flip-Grenze.</value></data>
+  <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Auslösewinkel der Horizont-Nachführung in Grad; gilt für beide Pierseiten und alle Montierungstypen.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Grenzwinkel für GoTo am Horizont in Grad.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Nur Warnung</value></data>
   <data name="Lim_StopTracking" xml:space="preserve"><value>Nachführung stoppen</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Parkposition der primären Aktion</value></data>
-  <data name="Lim_GemHorizonAction" xml:space="preserve"><value>GEM-Horizontaktion</value></data>
+  <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Horizont-GoTo-Aktion</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Aktion bei Horizontauslösung</value></data>
-  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Aktiviert die Prüfung der Nachführgrenzen und die unten konfigurierten Aktionen.</value></data>
+  <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Aktiviert die Prüfung der Bewegungsgrenzen (Flip, Nachführung, Horizont) und die unten konfigurierten Aktionen. Hardware-Grenzwerte sind nicht betroffen.</value></data>
   <data name="Lim_PrimaryPark_Tip" xml:space="preserve"><value>Parkposition, die verwendet wird, wenn die primäre Grenzaktion Parken ist.</value></data>
   <data name="Lim_HorizonTrigger_Tip" xml:space="preserve"><value>Aktion, wenn die Horizont-Nachführgrenze erreicht wird.</value></data>
   <data name="Lim_HorizonPark_Tip" xml:space="preserve"><value>Parkposition, die verwendet wird, wenn die Horizontaktion Parken ist.</value></data>
@@ -597,10 +597,29 @@
   <data name="Lim_SyncAngle" xml:space="preserve"><value>Sync-Grenze (°)</value></data>
   <data name="Lim_NoSyncMeridian_Tip" xml:space="preserve"><value>Syncs ablehnen, wenn das Teleskop den Meridian überschritten hat (GEM/Polar).</value></data>
   <data name="Lim_NoSyncMeridian" xml:space="preserve"><value>Kein Sync jenseits des Meridians</value></data>
-  <data name="Lim_PrimaryLabelGem" xml:space="preserve"><value>Primäre Auslöseaktion (GEM-Meridian)</value></data>
-  <data name="Lim_PrimaryLabelHw" xml:space="preserve"><value>Primäre Auslöseaktion (Hardware-Grenzwerte)</value></data>
-  <data name="Lim_PrimaryHelpGem" xml:space="preserve"><value>Aktion, wenn der GEM-Meridian-Grenzwert erreicht wird.</value></data>
-  <data name="Lim_PrimaryHelpHw" xml:space="preserve"><value>Aktion, wenn bei der Nachführung Hardware-Grenzwerte erreicht werden.</value></data>
+  <data name="Lim_AxisIndex_Tip" xml:space="preserve"><value>Rohposition von Achse 1, ab der der Hardware-Grenzwert gemessen wird, normalerweise die Home-Position (0).</value></data>
+  <data name="Lim_AxisIndex" xml:space="preserve"><value>Indexposition Achse 1 (°)</value></data>
+  <data name="Lim_Advanced" xml:space="preserve"><value>Erweitert</value></data>
+  <data name="Lim_HwEnabled" xml:space="preserve"><value>Hardware-Grenzwerte aktiviert</value></data>
+  <data name="Lim_HwEnabled_Tip" xml:space="preserve"><value>Hardware-Grenzwerte stoppen jede Bewegung, bevor sich die Montierung beschädigen kann. Nur deaktivieren, wenn ein anderer Schutz vorhanden ist.</value></data>
+  <data name="Lim_HwDisabledWarn" xml:space="preserve"><value>Hardware-Grenzwerte sind deaktiviert. Die Montierung kann über ihre physischen Grenzen hinaus bewegt und beschädigt werden.</value></data>
+  <data name="Lim_FlipHeader" xml:space="preserve"><value>Flip- und Nachführgrenzen</value></data>
+  <data name="Lim_HorizonHeader" xml:space="preserve"><value>Horizontgrenzen</value></data>
+  <data name="Lim_PrimaryLabelFlip" xml:space="preserve"><value>Aktion bei Flip-/Nachführgrenze</value></data>
+  <data name="Lim_PrimaryHelpFlip" xml:space="preserve"><value>Aktion, wenn die Nachführgrenze jenseits der Flip-Grenze erreicht wird.</value></data>
+  <data name="Lim_HorizonGoToAction_Tip" xml:space="preserve"><value>Aktion, wenn ein GoTo-Ziel unter der Horizont-GoTo-Grenze liegt. Parken verwendet die Parkposition der Horizontaktion.</value></data>
+  <data name="Lim_Err_Axis1Range" xml:space="preserve"><value>Der Hardware-Grenzwert für Achse 1 muss größer als 0 und höchstens 360° sein.</value></data>
+  <data name="Lim_Err_IndexRange" xml:space="preserve"><value>Die Indexposition von Achse 1 muss innerhalb von ±180° liegen.</value></data>
+  <data name="Lim_Err_Axis2Range" xml:space="preserve"><value>Die Grenzen von Achse 2 liegen außerhalb des für diesen Montierungstyp erlaubten Bereichs (±90° bei Polar, sonst ±180°).</value></data>
+  <data name="Lim_Err_Axis2Order" xml:space="preserve"><value>Die untere Grenze von Achse 2 muss unter der oberen Grenze liegen.</value></data>
+  <data name="Lim_Err_FlipRange" xml:space="preserve"><value>Der halbe Flip-Bereich muss zwischen 0° und 180° liegen.</value></data>
+  <data name="Lim_Err_TrackingRange" xml:space="preserve"><value>Die Nachführgrenze jenseits der Flip-Grenze darf nicht negativ sein.</value></data>
+  <data name="Lim_Err_HorizonRange" xml:space="preserve"><value>Die Horizont-GoTo-Grenze muss innerhalb von ±90° liegen.</value></data>
+  <data name="Lim_Err_HorizonTrackingRange" xml:space="preserve"><value>Die Horizont-Nachführgrenze muss innerhalb von ±90° liegen.</value></data>
+  <data name="Lim_Err_ActionInvalid" xml:space="preserve"><value>Eine Grenzaktion ist ungültig.</value></data>
+  <data name="Lim_Err_FlipBeyondHardware" xml:space="preserve"><value>Flip-Bereich plus Nachführgrenze reicht über den Hardware-Grenzwert hinaus.</value></data>
+  <data name="Lim_Err_ParkMissing" xml:space="preserve"><value>Eine Grenzaktion ist Parken, aber die gewählte Parkposition existiert nicht.</value></data>
+  <data name="SE_ErrLimitsInvalid" xml:space="preserve"><value>Die Grenzwert-Einstellungen sind ungültig und wurden nicht gespeichert: {0}</value></data>
   <data name="Trk_Tracking" xml:space="preserve"><value>Nachführung</value></data>
   <data name="Trk_PulseGuiding" xml:space="preserve"><value>Pulse-Guiding</value></data>
   <data name="Trk_HcPulseGuides" xml:space="preserve"><value>HC-Pulse-Guides</value></data>
