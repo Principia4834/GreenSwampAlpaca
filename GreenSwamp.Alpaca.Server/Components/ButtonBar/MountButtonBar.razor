@@ -14,12 +14,7 @@
    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 *@
 
-@using ASCOM.Alpaca
 @using GreenSwamp.Alpaca.MountControl
-@using GreenSwamp.Alpaca.Server.Components
-@using GreenSwamp.Alpaca.Server.Components.ButtonBar
-@using GreenSwamp.Alpaca.Server.Components.Dialogs
-@using GreenSwamp.Alpaca.Server.Models
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
@@ -65,9 +60,7 @@
                            OnClick="OnTrackingClickAsync" />
         </MudTooltip>
 
-        @* -- Flip SOP (GEM only) ------------------------------------------------ *@
-        @if (State.IsGermanPolarMode)
-        {
+        @* -- Flip SOP ----------------------------------------------------------- *@
             <MudTooltip Text="@Loc["MountButtons_FlipTooltip"]"
                         Placement="Placement.Top" Arrow="true">
                 <MudIconButton Icon="@Icons.Material.Filled.FlipCameraAndroid"
@@ -78,7 +71,6 @@
                                Disabled="@(!IsConnected || State.Slewing)"
                                OnClick="OnFlipSopClickAsync" />
             </MudTooltip>
-        }
 
         @* -- ReSync ------------------------------------------------------------- *@
         <MudTooltip Text="@Loc["MountButtons_ReSyncTooltip"]" Placement="Placement.Top" Arrow="true">
