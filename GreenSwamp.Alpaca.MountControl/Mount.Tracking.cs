@@ -442,40 +442,20 @@ namespace GreenSwamp.Alpaca.MountControl
                         case AlignmentMode.Polar:
                             if (isEast || isWest)
                             {
-                                if (Settings.Mount == MountType.Simulator)
-                                {
-                                    if (Settings.Latitude < 0)
-                                        invert = (isEast && moveNorth) || (isWest && !moveNorth);
-                                    else
-                                        invert = (isEast && !moveNorth) || (isWest && moveNorth);
-                                }
+                                if (Settings.Latitude < 0)
+                                    invert = (isEast && moveNorth) || (isWest && !moveNorth);
                                 else
-                                {
-                                    if (Settings.Latitude < 0)
-                                        invert = (isEast && moveNorth) || (isWest && !moveNorth);
-                                    else
-                                        invert = (isEast && !moveNorth) || (isWest && moveNorth);
-                                    if (Settings.PolarMode == PolarMode.Left) invert = !invert;
-                                }
+                                    invert = (isEast && !moveNorth) || (isWest && moveNorth);
+                                if (Settings.PolarMode == PolarMode.Left) invert = !invert;
                             }
                             break;
                         case AlignmentMode.GermanPolar:
                             if (isEast || isWest)
                             {
-                                if (Settings.Mount == MountType.Simulator)
-                                {
-                                    if (Settings.Latitude < 0)
-                                        invert = (isEast && moveNorth) || (isWest && !moveNorth);
-                                    else
-                                        invert = (isEast && !moveNorth) || (isWest && moveNorth);
-                                }
+                                if (Settings.Latitude < 0)
+                                    invert = (isEast && moveNorth) || (isWest && !moveNorth);
                                 else
-                                {
-                                    if (Settings.Latitude < 0)
-                                        invert = (isEast && moveNorth) || (isWest && !moveNorth);
-                                    else
-                                        invert = (isEast && moveNorth) || (isWest && !moveNorth);
-                                }
+                                    invert = (isEast && moveNorth) || (isWest && !moveNorth);
                             }
                             break;
                     }
@@ -580,7 +560,6 @@ namespace GreenSwamp.Alpaca.MountControl
                                     _ = new CmdAxisPulse(mq.NewId, mq, Axis.Axis2, decGuideRate, duration, _ctsPulseGuideDec.Token);
                                     break;
                                 case AlignmentMode.GermanPolar:
-                                    if (!(Settings.Latitude < 0)) decGuideRate = decGuideRate > 0 ? -Math.Abs(decGuideRate) : Math.Abs(decGuideRate);
                                     _ = new CmdAxisPulse(mq.NewId, mq, Axis.Axis2, decGuideRate, duration, _ctsPulseGuideDec.Token);
                                     break;
                                 default:

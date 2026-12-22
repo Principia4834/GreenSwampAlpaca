@@ -86,18 +86,6 @@ namespace GreenSwamp.Alpaca.MountControl
                     switch (settings.Mount)
                     {
                         case MountType.Simulator:
-                            if (settings.Latitude < 0)
-                            {
-                                a[0] = 180 - a[0];
-                                a[1] = a[1];
-                            }
-                            else
-                            {
-                                a[0] = a[0];
-                                a[1] = a[1];
-                            }
-                            break;
-
                         case MountType.SkyWatcher:
                             if (settings.Latitude < 0)
                             {
@@ -120,18 +108,6 @@ namespace GreenSwamp.Alpaca.MountControl
                     switch (settings.Mount)
                     {
                         case MountType.Simulator:
-                            if (settings.Latitude < 0)
-                            {
-                                a[0] = -a[0];
-                                a[1] = a[1];
-                            }
-                            else
-                            {
-                                a[0] = a[0];
-                                a[1] = a[1];
-                            }
-                            break;
-
                         case MountType.SkyWatcher:
                             if (settings.PolarMode == PolarMode.Left)
                             {
@@ -189,18 +165,6 @@ namespace GreenSwamp.Alpaca.MountControl
                     switch (settings.Mount)
                     {
                         case MountType.Simulator:
-                            if (settings.Latitude < 0)
-                            {
-                                a[0] = a[0] * -1.0;
-                                a[1] = 180 - a[1];
-                            }
-                            else
-                            {
-                                a[0] = a[0];
-                                a[1] = a[1];
-                            }
-                            break;
-
                         case MountType.SkyWatcher:
                             if (settings.Latitude < 0)
                             {
@@ -225,18 +189,6 @@ namespace GreenSwamp.Alpaca.MountControl
                     switch (settings.Mount)
                     {
                         case MountType.Simulator:
-                            if (settings.Latitude < 0)
-                            {
-                                a[0] = a[0] * -1.0;
-                                a[1] = a[1];
-                            }
-                            else
-                            {
-                                a[0] = a[0];
-                                a[1] = a[1];
-                            }
-                            break;
-
                         case MountType.SkyWatcher:
                             if (settings.PolarMode == PolarMode.Left)
                             {
@@ -722,10 +674,6 @@ namespace GreenSwamp.Alpaca.MountControl
                     switch (settings.Mount)
                     {
                         case MountType.Simulator:
-                            return (axes[1] < 90.0000000001 && axes[1] > -90.0000000001)
-                                ? PointingState.Normal
-                                : PointingState.ThroughThePole;
-
                         case MountType.SkyWatcher:
                             bool isWithinDecRange = (axes[1] < 90.0 && axes[1] > -90.0);
                             if (settings.Latitude < 0)

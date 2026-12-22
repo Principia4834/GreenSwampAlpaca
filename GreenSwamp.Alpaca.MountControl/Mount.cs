@@ -783,7 +783,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 switch (Settings.Mount)
                 {
                     case MountType.Simulator:
-                        _ = new CmdMoveAxisRate(SimQueue!.NewId, SimQueue, Axis.Axis2, -_rateMoveAxes.Y);
+                        _ = new CmdMoveAxisRate(SimQueue!.NewId, SimQueue, Axis.Axis2, _rateMoveAxes.Y);
                         break;
                     case MountType.SkyWatcher:
                         // When ending MoveAxis with tracking enabled, SetTracking supplies the final rate directly.

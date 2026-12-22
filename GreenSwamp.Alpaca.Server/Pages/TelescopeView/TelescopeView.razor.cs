@@ -124,7 +124,7 @@ public partial class TelescopeView : IAsyncDisposable
 
             if (double.IsFinite(_axisX) && double.IsFinite(_axisY))
             {
-                var pose = Model3D.GetPose(s.AlignmentMode, s.MountType, s.PolarMode, latitude, _axisX, _axisY,
+                var pose = Model3D.GetPose(s.AlignmentMode, s.PolarMode, latitude, _axisX, _axisY,
                     _settings?.RaAdjustmentDegrees ?? 0, _settings?.DecAdjustmentDegrees ?? 0);
                 await _module.InvokeVoidAsync("setPose", pose.X, pose.Y, pose.Z, pose.YCentre);
             }

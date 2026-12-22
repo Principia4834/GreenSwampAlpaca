@@ -299,13 +299,17 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
             var a = TripPosition / 36000;
             // ToDo AWW replace with proper context - needs change to autohome signature, may need updates for each invocation
             var positions = Axes.MountAxis2Mount(_settings, _mount.AppAxes.X, _mount.AppAxes.Y);
+            // The trip position is a raw mount value and SlewSync takes app axes; AxesAppToMount is its own inverse on each axis
+            var raw = Axes.AxesAppToMount(positions, _settings);
             switch (axis)
             {
                 case Axis.Axis1:
-                    _mount.SlewSync([(double)a, positions[1]], SlewType.SlewMoveAxis);
+                    raw[0] = a;
+                    _mount.SlewSync(Axes.AxesAppToMount(raw, _settings), SlewType.SlewMoveAxis);
                     break;
                 case Axis.Axis2:
-                    _mount.SlewSync([positions[0], (double)a], SlewType.SlewMoveAxis);
+                    raw[1] = a;
+                    _mount.SlewSync(Axes.AxesAppToMount(raw, _settings), SlewType.SlewMoveAxis);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(axis), axis, null);
@@ -336,16 +340,20 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
             // ToDo AWW replace with proper context - needs change to autohome signature, may need updates for each invocation
             var positions = Axes.MountAxis2Mount(_settings, _mount.AppAxes.X, _mount.AppAxes.Y);
 
+            // The simulator home sensor is geometric in raw degrees: true means above the trip point, so move negative.
+            // Move in raw degrees and convert back; AxesAppToMount is its own inverse on each axis.
+            var raw = Axes.AxesAppToMount(positions, _settings);
+            degrees = direction ? -Math.Abs(degrees) : Math.Abs(degrees);
+
             switch (axis)
             {
                 case Axis.Axis1:
-                    degrees = direction ? -Math.Abs(degrees) : Math.Abs(degrees);
-                    if (_settings.Latitude < 0) degrees = direction ? Math.Abs(degrees) : -Math.Abs(degrees);
-                    _mount.SlewSync([positions[0] + degrees, positions[1]], SlewType.SlewMoveAxis);
+                    raw[0] += degrees;
+                    _mount.SlewSync(Axes.AxesAppToMount(raw, _settings), SlewType.SlewMoveAxis);
                     break;
                 case Axis.Axis2:
-                    degrees = direction ? -Math.Abs(degrees) : Math.Abs(degrees);
-                    _mount.SlewSync([positions[0], positions[1] + degrees], SlewType.SlewMoveAxis);
+                    raw[1] += degrees;
+                    _mount.SlewSync(Axes.AxesAppToMount(raw, _settings), SlewType.SlewMoveAxis);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(axis), axis, null);

@@ -545,13 +545,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
         public PolarMode PolarMode
         {
-            get
-            {
-                if (Mount == MountType.Simulator)
-                    return PolarMode.Right;
-                else
-                    return _polarMode;
-            }
+            get => _polarMode;
             set
             {
                 if (_polarMode != value)

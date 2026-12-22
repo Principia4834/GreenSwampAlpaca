@@ -232,7 +232,9 @@ namespace GreenSwamp.Alpaca.MountControl
                 });
                 if (raResult == AutoHomeResult.Success && decResult == AutoHomeResult.Success)
                 {
-                    ReSyncAxes(new ParkPosition("AutoHome", Settings.AutoHomeAxisX, Settings.AutoHomeAxisY), false);
+                    // The setting is the raw axis position at the sensor; ReSyncAxes converts from app axes and the conversion is its own inverse
+                    var autoHomeRaw = Axes.AxesAppToMount([Settings.AutoHomeAxisX, Settings.AutoHomeAxisY], Settings);
+                    ReSyncAxes(new ParkPosition("AutoHome", autoHomeRaw[0], autoHomeRaw[1]), false);
                     Thread.Sleep(1500);
                 }
                 else if (raResult == AutoHomeResult.StopRequested || decResult == AutoHomeResult.StopRequested)

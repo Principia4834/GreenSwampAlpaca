@@ -568,9 +568,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewDirection.SlewNorth:
                 case SlewDirection.SlewUp:
                     if (!altAzMode)
-                        change[1] = Settings.Mount == MountType.Simulator
-                            ? (isEast ? delta : -delta)
-                            : (isEast ? -delta : delta);
+                        change[1] = isEast ? -delta : delta;
                     else
                         change[1] = delta;
                     break;
@@ -578,9 +576,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewDirection.SlewSouth:
                 case SlewDirection.SlewDown:
                     if (!altAzMode)
-                        change[1] = Settings.Mount == MountType.Simulator
-                            ? (isWest ? delta : -delta)
-                            : (isWest ? -delta : delta);
+                        change[1] = isWest ? -delta : delta;
                     else
                         change[1] = -delta;
                     break;
@@ -623,7 +619,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewDirection.SlewNorthEast:
                     if (!altAzMode)
                     {
-                        change[1] = Settings.Mount == MountType.Simulator ? (isEast ? delta : -delta) : (isEast ? -delta : delta);
+                        change[1] = isEast ? -delta : delta;
                         change[0] = southernHemisphere ? delta : -delta;
                     }
                     else { change[1] = delta; change[0] = delta; }
@@ -632,7 +628,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewDirection.SlewNorthWest:
                     if (!altAzMode)
                     {
-                        change[1] = Settings.Mount == MountType.Simulator ? (isEast ? delta : -delta) : (isEast ? -delta : delta);
+                        change[1] = isEast ? -delta : delta;
                         change[0] = southernHemisphere ? -delta : delta;
                     }
                     else { change[1] = delta; change[0] = -delta; }
@@ -641,7 +637,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewDirection.SlewSouthEast:
                     if (!altAzMode)
                     {
-                        change[1] = Settings.Mount == MountType.Simulator ? (isWest ? delta : -delta) : (isWest ? -delta : delta);
+                        change[1] = isWest ? -delta : delta;
                         change[0] = southernHemisphere ? delta : -delta;
                     }
                     else { change[1] = -delta; change[0] = delta; }
@@ -650,7 +646,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewDirection.SlewSouthWest:
                     if (!altAzMode)
                     {
-                        change[1] = Settings.Mount == MountType.Simulator ? (isWest ? delta : -delta) : (isWest ? -delta : delta);
+                        change[1] = isWest ? -delta : delta;
                         change[0] = southernHemisphere ? -delta : delta;
                     }
                     else { change[1] = -delta; change[0] = -delta; }

@@ -192,21 +192,19 @@ namespace GreenSwamp.Alpaca.Server.Models
         /// positions ax / ay. The sign and offset differ by mount type, alignment mode and polar mode.
         /// </summary>
         public static (double YAxis, double XAxis) RotateModel(
-            MountType mount, double ax, double ay, bool southernHemisphere, AlignmentMode mode, PolarMode polarMode)
+            double ax, double ay, bool southernHemisphere, AlignmentMode mode, PolarMode polarMode)
         {
             var yAxis = Math.Round(ax, 3);
             double xAxis;
             switch (mode)
             {
                 case AlignmentMode.Polar:
-                    xAxis = mount == MountType.SkyWatcher && polarMode == PolarMode.Left
+                    xAxis = polarMode == PolarMode.Left
                         ? Math.Round(ay - 180, 3)
                         : Math.Round(ay * -1.0, 3);
                     break;
                 case AlignmentMode.GermanPolar:
-                    xAxis = mount == MountType.SkyWatcher || southernHemisphere
-                        ? Math.Round(ay - 180, 3)
-                        : Math.Round(ay * -1.0, 3);
+                    xAxis = Math.Round(ay - 180, 3);
                     break;
                 default: // Alt-Az
                     xAxis = Math.Round(ay * -1.0, 3);
@@ -220,10 +218,10 @@ namespace GreenSwamp.Alpaca.Server.Models
         /// for the raw mount axis positions ax / ay.
         /// </summary>
         public static Model3DPose GetPose(
-            AlignmentMode mode, MountType mount, PolarMode polarMode, double latitude, double ax, double ay,
+            AlignmentMode mode, PolarMode polarMode, double latitude, double ax, double ay,
             double raAdjustment = 0, double decAdjustment = 0)
         {
-            var (yAxis, xAxis) = RotateModel(mount, ax, ay, latitude < 0, mode, polarMode);
+            var (yAxis, xAxis) = RotateModel(ax, ay, latitude < 0, mode, polarMode);
             var offsets = GetAxisModelOffsets(mode);
             return new Model3DPose(
                 xAxis + offsets.X + decAdjustment,      // Dec adjustment rotates the X / secondary axis
