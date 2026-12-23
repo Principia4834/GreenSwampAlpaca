@@ -416,9 +416,10 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         /// reset home sensor
         /// </summary>
         /// <param name="axis"></param>
-        internal void HomeSensorReset(Axis axis)
+        /// <param name="sensorDegrees">Raw axis degrees at which the sensor trips</param>
+        internal void HomeSensorReset(Axis axis, double sensorDegrees)
         {
-            _ioSerial.Send($"homesensorreset|{axis}");
+            _ioSerial.Send(string.Create(CultureInfo.InvariantCulture, $"homesensorreset|{axis}|{sensorDegrees}"));
         }
 
         /// <summary>

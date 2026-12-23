@@ -24,7 +24,7 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
     /// needed.</remarks>
     public static class Settings
     {
-        public static int AutoHomeAxisX { get; set; }
-        public static int AutoHomeAxisY { get; set; }
+        public static double AutoHomeAxisX { get; set; }
+        public static double AutoHomeAxisY { get; set; }
     }
 }

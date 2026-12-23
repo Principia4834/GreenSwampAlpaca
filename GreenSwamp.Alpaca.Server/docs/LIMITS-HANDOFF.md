@@ -2,7 +2,7 @@
 
 Updated: 2026-12-21 09:14
 
-Status: Stage 1 and Stage 2 coded, built, unit tested. **Nothing is committed.** Stage 3 not started. **Section 9 (review update, 2026-12-21) amends the requirements and supersedes parts of sections 3, 4 and 6; Stage 2 is not complete until the section 9 items are closed.**
+Status: Stage 1 and Stage 2 coded, built, unit tested. Stage 3 not started. **Section 9 (review update, 2026-12-21) amends the requirements and supersedes parts of sections 3, 4 and 6; Stage 2 is not complete until the section 9 items are closed.**
 
 ## 1. Requirements (from Andy)
 
@@ -174,6 +174,7 @@ Observations on the script (facts, to be considered when writing Stage 3):
 - Caveats: `_homeAxes` is computed only at initialisation, so a changed `HomeAxisX/Y` takes effect on the next init (not checked whether a settings change re-runs init). Home is a wrapped-derived value, so R5 gap D4 applies to it too.
 
 **EffectiveAxisUpperLimitY (item 10): CONFIRMED it is an internal calculation, not a setting.**
+
 - In HEAD the runtime getter `AxisUpperLimitY` already returned `_axisUpperLimitY + (Polar ? |Latitude| : 0)`. Stage 1 changed the getter to the raw value and added the read-only `EffectiveAxisUpperLimitY` with the old expression (`MountControl\SkySettings.cs:1441-1455`; git diff confirms).
 - It is not persisted: the save path writes `_axisUpperLimitY` (`:2304`); there is no JSON key, schema entry or editor field for it. The editor binds the raw `AxisUpperLimitY` of the Settings model (`LimitsEditor.razor:41`).
 - Consumers: `Mount.HardwareLimits.cs:37,40` and tests (`HardwareLimitTests.cs:104,105,289`). The latitude-adjusted behaviour matches the script (9.2 step 1).
@@ -188,6 +189,7 @@ Observations on the script (facts, to be considered when writing Stage 3):
 - **DECISION D7**: keep as is, trim to range sanity and action validity, or defer. If kept, it is part of Stage 1 and must be updated with R1 and R5.
 
 **MountButtonBar.razor and localisation (item 12): required.**
+
 - The diff (`git diff`) removes `@using ASCOM.Alpaca`, `GreenSwamp.Alpaca.Server.Components`, `...Components.ButtonBar`, `...Components.Dialogs`, `...Models`, and removes the `@if (State.IsGermanPolarMode)` wrapper so the Flip SOP button is shown for every mount type. Andy has confirmed these changes are required.
 - Required follow-up (not yet done): fix the broken indentation left by the removed `@if` block; consult the MudBlazor, ApexCharts and Microsoft Learn MCP servers before any further `.razor` edit (workspace rule). The six resx changes are accepted; the key set will change again for R1.
 
@@ -201,28 +203,9 @@ Observations on the script (facts, to be considered when writing Stage 3):
 - Tests also use reflection on private fields (`HardwareLimitTests.cs:328-330`, `_actualAxisX/_actualAxisY`), so visibility is not the only test-access mechanism in use.
 - **DECISION D8**: (a) keep `internal` for tests (convention, no design change), or (b) make them private and test through the static helper in 9.6 (deferred). Whichever is chosen, `GetHomeAxes` should be reverted to `private` unless (a).
 
-### 9.4 Rate-sign inconsistency (item 15): evidence and outline design
+- 
 
-Findings (code read):
-1. The Simulator negates the secondary (Y) MoveAxis rate only: `Mount.cs:786` `new CmdMoveAxisRate(..., Axis.Axis2, -_rateMoveAxes.Y)`. Primary uses `_rateMoveAxes.X` (`:756`). SkyWatcher uses `_rateMoveAxes.Y` unchanged (`:791`). This is for every alignment mode.
-2. The Simulator applies a rate as given: `Controllers.cs:513-523` returns `_moveAxisRateY * interval`, added to `DegreesY` (`:167`, via `MoveAxes` at about `:640-680`). There is no inversion in the Simulator's position or step reporting (`DegreesY`, `StepsY` at `:97-99`). So for the Simulator, a command of +rate raises raw Y and the negation at `Mount.cs:786` means the application-level "positive" MoveAxis rate lowers raw Y.
-3. `SkyWatcher.AxisSlew` (`SkyWatcher.cs:203-`) treats `rate > 0` as forward. **UNVERIFIED**: whether forward raises the raw step count/degrees on a real mount. The code does not prove it.
-4. Other Y paths carry per-driver sign logic in more places, not one negation:
-   - `GetDecRateDirection` (`Mount.Tracking.cs:426-490`) has separate `Simulator` and `SkyWatcher` branches; for northern GEM they are opposite (`Simulator`: invert when `(isEast && !moveNorth) || (isWest && moveNorth)`; `SkyWatcher`: invert when `(isEast && moveNorth) || (isWest && !moveNorth)`), and `Polar` adds `PolarMode.Left` only for SkyWatcher.
-   - Pulse guide Y (`Mount.Tracking.cs:574-606`): Simulator negates for Polar and GEM when latitude >= 0; SkyWatcher negates for Polar only.
-   - `RateMoveSecondaryAxis` for SkyWatcher does not call `GetDecRateDirection`, whereas the HC and tracking paths do.
-5. The negation is old: `git log -S` finds `-_rateMoveAxes.Y` in the first commits (`35dd598`, `1b3e719`, carried through `487c08e`).
-
-Assessment: it is a deliberate but scattered compensation for the Simulator's Y direction being the opposite of SkyWatcher's for the same commanded rate, repeated in at least four places with mode-dependent differences. It is not proven to be a bug, and the code does not show which driver matches real hardware. It is a design inconsistency that makes any "which way is this rate going" decision (needed by R4) driver-specific, which is why the Stage 2 retreat detection was done by observing motion.
-
-Outline design (for decision):
-- Contract: a signed rate on a raw axis means "raw degrees increase" for both drivers. Move each driver's own sign convention into the driver (the Simulator in `Controllers.cs`, SkyWatcher in `SkyWatcher.AxisSlew`), and remove every `if Simulator` sign branch in `Mount`.
-- Establish the real convention first by test: for each driver and each axis, command +rate for a fixed time, assert the raw position change. This resolves the UNVERIFIED item in 3.
-- Then `Mount` computes one signed raw rate per axis per source, and the limit gate (9.5) can compare its sign with the blocked direction without driver knowledge.
-- Risk: the `GetDecRateDirection` differences show the Simulator is not a single global negation (GEM north differs from Polar). A table of per-mode, per-hemisphere signs may be needed first. Behaviour change for Simulator users.
-- **DECISION D9**: (a) fix the contract as above, (b) keep the observed-motion retreat detection and document the inconsistency, or (c) add a per-driver sign lookup used only by the gate.
-
-### 9.5 Stage 2 motion-source gating: outline design
+### 9.4 Stage 2 motion-source gating: outline design
 
 Current state (code): the limit check runs on the update tick (`CheckAxisLimits` from `SkyGetRate`, `Mount.Tracking.cs:267`, and the serial timer, `Mount.Serial.cs:772`) using the previous tick's position (`CheckAxisLimits` runs before `UpdateSteps`). A slew target is validated at set-up (`SlewController.cs:394`). MoveAxis, HC, pulse guide and tracking have no start-time gate. Each stop calls `CancelAllAsync`, which sleeps 50 ms when any CTS exists (`Mount.Lifecycle.cs:293-308`), on the same tick thread.
 
@@ -242,7 +225,7 @@ Proposed design:
 6. Compose with actions: the action configured for a motion limit (R1) runs once per entry into the limit (reuse `LimitTriggered` / debounce; hardware limits stay immediate).
 - **DECISION D10**: approve the single-gate approach, or restrict Stage 2 to the entry points that are cheap (MoveAxis, HC, pulse guide) and leave tracking to the tick check.
 
-### 9.6 Complexity items
+### 9.5 Complexity items
 
 **Duplication of IsTargetWithinLimits (item 16): proposal.**
 - Current: `IsTargetWithinHardwareLimits` (`Mount.HardwareLimits.cs:73-78`) is the implementation; private `IsTargetWithinLimits` (`Mount.Position.cs:182-185`) is a one-line wrapper. Callers of the wrapper: `Mount.Position.cs:120-121` (`GetAlternatePositionPolar`) and `Mount.cs:1261` (`IsTargetReachable`).
@@ -255,7 +238,7 @@ Proposed design:
 - Rationale for a static helper: a pure static class (for example `HardwareLimitMath`) taking explicit inputs (limits, index, raw position, previous penetration, enabled flag) and returning penetration, flags and the stop/retreat decision has no `Mount` dependency, needs no reflection and no `internal` members on `Mount`, is cheap to test exhaustively, and can be reused for Stage 3 (flip, tracking and Polar reachability margin from 9.2).
 - Status: **deferred**. Do not refactor in Stage 2. Revisit with D8.
 
-### 9.7 Open decisions (summary)
+### 9.6 Open decisions (summary)
 
 | ID | Decision |
 |---|---|
@@ -267,12 +250,30 @@ Proposed design:
 | D6 | Remove public `EffectiveAxisUpperLimitY`; wrapper getter raw or adjusted |
 | D7 | Keep, trim or defer `LimitSettingsValidator` |
 | D8 | `internal` for tests vs private plus static helper |
-| D9 | Rate-sign contract (fix in drivers, keep observed motion, or lookup) |
-| D10 | Scope of the motion gate in Stage 2 |
-| D11 | Single rule for `IsTargetReachable` and slew validation |
+| D9 | Scope of the motion gate in Stage 2 |
+| D10 | Single rule for `IsTargetReachable` and slew validation |
+|  |  |
 
-### 9.8 Stage plan changes
+### 9.7 Stage plan changes
 
 - Stage 2 is open until R2, R4, R5 (target check) and the gate (9.5) are decided and coded, plus the dead-code removal and wrapper removal (9.3, 9.6).
 - Stage 3 now also includes R1 (enumeration), R3 (horizon action for every motion type) and R4 for motion limits; the Polar reference needs D5 first.
 - Section 6 items superseded by this update: the Simulator verification gap (accepted, out of scope), the GEM false-trip risk (accepted, R5), the "MountButtonBar.razor ... confirm" note (required, 9.3), `LimitType.Hardware` (remove).
+
+Review Findings
+Blocking gaps
+1.	Tracking can be restored after a hardware stop.   applies TrackingAfterSlew during cancellation handling, even after   disables tracking. This contradicts Section 9 R2.
+2.	Slew target validation uses wrapped converted coordinates.   calls MapSlewTargetToAxes, where RA/Alt conversions can wrap. It does not validate the physical commanded rotation, as required by Section 9 R5.
+3.	No motion-source gate exists. MoveAxis properties at   and pulse-guide/HC paths accept commands without a limit-direction admission check.
+Stage status
+•	Stage 1: Implemented.
+•	Stage 2: Partially implemented. Hardware detection and stop/reactive retreat exist, but R2, R4, and the physical-target part of R5 remain open.
+•	Stage 3: Not implemented. Horizon actions, flip model, tracking limits, and AltAz/Polar motion limits are absent.
+•	Stage 4: Not implemented.
+•	Stage 5: Not complete.
+The   status is accurate overall, but it incorrectly states that implementation is uncommitted. The current working tree has no implementation-file modifications; only the handoff document is modified.
+The   still lacks Stop and TrackingOff, and motion-limit handlers still use StopTracking.
+Validation
+•	Solution build: successful, 0 errors
+•	MountControl tests: 196 passed, 3 skipped, 0 failed
+•	No code was changed during this review.

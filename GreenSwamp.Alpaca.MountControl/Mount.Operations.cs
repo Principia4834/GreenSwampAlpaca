@@ -236,6 +236,11 @@ namespace GreenSwamp.Alpaca.MountControl
                     var autoHomeRaw = Axes.AxesAppToMount([Settings.AutoHomeAxisX, Settings.AutoHomeAxisY], Settings);
                     ReSyncAxes(new ParkPosition("AutoHome", autoHomeRaw[0], autoHomeRaw[1]), false);
                     Thread.Sleep(1500);
+                    // The mount is now synced at the sensor position, so a normal home slew places it at the true home
+                    var homeResult = await GoToHome();
+                    LogMount($"AutoHome|GoToHome|{homeResult.CanProceed}|{homeResult.ErrorMessage}");
+                    if (!homeResult.CanProceed)
+                        throw new Exception($"Slew to home failed: {homeResult.ErrorMessage}");
                 }
                 else if (raResult == AutoHomeResult.StopRequested || decResult == AutoHomeResult.StopRequested)
                 {

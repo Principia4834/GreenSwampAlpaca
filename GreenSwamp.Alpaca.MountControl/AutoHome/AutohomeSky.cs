@@ -256,7 +256,7 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
             if (startOvers >= 2) return AutoHomeResult.TooManyRestarts;
 
             // slew to detected home
-            slewResult = SlewToHome(axis);
+            slewResult = SlewToAutohomeSensor(axis);
             if (slewResult != AutoHomeResult.Success) return slewResult;
 
             _mount.AutoHomeProgressBar += 5;
@@ -290,7 +290,7 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
             _mount.AutoHomeProgressBar += 5;
 
             // slew to home
-            slewResult = SlewToHome(axis);
+            slewResult = SlewToAutohomeSensor(axis);
             if (slewResult != AutoHomeResult.Success) return slewResult;
 
             // Dec offset for side saddles
@@ -304,10 +304,10 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
         }
         
         /// <summary>
-                 /// Slew to home based on TripPosition already being set
-                 /// </summary>
-                 /// <param name="axis"></param>
-        private AutoHomeResult SlewToHome(Axis axis)
+        /// Slew to autohome sensor based on TripPosition already being set
+        /// </summary>
+        /// <param name="axis"></param>
+        private AutoHomeResult SlewToAutohomeSensor(Axis axis)
         {
             if (_mount.AutoHomeStop) return AutoHomeResult.StopRequested;
 
@@ -324,6 +324,8 @@ namespace GreenSwamp.Alpaca.Mount.AutoHome
                 case Axis.Axis1:
                     var d = Axes.AxesMountToApp([c, 0], _settings); // Convert to local
                     if ((_settings.AlignmentMode == AlignmentMode.AltAz) && (_settings.Latitude < 0)) d[0] = d[0] + 180;
+                    // SlewSync converts with AxesAppToMount again; for GEM south that maps -c to 180 + c, so pre-compensate to land on raw c
+                    if ((_settings.AlignmentMode == AlignmentMode.GermanPolar) && (_settings.Latitude < 0)) d[0] = d[0] + 180;
 
                     _mount.SlewSync([d[0], positions[1]], SlewType.SlewMoveAxis);
                     break;

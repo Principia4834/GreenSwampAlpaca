@@ -228,16 +228,18 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
     public class CmdHomeSensorReset : MountActionCommand
     {
         private readonly Axis _axis;
+        private readonly double _sensorDegrees;
 
-        public CmdHomeSensorReset(long id, ICommandQueue<Actions> queue, Axis axis) : base(id)
+        public CmdHomeSensorReset(long id, ICommandQueue<Actions> queue, Axis axis, double sensorDegrees) : base(id)
         {
             _axis = axis;
+            _sensorDegrees = sensorDegrees;
             queue.AddCommand(this);
         }
 
         protected override void ExecuteAction(Actions actions)
         {
-            actions.HomeSensorReset(_axis);
+            actions.HomeSensorReset(_axis, _sensorDegrees);
         }
     }
 

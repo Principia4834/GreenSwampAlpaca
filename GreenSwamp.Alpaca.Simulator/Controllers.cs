@@ -28,8 +28,8 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
         // Each Controllers instance has its own CTS
         private CancellationTokenSource _ctsMount;
         // Captured at construction time — avoids last-writer-wins race between two simulator devices
-        private int AutoHomeAxisX;
-        private int AutoHomeAxisY;
+        private double AutoHomeAxisX;
+        private double AutoHomeAxisY;
         private const long RevolutionSteps = 12960000;
         private const long WormRevolutionSteps = 64800;
         private const int MaxSteps = Int32.MaxValue;
@@ -329,6 +329,16 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
                     }
                     break;
                 case "homesensorreset":
+                    // Update this instance's sensor position so changed settings take effect without a reconnect
+                    switch (ParseAxis(cmd[1]))
+                    {
+                        case Axis.Axis1:
+                            AutoHomeAxisX = Convert.ToDouble(cmd[2], System.Globalization.CultureInfo.InvariantCulture);
+                            break;
+                        case Axis.Axis2:
+                            AutoHomeAxisY = Convert.ToDouble(cmd[2], System.Globalization.CultureInfo.InvariantCulture);
+                            break;
+                    }
                     HomeSensorReset(ParseAxis(cmd[1]));
                     break;
                 case "setdegrees":
@@ -725,12 +735,12 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
                     // if (DegreesX > 110 || DegreesX < 70) return;
                     if (DegreesX > AutoHomeAxisX && _homeSensorX)
                     {
-                        HomeSensorX = AutoHomeAxisX * 36000;
+                        HomeSensorX = (int)Math.Round(AutoHomeAxisX * 36000);
                         _homeSensorX = false;
                     }
                     if (DegreesX < AutoHomeAxisX && !_homeSensorX)
                     {
-                        HomeSensorX = AutoHomeAxisX * 36000;
+                        HomeSensorX = (int)Math.Round(AutoHomeAxisX * 36000);
                         _homeSensorX = true;
                     }
                     break;
@@ -738,13 +748,13 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
                     // if (DegreesY > 110 || DegreesY < 70) return;
                     if (DegreesY > AutoHomeAxisY && _homeSensorY)
                     {
-                        HomeSensorY = AutoHomeAxisY * 36000;
+                        HomeSensorY = (int)Math.Round(AutoHomeAxisY * 36000);
                         _homeSensorY = false;
                     }
 
                     if (DegreesY < AutoHomeAxisY && !_homeSensorY)
                     {
-                        HomeSensorY = AutoHomeAxisY * 36000;
+                        HomeSensorY = (int)Math.Round(AutoHomeAxisY * 36000);
                         _homeSensorY = true;
                     }
                     break;
@@ -771,12 +781,12 @@ namespace GreenSwamp.Alpaca.Mount.Simulator
             switch (axis)
             {
                 case Axis.Axis1:
-                    if (DegreesX > AutoHomeAxisX) HomeSensorX = MinSteps;
-                    if (DegreesX < AutoHomeAxisX) HomeSensorX = MaxSteps;
+                    if (DegreesX > AutoHomeAxisX) HomeSensorX = MaxSteps;
+                    if (DegreesX < AutoHomeAxisX) HomeSensorX = MinSteps;
                     break;
                 case Axis.Axis2:
-                    if (DegreesY > AutoHomeAxisY) HomeSensorY = MinSteps;
-                    if (DegreesY < AutoHomeAxisY) HomeSensorY = MaxSteps;
+                    if (DegreesY > AutoHomeAxisY) HomeSensorY = MaxSteps;
+                    if (DegreesY < AutoHomeAxisY) HomeSensorY = MinSteps;
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(axis), axis, null);

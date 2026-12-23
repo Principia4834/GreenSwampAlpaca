@@ -114,7 +114,8 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
         /// <param name="axis"></param>
         private void ResetHomeSensor(Axis axis)
         {
-            var reset = new CmdHomeSensorReset(_mountQueue.NewId, _mountQueue, axis);
+            var sensorDegrees = axis == Axis.Axis1 ? _settings.AutoHomeAxisX : _settings.AutoHomeAxisY;
+            var reset = new CmdHomeSensorReset(_mountQueue.NewId, _mountQueue, axis, sensorDegrees);
 
             var monitorItem = new MonitorEntry
             {
@@ -157,8 +158,6 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
             bool? loopStatus = null;
 
             _mount.AutoHomeProgressBar += 5;
-            Alpaca.Mount.Simulator.Settings.AutoHomeAxisX = (int)_settings.AutoHomeAxisX;
-            Alpaca.Mount.Simulator.Settings.AutoHomeAxisY = (int)_settings.AutoHomeAxisY;
 
             // slew away from those that start at home position
             var slewResult = SlewAxis(3.3, axis);
@@ -229,7 +228,7 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
             if (startOvers >= 2) return AutoHomeResult.TooManyRestarts;
 
             // slew to detected home
-            slewResult = SlewToHome(axis);
+            slewResult = SlewToAutohomeSensor(axis);
             if (slewResult != AutoHomeResult.Success) return slewResult;
 
             _mount.AutoHomeProgressBar += 5;
@@ -275,7 +274,7 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
             _mount.AutoHomeProgressBar += 5;
 
             // slew to home
-            slewResult = SlewToHome(axis);
+            slewResult = SlewToAutohomeSensor(axis);
             if (slewResult != AutoHomeResult.Success) return slewResult;
 
             // Dec offset for side saddles
@@ -287,16 +286,16 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
 
             return AutoHomeResult.Success;
         }
-        
+
         /// <summary>
-                 /// Slew to home based on TripPosition already being set
-                 /// </summary>
-                 /// <param name="axis"></param>
-        private AutoHomeResult SlewToHome(Axis axis)
+        /// Slew to autohome sensor based on TripPosition already being set
+        /// </summary>
+        /// <param name="axis"></param>
+        private AutoHomeResult SlewToAutohomeSensor(Axis axis)
         {
             if (_mount.AutoHomeStop) return AutoHomeResult.StopRequested;
 
-            var a = TripPosition / 36000;
+            var a = TripPosition / 36000.0;
             // ToDo AWW replace with proper context - needs change to autohome signature, may need updates for each invocation
             var positions = Axes.MountAxis2Mount(_settings, _mount.AppAxes.X, _mount.AppAxes.Y);
             // The trip position is a raw mount value and SlewSync takes app axes; AxesAppToMount is its own inverse on each axis
@@ -340,10 +339,10 @@ namespace GreenSwamp.Alpaca.MountControl.AutoHome
             // ToDo AWW replace with proper context - needs change to autohome signature, may need updates for each invocation
             var positions = Axes.MountAxis2Mount(_settings, _mount.AppAxes.X, _mount.AppAxes.Y);
 
-            // The simulator home sensor is geometric in raw degrees: true means above the trip point, so move negative.
+            // As on the SkyWatcher mount, true means below the trip point (axis -ve of home), so move positive.
             // Move in raw degrees and convert back; AxesAppToMount is its own inverse on each axis.
             var raw = Axes.AxesAppToMount(positions, _settings);
-            degrees = direction ? -Math.Abs(degrees) : Math.Abs(degrees);
+            degrees = direction ? Math.Abs(degrees) : -Math.Abs(degrees);
 
             switch (axis)
             {

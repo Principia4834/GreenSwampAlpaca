@@ -557,8 +557,8 @@ namespace GreenSwamp.Alpaca.MountControl
             switch (Settings.Mount)
             {
                 case MountType.Simulator:
-                    Alpaca.Mount.Simulator.Settings.AutoHomeAxisX = (int)Settings.AutoHomeAxisX;
-                    Alpaca.Mount.Simulator.Settings.AutoHomeAxisY = (int)Settings.AutoHomeAxisY;
+                    Alpaca.Mount.Simulator.Settings.AutoHomeAxisX = Settings.AutoHomeAxisX;
+                    Alpaca.Mount.Simulator.Settings.AutoHomeAxisY = Settings.AutoHomeAxisY;
                     var mqImpl = new GreenSwamp.Alpaca.Mount.Simulator.MountQueueImplementation
                     {
                         DeviceNumber = DeviceNumber

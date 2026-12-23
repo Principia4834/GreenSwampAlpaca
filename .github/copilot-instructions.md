@@ -1,40 +1,28 @@
 ﻿# GitHub Copilot Workspace Instructions
 # GreenSwamp Alpaca Solution
 
+## READ-ONLY BY DEFAULT (HIGHEST PRIORITY - OVERRIDES EVERYTHING BELOW)
+
+- You must NOT create, edit, delete, rename, move or reformat any file, run a build, run tests, stage, commit or run any command that changes state unless Andy has explicitly told you to in the current message (for example "apply it", "make the change", "fix it", "edit the file").
+- Requests to review, check, assess, analyse, investigate, explain, look at, find, diagnose or "why" are READ-ONLY. Use only read/search tools (view, grep, glob, read-only git such as `git diff`/`git log`/`git status`).
+- Prefer strictly evidence-based analysis and do not make speculative assertions without direct support from code/logs. Ask for missing facts explicitly before concluding and provide corrective observations (e.g., exact line numbers from downloaded CSS) that should be treated as authoritative during debugging.
+- Finding a bug during a read-only task does NOT authorise a fix. Report it with file path and line numbers, propose the fix in words, and wait for Andy's explicit instruction.
+- Authorisation applies only to the files and change Andy named. It does not extend to other files, to later requests, or to follow-up tidy-ups.
+- Do not start a build "to verify" during a read-only task.
+- If it is unclear whether Andy wants a change, ask. Never assume permission.
+- Stay inside the scope of the request. Do not investigate or comment on unrelated code.
+- All workflows, checklists and "Remember" statements below apply ONLY after explicit authorisation to change code.
+- Memory stored for this repo: never edit or change any files unless explicitly authorised.
+
 ## General instructions
 
 - Always use my name "Andy" when referring to the "user"
 - Always include and refresh a time and date stamp in any markdown document you create or update using the format "YYYY-MM-DD HH:MM"
 - Always refresh the date and time stamp by querying the current system time - do not hardcode or reuse old timestamps
-- After any PowerShell bulk write to a markdown file, always normalise line endings to CR/LF before finishing and set the correct BOM for UTF-8 encoding
-- Never use the edit_file tool to make edits in files over 1500 lines, instead use surgical edits with get_file_with_lines to capture context and verify line numbers before editing
-- When using the edit_file tool always confirm the context is unique and the line numbers are correct by first using get_file_with_lines to read the exact lines you plan to edit, and verifying the content matches what you expect to change
-- After each phase of edits, always commit the changes with a one-line message such as "feat: add new feature X" or "fix: resolve issue Y". This includes committing changes after each edit phase.
+- Always normalise line endings to CR/LF before finishing and set the correct BOM for UTF-8 encoding
 - Prefer strictly evidence-based analysis and do not make speculative assertions without direct support from code/logs. Ask for missing facts explicitly before concluding and provide corrective observations (e.g., exact line numbers from downloaded CSS) that should be treated as authoritative during debugging.
 - The workspace is Windows/PowerShell-only. Flag any tool usage that looks Unix-like (e.g., grep-named search tools) even when it's an internal IDE tool rather than an actual shell command. Continue defaulting to PowerShell syntax for all real terminal commands, and briefly clarify when a non-terminal tool has a Unix-sounding name.
 - Workspace commands and shell examples must assume Windows/PowerShell syntax; avoid Unix-style shell patterns/flags unless explicitly requested.
-- When Andy says a file view is outdated, re-read the exact workspace file and cite current line numbers before concluding.
-- Once a spec/requirements doc plus the single closest existing code pattern have been read, stop exploring and implement — do not search for corroborating precedent unless the build fails or a specific ambiguity remains
-
-## SVG Icon Compositions
-- Revise SVG icon compositions to avoid additive-looking overlap.
-- Ensure clearly visible transparent spacing around overlay glyphs.
-- Provide icon path data in native 24x24 coordinates without runtime scaling transforms.
-
-## Shell & CLI guidance for Copilot suggestions
-
-- Default shell: `powershell.exe`. Always generate PowerShell-compatible commands unless the user explicitly requests a different shell.
-- When emitting shell examples or one-liners assume Windows PowerShell / PowerShell 7 compatibility. Prefer pipeline-style PowerShell idioms (e.g., `Get-ChildItem | Select-String`) over Unix-style flags.
-
-Rules (must follow)
-1. Prefer PowerShell syntax
-   - Assume `powershell.exe` as the target shell for all generated terminal commands.
-   - Use PowerShell cmdlets and parameter names (e.g., `-Path`, `-Pattern`, `-Recurse`, `-Include`, `-Exclude`, `-Filter`, `-CaseSensitive`).
-   - Never use bash commands for actions on this Windows-based project unless the user explicitly requests a different shell (e.g., `bash`, `sh`, `zsh`).
-2. Do NOT use Unix-style flags with PowerShell cmdlets
-   - Never generate `-r` (or other short Unix flags) with PowerShell cmdlets (e.g., `Select-String -r` is invalid).
-   - Replace recursive `-r` usage with PowerShell equivalents such as `-Recurse` or `Get-ChildItem -Recurse` where appropriate.
-3. Provide a correct PowerShell alternative whenever Copilot would suggest a Unix-style command
 
 ## MudBlazor UI creation, editing and debugging
 
@@ -54,55 +42,6 @@ Rules (must follow)
   - [Razor syntax reference for ASP.NET Core | Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/mvc/views/razor?view=aspnetcore-10.0) 
   - [Introduction to ASP.NET Web Programming Using the Razor Syntax (C#) | Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/web-pages/overview/getting-started/introducing-razor-syntax-c) 
   - [ASP.NET Core Razor components | Microsoft Learn](https://learn.microsoft.com/en-us/aspnet/core/blazor/components/?view=aspnetcore-10.0)
-
-## ?? CRITICAL: ALWAYS FOLLOW THIS WORKFLOW
-
-### Before Making ANY Changes:
-
-1. **VERIFY BUILD STATE FIRST** run_build   - **If build fails:** STOP. Report the issue. Do NOT proceed with changes.
-   - **If build succeeds:** Document this baseline state before proceeding.
-   - **Record the baseline**: "Build SUCCESS - 0 errors"
-
-2. **CAPTURE FILE STATE (MANDATORY)**# Before ANY edit, capture:
-$linesBefore = (Get-Content "path/to/file.cs").Count
-Write-Host "File has $linesBefore lines before edit"
-3. **UNDERSTAND THE FILE STRUCTURE**
-   - This solution uses **partial classes extensively**
-   - NEVER assume a method/field is missing without verification
-   - Use `file_search` to locate all partial class files
-   - Use `code_search` to find method/field definitions across files
-
-4. **MAKE MINIMAL, TARGETED CHANGES**
-   - Edit only what is necessary
-   - Avoid large code block replacements
-   - Use precise line ranges when possible
-   - **For files >1500 lines: Use get_file_with_lines for context, edit ONLY the specific section**
-
-5. **VERIFY IMMEDIATELY AFTER EACH EDIT (MANDATORY)**# After EVERY edit_file call:
-
-# Step 1: Check line count
-$linesAfter = (Get-Content "path/to/file.cs").Count
-$change = $linesAfter - $linesBefore
-Write-Host "Line change: $change (expected: -1 for delete, +10 for add, etc.)"
-
-# Step 2: If change is > ±10 from expected? STOP AND REVERT
-if ([Math]::Abs($change - $expectedChange) > 10) {
-    Write-Host "ERROR: Unexpected line count change! REVERTING..."
-    # Ask user to revert
-}
-
-# Step 3: Check git diff
-git diff --stat path/to/file.cs
-# Should match expected change (e.g., "1 insertion(+), 1 deletion(-)")
-
-# Step 4: Build
-   run_build
-6. **COMPARE BUILD RESULTS**
-   - Baseline: X errors
-   - After edit: Y errors
-   - **If Y > X:** YOU broke it. Revert immediately.
-   - **If Y < X:** Verify the fix actually worked.
-   - **If Y = X:** Verify no new errors in different locations.
 
 ---
 
@@ -130,51 +69,9 @@ git diff --stat path/to/file.cs
 
 ---
 
-## ?? PARTIAL CLASSES: CRITICAL RULES
+## Common Operations Guide
 
-### Affected Classes
-
-The following classes use partial class pattern:
-
-1. **`SkyServer`** - Split across MULTIPLE files:
-   - `SkyServer.Core.cs` - Core operations, initialization
-   - `SkyServer.cs` - Main properties and state
-   - `SkyServer.*.cs` - Other partial files (search before claiming missing)
-
-2. **Other partial classes** - Always verify before editing
-
-### Before Claiming "Method Not Found":
-# Step 1: Find ALL partial files for the class
-file_search "SkyServer" 0
-
-# Step 2: Search for the specific method
-code_search "SkyTasks" "CalcCustomTrackingOffset"
-
-# Step 3: Verify in context
-get_file "path/to/found/file.cs"
-### When Editing Partial Classes:
-
-- ? **DO:** Make surgical edits to specific methods
-- ? **DO:** Preserve all existing code structure
-- ? **DO:** Verify other partial files aren't affected
-- ? **DON'T:** Replace large code blocks
-- ? **DON'T:** Assume methods don't exist elsewhere
-- ? **DON'T:** Remove code without checking dependencies
-
----
-
-## ?? Settings System (IMPORTANT)
-
-2. **Use modern settings service:**// ? CORRECT
-   IVersionedSettingsService settingsService
-   var settings = settingsService.GetSettings();
-3. **Settings file locations:**
-   - Default settings: `appsettings.json`
-   - User settings: `%AppData%/GreenSwampAlpaca/{version}/appsettings.user.json`
-
----
-
-## ??? Common Operations Guide
+**Only follow these workflows after Andy has explicitly authorised a change. They never apply to review or analysis requests.**
 
 ### Adding a New Feature
 1. run_build                           # Baseline
@@ -185,7 +82,7 @@ get_file "path/to/found/file.cs"
 6. run_build                           # Verify immediately
 ### Fixing a Bug
 
-When I report a bug in code from the current session — read the affected file, find the cause, fix it. No architecture tracing unless the first fix fails
+Only when Andy explicitly asks for a fix: when I report a bug in code from the current session — read the affected file, find the cause, fix it. No architecture tracing unless the first fix fails. If Andy has only asked for a review or diagnosis, report the cause and wait.
 
 1. run_build                           # Confirm bug exists
 2. code_search "error_method_name"     # Locate all occurrences
@@ -203,43 +100,7 @@ When I report a bug in code from the current session — read the affected file,
 
 ---
 
-## ?? ANTI-PATTERNS (NEVER DO THIS)
-
-### ? Assuming Pre-existing Errors
-
-**WRONG:**
-> "The build failed with errors about missing methods. These appear to be pre-existing issues with partial classes..."
-
-**CORRECT:**
-> "I broke the build. Let me revert and try a different approach."
-
-### ? Large Block Replacements
-
-**WRONG:**// Replace entire method body
-private static bool MountConnect()
-{
-    // ...entire new implementation...
-}
-**CORRECT:**
-// Target specific lines
-try
-{
-    // ...existing code...
-    
-    // Changed: Use modern settings file
-    var userSettingsPath = GetVersionedSettingsPath();
-    
-    // ...existing code...
-}
-### ? Skipping Build Verification
-
-**WRONG:**edit_file ? edit_file ? edit_file ? run_build
-**CORRECT:**
-run_build ? edit_file ? run_build ? edit_file ? run_build
-
----
-
-## ?? Commit Message Guidelines
+## Commit Message Guidelines
 
 When suggesting commits, use this format:
 <type>: <short description>
@@ -258,28 +119,11 @@ Types: `feat`, `fix`, `refactor`, `docs`, `test`, `chore`
 
 ---
 
-## ?? Debugging Workflow
+## Success Checklist
 
-### When Build Fails After Your Edit:
+Applies only to tasks where Andy authorised changes. For read-only tasks, the checklist is: no files were changed and findings were reported with file and line references.
 
-1. **Acknowledge responsibility:**
-   > "My edit broke the build. Analyzing errors..."
-
-2. **Compare to baseline:**
-   - What errors are NEW?
-   - What files are affected?
-
-3. **Check partial files:**file_search "affected_class" 0
-4. **Review your changes:**get_file_with_lines "edited_file.cs" [{"start": X, "end": Y}]
-5. **Fix or revert:**
-   - If quick fix: Apply and verify
-   - If uncertain: Revert and restart with smaller scope
-
----
-
-## ? Success Checklist
-
-Before claiming a task is complete:
+Before claiming an editing task is complete:
 
 - [ ] Initial `run_build` succeeded (baseline documented)
 - [ ] Changes are minimal and targeted
@@ -291,32 +135,16 @@ Before claiming a task is complete:
 
 ---
 
-## ?? When in Doubt
+## When in Doubt
 
-1. **Ask the user** - Don't guess
+1. **Ask Andy** - Don't guess, and don't assume permission to edit
 2. **Search first** - Use `code_search` and `file_search`
-3. **Start small** - Make minimal changes
-4. **Verify often** - Run `run_build` frequently
+3. **Start small** - Make minimal changes (only when authorised)
+4. **Verify often** - Run `run_build` frequently (only when authorised to change code)
 5. **Admit mistakes** - If you break it, own it immediately
 
----
+## Remember
 
-## ?? Emergency Recovery
+> **Read first. Report findings. Edit only when explicitly told to. Then build, edit small, verify immediately and own your mistakes.**
 
-If you break the build:
-# 1. Acknowledge immediately
-"I broke the build with my last edit. Reverting changes..."
-
-# 2. Inform user of specific problem
-"The edit to SkyServer.Core.cs removed code from a partial class..."
-
-# 3. Suggest recovery action
-"Please revert the commit or I can attempt a surgical fix by..."
-
----
-
-## ?? Remember
-
-> **Build first. Edit small. Verify immediately. Own your mistakes.**
-
-This is a production astronomy mount control system. Breaking the build wastes telescope time and frustrates users. ALWAYS follow the verification workflow.
+This is a production astronomy mount control system. Unrequested edits and broken builds waste telescope time and frustrate users. When authorised to change code, ALWAYS follow the verification workflow.
