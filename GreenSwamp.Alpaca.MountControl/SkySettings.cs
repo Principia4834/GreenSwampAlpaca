@@ -2096,14 +2096,11 @@ namespace GreenSwamp.Alpaca.MountControl
                 _axisUpperLimitY = settings.AxisUpperLimitY;
                 _axisLowerLimitY = settings.AxisLowerLimitY;
                 _syncLimitOn = settings.SyncLimitOn;
-                if (Enum.TryParse<LimitAction>(settings.HorizonTrackingAction, true, out var horizonAction))
-                    _horizonTrackingAction = horizonAction;
-                if (Enum.TryParse<LimitAction>(settings.MeridianTrackingAction, true, out var meridianAction))
-                    _meridianTrackingAction = meridianAction;
+                _horizonTrackingAction = ParseLimitAction(settings.HorizonTrackingAction);
+                _meridianTrackingAction = ParseLimitAction(settings.MeridianTrackingAction);
                 _hardwareLimitsEnabled = settings.HardwareLimitsEnabled;
                 _axisIndexX = settings.AxisIndexX;
-                _horizonLimitAction = Enum.TryParse<LimitAction>(settings.HorizonLimitAction, true, out var horizonLimitAction)
-                    ? horizonLimitAction : LimitAction.None;
+                _horizonLimitAction = ParseLimitAction(settings.HorizonLimitAction);
                 _parkHzLimitName = settings.ParkHzLimitName ?? string.Empty;
                 _syncLimit = settings.SyncLimit;
 
@@ -2372,6 +2369,13 @@ namespace GreenSwamp.Alpaca.MountControl
         #endregion
 
         #region Helper Methods
+
+        private static LimitAction ParseLimitAction(string? value)
+        {
+            return Enum.TryParse<LimitAction>(value, true, out var action)
+                ? action
+                : LimitAction.None;
+        }
 
         private void LogSettings(string method, string message)
         {

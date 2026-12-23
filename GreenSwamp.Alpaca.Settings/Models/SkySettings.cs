@@ -204,7 +204,7 @@ namespace GreenSwamp.Alpaca.Settings.Models
         public double AxisIndexX { get; set; }
 
         // Motion limits. LimitsOn above enables the motion limits; HourAngleLimit is the flip half-range.
-        // Action when a goto target is below HorizonLimit (None, StopTracking or Park; Park uses ParkHzLimitName).
+        // Action when a goto target is below HorizonLimit (None, Stop, TrackingOff or Park; Park uses ParkHzLimitName).
         [UniqueSetting]
         public string HorizonLimitAction { get; set; } = "None";
 

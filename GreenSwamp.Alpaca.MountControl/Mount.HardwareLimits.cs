@@ -102,6 +102,49 @@ namespace GreenSwamp.Alpaca.MountControl
             return "Target is beyond the hardware limits";
         }
 
+        /// <summary>Checks the final altitude of a slew target against the configured horizon limit.</summary>
+        internal bool IsTargetWithinHorizonLimit(double[] target, SlewType slewType)
+        {
+            if (!Settings.LimitsOn || slewType is SlewType.SlewNone or SlewType.SlewSettle)
+                return true;
+
+            double altitude;
+            switch (slewType)
+            {
+                case SlewType.SlewAltAz:
+                    altitude = target.Length >= 2 ? target[1] : double.NaN;
+                    break;
+                case SlewType.SlewRaDec:
+                    if (target.Length < 2) return true;
+                    altitude = Coordinate.RaDec2AltAz(target[0], target[1], GetLocalSiderealTime(), Settings.Latitude)[0];
+                    break;
+                case SlewType.SlewPark:
+                case SlewType.SlewHome:
+                case SlewType.SlewMoveAxis:
+                    if (target.Length < 2) return true;
+                    var rawAxes = MapSlewTargetToAxes(target, slewType);
+                    var appAxes = Axes.AxesMountToApp(rawAxes, Settings);
+                    if (Settings.AlignmentMode == AlignmentMode.AltAz)
+                        altitude = appAxes[1];
+                    else
+                        altitude = Coordinate.RaDec2AltAz(appAxes[0], appAxes[1], GetLocalSiderealTime(), Settings.Latitude)[0];
+                    break;
+                default:
+                    return true;
+            }
+
+            return double.IsFinite(altitude) && altitude >= Settings.HorizonLimit;
+        }
+
+        /// <summary>Central reachability check for a slew target.</summary>
+        internal string? ValidateSlewAgainstMotionLimits(double[] target, SlewType slewType)
+        {
+            if (!IsTargetWithinHorizonLimit(target, slewType))
+                return "Target is below the horizon limit";
+
+            return null;
+        }
+
         /// <summary>
         /// Runs on every update tick. Stops all motion on reaching a hardware limit and on any further
         /// outward motion while at the limit. Motion back towards the limits is left alone.

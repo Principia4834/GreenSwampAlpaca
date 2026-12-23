@@ -412,7 +412,6 @@
   <data name="GoTo_ManageParkTooltip" xml:space="preserve"><value>Create, update or delete park positions</value></data>
   <data name="GoTo_TrackingLimits" xml:space="preserve"><value>Tracking Limits</value></data>
   <data name="GoTo_NoAction" xml:space="preserve"><value>No action</value></data>
-  <data name="GoTo_StopTracking" xml:space="preserve"><value>Stop tracking</value></data>
   <data name="GoTo_ParkAction" xml:space="preserve"><value>Park</value></data>
   <data name="GoTo_EditTrackingLimitsTooltip" xml:space="preserve"><value>Edit tracking limit values</value></data>
   <data name="GoTo_FlipAngle" xml:space="preserve"><value>Flip Angle (°)</value></data>
@@ -425,7 +424,6 @@
   <data name="GoTo_VoiceDisable" xml:space="preserve"><value>Disable voice announcements</value></data>
   <data name="GoTo_Voice" xml:space="preserve"><value>Voice announcements</value></data>
   <data name="GoTo_MountNotRunning" xml:space="preserve"><value>Mount is not running.</value></data>
-  <data name="GoTo_BelowHorizon" xml:space="preserve"><value>Target coordinates are below the mount's horizon limit.</value></data>
   <data name="GoTo_AcceptTitle" xml:space="preserve"><value>Accept GoTo Coordinates</value></data>
   <data name="GoTo_InProgress" xml:space="preserve"><value>GoTo in progress…</value></data>
   <data name="GoTo_Rejected" xml:space="preserve"><value>GoTo rejected: {0}</value></data>
@@ -584,7 +582,8 @@
   <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Horizon tracking trigger angle in degrees; applies on both pier sides and to all mount types.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Horizon go to limit angle in degrees.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Warning Only</value></data>
-  <data name="Lim_StopTracking" xml:space="preserve"><value>Stop Tracking</value></data>
+  <data name="Lim_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Lim_TrackingOff" xml:space="preserve"><value>Tracking Off</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Primary Action Park Position</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Horizon Trigger Action</value></data>
   <data name="Lim_LimitsOn_Tip" xml:space="preserve"><value>Enables the motion limit checks (flip, tracking and horizon) and the actions configured below. Hardware limits are not affected.</value></data>

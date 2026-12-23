@@ -89,7 +89,8 @@
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_PrimaryHelpFlip"]" Placement="Placement.Right" Arrow="true">
                 <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@PrimaryAction" ValueChanged="OnPrimaryActionChanged" Label="@Loc["Lim_PrimaryLabelFlip"]">
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
-                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Stop">@Loc["Lim_Stop"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.TrackingOff">@Loc["Lim_TrackingOff"]</MudSelectItem>
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
                 </MudSelect>
             </MudTooltip>
@@ -118,7 +119,8 @@
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonGoToAction_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@HorizonGoToAction" ValueChanged="OnHorizonGoToActionChanged" Label="@Loc["Lim_HorizonGoToAction"]">
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
-                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Stop">@Loc["Lim_Stop"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.TrackingOff">@Loc["Lim_TrackingOff"]</MudSelectItem>
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
                 </MudSelect>
             </MudTooltip>
@@ -132,7 +134,8 @@
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_HorizonTrigger_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudSelect T="GreenSwamp.Alpaca.MountControl.LimitAction" Value="@HorizonAction" ValueChanged="OnHorizonActionChanged" Label="@Loc["Lim_HorizonTrigger"]">
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.None">@Loc["Lim_WarningOnly"]</MudSelectItem>
-                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.StopTracking">@Loc["Lim_StopTracking"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Stop">@Loc["Lim_Stop"]</MudSelectItem>
+                    <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.TrackingOff">@Loc["Lim_TrackingOff"]</MudSelectItem>
                     <MudSelectItem Value="@GreenSwamp.Alpaca.MountControl.LimitAction.Park">@Loc["GoTo_ParkAction"]</MudSelectItem>
                 </MudSelect>
             </MudTooltip>
@@ -206,9 +209,11 @@
         ParseLimitAction(Device?.HorizonTrackingAction);
 
     private static GreenSwamp.Alpaca.MountControl.LimitAction ParseLimitAction(string? value)
-        => Enum.TryParse<GreenSwamp.Alpaca.MountControl.LimitAction>(value, true, out var action)
+    {
+        return Enum.TryParse<GreenSwamp.Alpaca.MountControl.LimitAction>(value, true, out var action)
             ? action
             : GreenSwamp.Alpaca.MountControl.LimitAction.None;
+    }
 
     private bool _initialized;
 

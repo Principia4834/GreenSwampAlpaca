@@ -415,7 +415,6 @@
   <data name="GoTo_ManageParkTooltip" xml:space="preserve"><value>创建、更新或删除停放位置</value></data>
   <data name="GoTo_TrackingLimits" xml:space="preserve"><value>跟踪限位</value></data>
   <data name="GoTo_NoAction" xml:space="preserve"><value>不执行</value></data>
-  <data name="GoTo_StopTracking" xml:space="preserve"><value>停止跟踪</value></data>
   <data name="GoTo_ParkAction" xml:space="preserve"><value>停放</value></data>
   <data name="GoTo_EditTrackingLimitsTooltip" xml:space="preserve"><value>编辑跟踪限位值</value></data>
   <data name="GoTo_FlipAngle" xml:space="preserve"><value>翻转角（°）</value></data>
@@ -428,7 +427,6 @@
   <data name="GoTo_VoiceDisable" xml:space="preserve"><value>禁用语音播报</value></data>
   <data name="GoTo_Voice" xml:space="preserve"><value>语音播报</value></data>
   <data name="GoTo_MountNotRunning" xml:space="preserve"><value>赤道仪未运行。</value></data>
-  <data name="GoTo_BelowHorizon" xml:space="preserve"><value>目标坐标低于赤道仪的地平限位。</value></data>
   <data name="GoTo_AcceptTitle" xml:space="preserve"><value>确认GoTo坐标</value></data>
   <data name="GoTo_InProgress" xml:space="preserve"><value>GoTo进行中…</value></data>
   <data name="GoTo_Rejected" xml:space="preserve"><value>GoTo被拒绝：{0}</value></data>
@@ -581,7 +579,8 @@
   <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>地平跟踪触发角度，单位为度；适用于两侧支柱位置和所有赤道仪类型。</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>地平GoTo限位角度，单位为度。</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>仅警告</value></data>
-  <data name="Lim_StopTracking" xml:space="preserve"><value>停止跟踪</value></data>
+  <data name="Lim_Stop" xml:space="preserve"><value>停止所有运动</value></data>
+  <data name="Lim_TrackingOff" xml:space="preserve"><value>关闭跟踪</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>主要动作停放位置</value></data>
   <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>地平GoTo动作</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>地平触发动作</value></data>

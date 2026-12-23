@@ -2066,15 +2066,13 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
                 SlewType.SlewRaDec => "SlewToCoordinates",
                 _ => "Unknown Slew Type",
             };
-            // Only check for polar alignment mode
-            if (_mount.Settings.AlignmentMode != AlignmentMode.Polar ||
-                _mount.IsTargetReachable([axisX, axisY], slewType)) return;
+            if (_mount.IsTargetReachable([axisX, axisY], slewType)) return;
 
             var monitorItem = new MonitorEntry
             { Datetime = HiResDateTime.UtcNow, Device = MonitorDevice.Telescope, Category = MonitorCategory.Driver, Type = MonitorType.Warning, Method = MethodBase.GetCurrentMethod()?.Name, Thread = Environment.CurrentManagedThreadId, Message = FormattableString.Invariant($"{axisX}|{axisY}|{slewType}") };
             LogMonitor(monitorItem);
 
-            throw new InvalidOperationException($"{method} outside hardware limits");
+            throw new InvalidOperationException($"{method} target is outside reachability limits");
         }
 
         /// <summary>

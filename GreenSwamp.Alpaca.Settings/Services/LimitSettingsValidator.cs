@@ -30,7 +30,7 @@ namespace GreenSwamp.Alpaca.Settings.Services
     /// </summary>
     public static class LimitSettingsValidator
     {
-        private static readonly string[] ValidActions = ["None", "StopTracking", "Park"];
+        private static readonly string[] ValidActions = ["None", "Stop", "TrackingOff", "Park"];
 
         public static IReadOnlyList<LimitSettingsIssue> Validate(SkySettings settings)
         {
@@ -79,7 +79,7 @@ namespace GreenSwamp.Alpaca.Settings.Services
         {
             if (!ValidActions.Contains(action, StringComparer.OrdinalIgnoreCase))
             {
-                issues.Add(Error("ActionInvalid", property, $"{property} must be None, StopTracking or Park."));
+                issues.Add(Error("ActionInvalid", property, $"{property} must be None, Stop, TrackingOff or Park."));
                 return;
             }
 

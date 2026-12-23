@@ -415,7 +415,6 @@
   <data name="GoTo_ManageParkTooltip" xml:space="preserve"><value>Créer, modifier ou supprimer des positions de parking</value></data>
   <data name="GoTo_TrackingLimits" xml:space="preserve"><value>Limites de suivi</value></data>
   <data name="GoTo_NoAction" xml:space="preserve"><value>Aucune action</value></data>
-  <data name="GoTo_StopTracking" xml:space="preserve"><value>Arrêter le suivi</value></data>
   <data name="GoTo_ParkAction" xml:space="preserve"><value>Parker</value></data>
   <data name="GoTo_EditTrackingLimitsTooltip" xml:space="preserve"><value>Modifier les valeurs des limites de suivi</value></data>
   <data name="GoTo_FlipAngle" xml:space="preserve"><value>Angle de retournement (°)</value></data>
@@ -428,7 +427,6 @@
   <data name="GoTo_VoiceDisable" xml:space="preserve"><value>Désactiver les annonces vocales</value></data>
   <data name="GoTo_Voice" xml:space="preserve"><value>Annonces vocales</value></data>
   <data name="GoTo_MountNotRunning" xml:space="preserve"><value>La monture n'est pas en fonctionnement.</value></data>
-  <data name="GoTo_BelowHorizon" xml:space="preserve"><value>Les coordonnées cibles sont sous la limite d'horizon de la monture.</value></data>
   <data name="GoTo_AcceptTitle" xml:space="preserve"><value>Valider les coordonnées du GoTo</value></data>
   <data name="GoTo_InProgress" xml:space="preserve"><value>GoTo en cours…</value></data>
   <data name="GoTo_Rejected" xml:space="preserve"><value>GoTo refusé : {0}</value></data>
@@ -581,7 +579,8 @@
   <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Angle de déclenchement du suivi à l'horizon en degrés ; s'applique aux deux côtés du pilier et à tous les types de monture.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Angle limite de GoTo à l'horizon, en degrés.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Avertissement seul</value></data>
-  <data name="Lim_StopTracking" xml:space="preserve"><value>Arrêter le suivi</value></data>
+  <data name="Lim_Stop" xml:space="preserve"><value>Arrêter tout mouvement</value></data>
+  <data name="Lim_TrackingOff" xml:space="preserve"><value>Désactiver le suivi</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Position de parking de l'action principale</value></data>
   <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Action de pointage à l'horizon</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Action de déclenchement à l'horizon</value></data>

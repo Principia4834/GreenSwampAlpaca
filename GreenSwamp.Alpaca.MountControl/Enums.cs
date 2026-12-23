@@ -79,7 +79,8 @@ namespace GreenSwamp.Alpaca.MountControl
     public enum LimitAction
     {
         None,
-        StopTracking,
+        Stop,
+        TrackingOff,
         Park
     }
 

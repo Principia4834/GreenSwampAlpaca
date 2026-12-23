@@ -415,7 +415,6 @@
   <data name="GoTo_ManageParkTooltip" xml:space="preserve"><value>Parkpositionen erstellen, ändern oder löschen</value></data>
   <data name="GoTo_TrackingLimits" xml:space="preserve"><value>Nachführgrenzen</value></data>
   <data name="GoTo_NoAction" xml:space="preserve"><value>Keine Aktion</value></data>
-  <data name="GoTo_StopTracking" xml:space="preserve"><value>Nachführung stoppen</value></data>
   <data name="GoTo_ParkAction" xml:space="preserve"><value>Parken</value></data>
   <data name="GoTo_EditTrackingLimitsTooltip" xml:space="preserve"><value>Nachführgrenzwerte bearbeiten</value></data>
   <data name="GoTo_FlipAngle" xml:space="preserve"><value>Flipwinkel (°)</value></data>
@@ -428,7 +427,6 @@
   <data name="GoTo_VoiceDisable" xml:space="preserve"><value>Sprachansagen deaktivieren</value></data>
   <data name="GoTo_Voice" xml:space="preserve"><value>Sprachansagen</value></data>
   <data name="GoTo_MountNotRunning" xml:space="preserve"><value>Die Montierung läuft nicht.</value></data>
-  <data name="GoTo_BelowHorizon" xml:space="preserve"><value>Die Zielkoordinaten liegen unterhalb des Horizont-Grenzwerts der Montierung.</value></data>
   <data name="GoTo_AcceptTitle" xml:space="preserve"><value>GoTo-Koordinaten akzeptieren</value></data>
   <data name="GoTo_InProgress" xml:space="preserve"><value>GoTo läuft…</value></data>
   <data name="GoTo_Rejected" xml:space="preserve"><value>GoTo abgelehnt: {0}</value></data>
@@ -581,7 +579,8 @@
   <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Auslösewinkel der Horizont-Nachführung in Grad; gilt für beide Pierseiten und alle Montierungstypen.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Grenzwinkel für GoTo am Horizont in Grad.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Nur Warnung</value></data>
-  <data name="Lim_StopTracking" xml:space="preserve"><value>Nachführung stoppen</value></data>
+  <data name="Lim_Stop" xml:space="preserve"><value>Alle Bewegung stoppen</value></data>
+  <data name="Lim_TrackingOff" xml:space="preserve"><value>Nachführung ausschalten</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Parkposition der primären Aktion</value></data>
   <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Horizont-GoTo-Aktion</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Aktion bei Horizontauslösung</value></data>

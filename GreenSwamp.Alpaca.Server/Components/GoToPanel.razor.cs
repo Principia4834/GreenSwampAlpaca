@@ -39,7 +39,6 @@ namespace GreenSwamp.Alpaca.Server.Components
 
         private GreenSwamp.Alpaca.MountControl.Mount? _mount;
         private bool _isMountRunning;
-        private double _horizonLimit => _mount?.Settings.HorizonLimit ?? 0.0;
         private bool _canSync => _mount?.Settings.CanSync ?? false;
 
         private CoordMode _coordMode = CoordMode.RaDec;
@@ -97,23 +96,6 @@ namespace GreenSwamp.Alpaca.Server.Components
                     Snackbar.Add(parseError, Severity.Warning);
                     return;
                 }
-            }
-
-            double[] AltAz;
-            if (_coordMode == CoordMode.RaDec)
-            {
-                AltAz = Coordinate.RaDec2AltAz(coord1, coord2, _mount.SiderealTime, _mount.Settings.Latitude);
-            }
-            else
-            {
-                AltAz = [coord2, coord1]; // signature: (alt, az)
-            }
-
-            // Check if the target coordinates are below the mount's horizon limit
-            if (AltAz[0] < _horizonLimit)
-            {
-                Snackbar.Add(Loc["GoTo_BelowHorizon"], Severity.Warning);
-                return;
             }
 
             // Show confirmation dialog

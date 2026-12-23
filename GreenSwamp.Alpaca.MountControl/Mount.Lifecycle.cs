@@ -115,11 +115,20 @@ namespace GreenSwamp.Alpaca.MountControl
             var action = "Warning only";
             var warningStaysOn = true;
 
-            if (limitAction == LimitAction.StopTracking && TrackingMode != TrackingMode.Off)
+            if (limitAction == LimitAction.TrackingOff)
             {
-                TrackingMode = TrackingMode.Off;
-                ApplyTracking(false);
+                if (TrackingMode != TrackingMode.Off)
+                {
+                    TrackingMode = TrackingMode.Off;
+                    ApplyTracking(false);
+                }
                 action = "Stopped tracking";
+            }
+
+            if (limitAction == LimitAction.Stop)
+            {
+                MountStopAxes();
+                action = "Stopped all motion";
             }
 
             if (limitAction == LimitAction.Park && _slewState != SlewType.SlewPark)

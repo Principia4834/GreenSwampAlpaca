@@ -415,7 +415,6 @@
   <data name="GoTo_ManageParkTooltip" xml:space="preserve"><value>Creare, aggiornare o eliminare posizioni di parcheggio</value></data>
   <data name="GoTo_TrackingLimits" xml:space="preserve"><value>Limiti di inseguimento</value></data>
   <data name="GoTo_NoAction" xml:space="preserve"><value>Nessuna azione</value></data>
-  <data name="GoTo_StopTracking" xml:space="preserve"><value>Arrestare inseguimento</value></data>
   <data name="GoTo_ParkAction" xml:space="preserve"><value>Parcheggiare</value></data>
   <data name="GoTo_EditTrackingLimitsTooltip" xml:space="preserve"><value>Modificare i valori dei limiti di inseguimento</value></data>
   <data name="GoTo_FlipAngle" xml:space="preserve"><value>Angolo di inversione (°)</value></data>
@@ -428,7 +427,6 @@
   <data name="GoTo_VoiceDisable" xml:space="preserve"><value>Disabilitare annunci vocali</value></data>
   <data name="GoTo_Voice" xml:space="preserve"><value>Annunci vocali</value></data>
   <data name="GoTo_MountNotRunning" xml:space="preserve"><value>La montatura non è in esecuzione.</value></data>
-  <data name="GoTo_BelowHorizon" xml:space="preserve"><value>Le coordinate di destinazione sono sotto il limite dell'orizzonte della montatura.</value></data>
   <data name="GoTo_AcceptTitle" xml:space="preserve"><value>Accettare coordinate GoTo</value></data>
   <data name="GoTo_InProgress" xml:space="preserve"><value>GoTo in corso…</value></data>
   <data name="GoTo_Rejected" xml:space="preserve"><value>GoTo rifiutato: {0}</value></data>
@@ -581,7 +579,8 @@
   <data name="Lim_HzTracking_Tip" xml:space="preserve"><value>Angolo di attivazione dell'inseguimento all'orizzonte in gradi; si applica a entrambi i lati del pilastro e a tutti i tipi di montatura.</value></data>
   <data name="Lim_HzGoTo_Tip" xml:space="preserve"><value>Angolo del limite GoTo all'orizzonte in gradi.</value></data>
   <data name="Lim_WarningOnly" xml:space="preserve"><value>Solo avviso</value></data>
-  <data name="Lim_StopTracking" xml:space="preserve"><value>Arrestare inseguimento</value></data>
+  <data name="Lim_Stop" xml:space="preserve"><value>Arrestare tutto il movimento</value></data>
+  <data name="Lim_TrackingOff" xml:space="preserve"><value>Disattivare inseguimento</value></data>
   <data name="Lim_PrimaryPark" xml:space="preserve"><value>Posizione di parcheggio azione primaria</value></data>
   <data name="Lim_HorizonGoToAction" xml:space="preserve"><value>Azione GoTo all'orizzonte</value></data>
   <data name="Lim_HorizonTrigger" xml:space="preserve"><value>Azione di attivazione orizzonte</value></data>
