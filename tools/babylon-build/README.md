@@ -1,6 +1,6 @@
 ﻿# Babylon.js tree-shaken build
 
-Last updated: 2026-11-23 10:51
+Last updated: 2026-12-27 18:46
 
 The TelescopeView 3D page loads `GreenSwamp.Alpaca.Server/wwwroot/lib/babylon/babylon.slim.js`. It is built here from the
 Babylon.js ES modules, so it contains only the classes the viewer uses (about 1.5 MB instead of the 9.5 MB full UMD
@@ -24,5 +24,5 @@ Commit the regenerated `babylon.slim.js`, and `package-lock.json` if it changed.
   and test every model type and background in the 3D view.
 - **Loading another model format** (for example `.glb`): import its loader from `@babylonjs/loaders` in `src/entry.js`.
 
-`entry.js` exposes `MeshBuilder` as an object with only `CreateBox`, `CreateCylinder` and `CreateGround`; add other
+`entry.js` exposes `MeshBuilder` as an object with only `CreateBox`, `CreateCylinder`, `CreateGround` and `CreateSphere`; add other
 builders there as needed.
