@@ -34,7 +34,7 @@
 
 // Cache-buster: the ?v= number on this import (and on the telescopeViewer.js import in TelescopeView.razor.cs) must
 // be bumped whenever the imported file changes, or browsers keep running the old copy.
-import { applyAssemblyPose, disposeAssembly, loadAssembly } from './telescopeAssembly.js?v=2';
+import { applyAssemblyPose, disposeAssembly, loadAssembly } from './telescopeAssembly.js?v=3';
 
 const assetBase = new URL('../model3d/', import.meta.url).href;
 

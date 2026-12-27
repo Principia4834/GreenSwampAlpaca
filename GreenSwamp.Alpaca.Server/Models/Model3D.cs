@@ -67,8 +67,7 @@ namespace GreenSwamp.Alpaca.Server.Models
         RitcheyChretien,
         RitcheyChretienTruss,
         Newtonian,
-        MaksutovCassegrain,
-        DualTelescope
+        MaksutovCassegrain
     }
 
     public enum CardinalSize
@@ -140,21 +139,38 @@ namespace GreenSwamp.Alpaca.Server.Models
         public static string GetModelUrl(Model3DType modelType, AlignmentMode mode, PolarMode polarMode)
             => ModelFolder + GetModelFile(modelType, mode, polarMode);
 
-        /// <summary>Whether the selected assembly is supported for this alignment mode.</summary>
-        public static bool ShowsAssembly(AlignmentMode mode, AssemblyMount mount, AssemblyOta ota) => mode switch
+        /// <summary>
+        /// Whether a mount can be assembled in this alignment mode. Polar mode is the dual telescope on a canted
+        /// pier, which takes any mount except the fork; Alt-Az takes the AM5, Wave 150i Pro and the fork; German
+        /// polar takes the equatorial mounts.
+        /// </summary>
+        public static bool ShowsAssembly(AlignmentMode mode, AssemblyMount mount) => mode switch
         {
-            AlignmentMode.AltAz => ota is not AssemblyOta.DualTelescope
-                && mount is AssemblyMount.Am5 or AssemblyMount.Wave150iPro or AssemblyMount.Fork,
-            AlignmentMode.Polar => ota is AssemblyOta.DualTelescope
-                ? mount is not AssemblyMount.Fork
-                : mount is AssemblyMount.Fork,
-            _ => ota is not AssemblyOta.DualTelescope && mount is not AssemblyMount.Fork
+            AlignmentMode.AltAz => mount is AssemblyMount.Am5 or AssemblyMount.Wave150iPro or AssemblyMount.Fork,
+            _ => mount is not AssemblyMount.Fork
         };
 
-        /// <summary>The canted piers are only for the dual telescope, which needs one.</summary>
+        /// <summary>The canted piers carry the dual telescope, which is only for Polar mode.</summary>
         public static bool IsCantedPier(AssemblySupport support)
             => support is AssemblySupport.SmallCantedPier or AssemblySupport.MediumCantedPier
                 or AssemblySupport.LargeCantedPier;
+
+        /// <summary>The supports offered in this alignment mode: only the canted piers in Polar mode, otherwise none of them.</summary>
+        public static bool IsSupportAvailable(AlignmentMode mode, AssemblySupport support)
+            => IsCantedPier(support) == (mode == AlignmentMode.Polar);
+
+        /// <summary>The mounts offered in this alignment mode (the fork is never a dual telescope mount).</summary>
+        public static bool IsMountAvailable(AlignmentMode mode, AssemblyMount mount) => ShowsAssembly(mode, mount);
+
+        /// <summary>The classic model types offered in this alignment mode: only the dual telescope in Polar mode, otherwise all but the dual.</summary>
+        public static bool IsModelTypeAvailable(AlignmentMode mode, Model3DType modelType)
+            => (modelType == Model3DType.DualTelescope) == (mode == AlignmentMode.Polar);
+
+        /// <summary>The classic model to draw: the dual telescope in Polar mode, never the dual elsewhere.</summary>
+        public static Model3DType GetEffectiveModelType(AlignmentMode mode, Model3DType modelType)
+            => mode == AlignmentMode.Polar
+                ? Model3DType.DualTelescope
+                : modelType == Model3DType.DualTelescope ? Model3DType.Default : modelType;
 
         /// <summary>The static OTA model used when an assembly is disabled or unsupported in this mode.</summary>
         public static Model3DType GetUsualModel(AssemblyOta ota) => ota switch
@@ -166,19 +182,17 @@ namespace GreenSwamp.Alpaca.Server.Models
             AssemblyOta.SchmidtCassegrain => Model3DType.SchmidtCassegrain,
             AssemblyOta.RitcheyChretien => Model3DType.RitcheyChretien,
             AssemblyOta.RitcheyChretienTruss => Model3DType.RitcheyChretienTruss,
-            AssemblyOta.DualTelescope => Model3DType.DualTelescope,
             _ => Model3DType.Refractor
         };
 
         /// <summary>
         /// The OBJ tube asset used by an assembled OTA, or the model folder for a built OTA which needs no OBJ.
         /// </summary>
-        public static string GetAssemblyOtaUrl(AssemblyOta ota, PolarMode polarMode) => ota switch
+        public static string GetAssemblyOtaUrl(AssemblyOta ota) => ota switch
         {
             AssemblyOta.Refractor or AssemblyOta.Reflector or AssemblyOta.SchmidtCassegrain
                 or AssemblyOta.RitcheyChretien or AssemblyOta.RitcheyChretienTruss
                 => ModelFolder + $"{ota}.obj",
-            AssemblyOta.DualTelescope => GetModelUrl(Model3DType.DualTelescope, AlignmentMode.Polar, polarMode),
             AssemblyOta.Newtonian or AssemblyOta.MaksutovCassegrain => ModelFolder,
             _ => throw new ArgumentOutOfRangeException(nameof(ota), ota, "Unsupported assembly OTA.")
         };

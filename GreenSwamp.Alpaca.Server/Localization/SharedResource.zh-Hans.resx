@@ -1132,6 +1132,8 @@
   <data name="TView_Mount" xml:space="preserve"><value>赤道仪</value></data>
   <data name="TView_Ota" xml:space="preserve"><value>光学镜筒组件</value></data>
   <data name="TView_OtaSize" xml:space="preserve"><value>光学镜筒尺寸（%）</value></data>
+  <data name="TView_Ota2" xml:space="preserve"><value>镜筒 2</value></data>
+  <data name="TView_Ota2Size" xml:space="preserve"><value>镜筒 2 尺寸（%）</value></data>
   <data name="TView_AxisAdjustments" xml:space="preserve"><value>轴向调整</value></data>
   <data name="TView_RaAdjustment" xml:space="preserve"><value>赤经轴调整（度）</value></data>
   <data name="TView_DecAdjustment" xml:space="preserve"><value>赤纬轴调整（度）</value></data>

@@ -14,6 +14,7 @@
    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 *@
 
+@using ASCOM.Common.DeviceInterfaces
 @using GreenSwamp.Alpaca.Server.Models
 @using GreenSwamp.Alpaca.Settings.Models
 @using MudBlazor
@@ -25,10 +26,10 @@
     <DialogContent>
         <MudStack Spacing="2">
             <MudText Typo="Typo.overline" Class="gs-panel-heading">@Loc["TView_Appearance"]</MudText>
-            @if (!_options.UseAssembly)
+            @if (!_options.UseAssembly && !Polar)
             {
                 <MudSelect T="Model3DType" Label="@Loc["TView_Model"]" @bind-Value="_options.ModelType">
-                    @foreach (var model in Enum.GetValues<Model3DType>())
+                    @foreach (var model in Enum.GetValues<Model3DType>().Where(m => Model3D.IsModelTypeAvailable(Mode, m)))
                     {
                         <MudSelectItem Value="@model">@ChoiceLabel(model.ToString())</MudSelectItem>
                     }
@@ -59,29 +60,44 @@
             @if (_options.UseAssembly)
             {
                 <MudSelect T="AssemblySupport" Label="@Loc["TView_Support"]" @bind-Value="Support">
-                    @foreach (var support in Enum.GetValues<AssemblySupport>())
+                    @foreach (var support in Enum.GetValues<AssemblySupport>().Where(s => Model3D.IsSupportAvailable(Mode, s)))
                     {
                         <MudSelectItem Value="@support">@ChoiceLabel(support.ToString())</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="AssemblyMount" Label="@Loc["TView_Mount"]" @bind-Value="_options.AssemblyMount">
-                    @foreach (var mount in Enum.GetValues<AssemblyMount>())
+                <MudSelect T="AssemblyMount" Label="@Loc["TView_Mount"]" @bind-Value="Mount">
+                    @foreach (var mount in Enum.GetValues<AssemblyMount>().Where(m => Model3D.IsMountAvailable(Mode, m)))
                     {
                         <MudSelectItem Value="@mount">@MountLabel(mount)</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="AssemblyOta" Label="@Loc["TView_Ota"]" @bind-Value="Ota">
+                <MudSelect T="AssemblyOta" Label="@Loc["TView_Ota"]" @bind-Value="Ota1">
                     @foreach (var ota in Enum.GetValues<AssemblyOta>())
                     {
                         <MudSelectItem Value="@ota">@ChoiceLabel(ota.ToString())</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="int" Label="@Loc["TView_OtaSize"]" @bind-Value="_options.AssemblyOtaSize">
+                <MudSelect T="int" Label="@Loc["TView_OtaSize"]" @bind-Value="Ota1Size">
                     @foreach (var size in TelescopeViewerSettings.AssemblyOtaSizes)
                     {
                         <MudSelectItem Value="@size">@size%</MudSelectItem>
                     }
                 </MudSelect>
+                @if (Polar)
+                {
+                    <MudSelect T="AssemblyOta" Label="@Loc["TView_Ota2"]" @bind-Value="_options.PolarAssemblyOta2">
+                        @foreach (var ota in Enum.GetValues<AssemblyOta>())
+                        {
+                            <MudSelectItem Value="@ota">@ChoiceLabel(ota.ToString())</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSelect T="int" Label="@Loc["TView_Ota2Size"]" @bind-Value="_options.PolarAssemblyOta2Size">
+                        @foreach (var size in TelescopeViewerSettings.AssemblyOtaSizes)
+                        {
+                            <MudSelectItem Value="@size">@size%</MudSelectItem>
+                        }
+                    </MudSelect>
+                }
             }
 
             <MudText Typo="Typo.overline" Class="gs-panel-heading">@Loc["TView_AxisAdjustments"]</MudText>
@@ -103,31 +119,33 @@
 
     private TelescopeViewerSettings _options = new();
 
-    // Canted piers and the dual telescope go together: choosing one of the pair sets the other.
+    [Parameter] public AlignmentMode Mode { get; set; } = AlignmentMode.AltAz;
+
+    private bool Polar => Mode == AlignmentMode.Polar;
+
+    // Polar mode edits its own saved configuration; Alt-Az and German polar share the other one.
     private AssemblySupport Support
     {
-        get => _options.AssemblySupport;
-        set
-        {
-            _options.AssemblySupport = value;
-            if (Model3D.IsCantedPier(value))
-                _options.AssemblyOta = AssemblyOta.DualTelescope;
-            else if (_options.AssemblyOta == AssemblyOta.DualTelescope)
-                _options.AssemblyOta = AssemblyOta.Refractor;
-        }
+        get => Polar ? _options.PolarAssemblySupport : _options.AssemblySupport;
+        set { if (Polar) _options.PolarAssemblySupport = value; else _options.AssemblySupport = value; }
     }
 
-    private AssemblyOta Ota
+    private AssemblyMount Mount
     {
-        get => _options.AssemblyOta;
-        set
-        {
-            _options.AssemblyOta = value;
-            if (value == AssemblyOta.DualTelescope && !Model3D.IsCantedPier(_options.AssemblySupport))
-                _options.AssemblySupport = AssemblySupport.MediumCantedPier;
-            else if (value != AssemblyOta.DualTelescope && Model3D.IsCantedPier(_options.AssemblySupport))
-                _options.AssemblySupport = AssemblySupport.MediumPier;
-        }
+        get => Polar ? _options.PolarAssemblyMount : _options.AssemblyMount;
+        set { if (Polar) _options.PolarAssemblyMount = value; else _options.AssemblyMount = value; }
+    }
+
+    private AssemblyOta Ota1
+    {
+        get => Polar ? _options.PolarAssemblyOta1 : _options.AssemblyOta;
+        set { if (Polar) _options.PolarAssemblyOta1 = value; else _options.AssemblyOta = value; }
+    }
+
+    private int Ota1Size
+    {
+        get => Polar ? _options.PolarAssemblyOta1Size : _options.AssemblyOtaSize;
+        set { if (Polar) _options.PolarAssemblyOta1Size = value; else _options.AssemblyOtaSize = value; }
     }
 
     protected override void OnInitialized()
@@ -187,6 +205,12 @@
             AssemblyMount = settings.AssemblyMount,
             AssemblyOta = settings.AssemblyOta,
             AssemblyOtaSize = settings.AssemblyOtaSize,
+            PolarAssemblySupport = settings.PolarAssemblySupport,
+            PolarAssemblyMount = settings.PolarAssemblyMount,
+            PolarAssemblyOta1 = settings.PolarAssemblyOta1,
+            PolarAssemblyOta1Size = settings.PolarAssemblyOta1Size,
+            PolarAssemblyOta2 = settings.PolarAssemblyOta2,
+            PolarAssemblyOta2Size = settings.PolarAssemblyOta2Size,
             RaAdjustmentDegrees = settings.RaAdjustmentDegrees,
             DecAdjustmentDegrees = settings.DecAdjustmentDegrees
         };

@@ -15,6 +15,7 @@
  */
 
 
+using ASCOM.Common.DeviceInterfaces;
 using GreenSwamp.Alpaca.Server.Helpers;
 using GreenSwamp.Alpaca.Server.Models;
 using GreenSwamp.Alpaca.Server.Services;
@@ -223,15 +224,44 @@ public partial class TelescopeView : IAsyncDisposable
     {
         if (_module is null) return;
 
-        var mountKey = $"{s.AlignmentMode}|{s.MountType}|{s.PolarMode}|{Math.Round(latitude, 2)}|{_activeModelType}|{_settings?.UseAssembly}|{_settings?.AssemblySupport}|{_settings?.AssemblyMount}|{_settings?.AssemblyOta}|{_settings?.AssemblyOtaSize}";
+        var polar = s.AlignmentMode == AlignmentMode.Polar;
+        var mountKey = $"{s.AlignmentMode}|{s.MountType}|{s.PolarMode}|{Math.Round(latitude, 2)}|{_activeModelType}|{_settings?.UseAssembly}|{_settings?.AssemblySupport}|{_settings?.AssemblyMount}|{_settings?.AssemblyOta}|{_settings?.AssemblyOtaSize}|{_settings?.PolarAssemblySupport}|{_settings?.PolarAssemblyMount}|{_settings?.PolarAssemblyOta1}|{_settings?.PolarAssemblyOta1Size}|{_settings?.PolarAssemblyOta2}|{_settings?.PolarAssemblyOta2Size}";
         if (mountKey == _loadedMountKey || mountKey == _failedMountKey) return;
 
         var useAssembly = _settings?.UseAssembly == true;
-        var showAssembly = useAssembly && Model3D.ShowsAssembly(s.AlignmentMode, _settings!.AssemblyMount, _settings.AssemblyOta);
-        var modelType = useAssembly ? Model3D.GetUsualModel(_settings!.AssemblyOta) : _activeModelType;
+        var assemblyMount = polar ? _settings!.PolarAssemblyMount : _settings!.AssemblyMount;
+        var showAssembly = useAssembly && Model3D.ShowsAssembly(s.AlignmentMode, assemblyMount);
+        var modelType = Model3D.GetEffectiveModelType(s.AlignmentMode,
+            useAssembly ? Model3D.GetUsualModel(_settings.AssemblyOta) : _activeModelType);
+        // The dual telescope (Polar mode) names its OTA models itself, so it only needs the model folder.
         var modelPath = showAssembly
-            ? Model3D.GetAssemblyOtaUrl(_settings!.AssemblyOta, s.PolarMode)
+            ? (polar ? Model3D.ModelFolder : Model3D.GetAssemblyOtaUrl(_settings.AssemblyOta))
             : Model3D.GetModelUrl(modelType, s.AlignmentMode, s.PolarMode);
+        object? assembly = null;
+        if (showAssembly)
+        {
+            assembly = polar
+                ? new
+                {
+                    support = _settings.PolarAssemblySupport.ToString().ToLowerInvariant(),
+                    mount = _settings.PolarAssemblyMount.ToString().ToLowerInvariant(),
+                    ota = _settings.PolarAssemblyOta1.ToString(),
+                    otaSize = _settings.PolarAssemblyOta1Size,
+                    ota2 = _settings.PolarAssemblyOta2.ToString(),
+                    ota2Size = _settings.PolarAssemblyOta2Size,
+                    polarMode = s.PolarMode.ToString()
+                }
+                : new
+                {
+                    support = _settings.AssemblySupport.ToString().ToLowerInvariant(),
+                    mount = _settings.AssemblyMount.ToString().ToLowerInvariant(),
+                    ota = _settings.AssemblyOta.ToString(),
+                    otaSize = _settings.AssemblyOtaSize,
+                    ota2 = (string?)null,
+                    ota2Size = 0,
+                    polarMode = s.PolarMode.ToString()
+                };
+        }
         var url = ResolveUrl(Nav.BaseUri.TrimEnd('/'), modelPath);
         var loadResult = await _module.InvokeAsync<string>("loadModel", url, new
         {
@@ -239,14 +269,8 @@ public partial class TelescopeView : IAsyncDisposable
             latitude,
             northCompass = Model3D.UseNorthCompass(s.AlignmentMode, latitude),
             assemblyUnavailable = useAssembly && !showAssembly,
-            assemblyMount = _settings?.AssemblyMount.ToString(),
-            assembly = showAssembly ? new
-            {
-                support = _settings!.AssemblySupport.ToString().ToLowerInvariant(),
-                mount = _settings.AssemblyMount.ToString().ToLowerInvariant(),
-                ota = _settings.AssemblyOta.ToString(),
-                otaSize = _settings.AssemblyOtaSize
-            } : null
+            assemblyMount = assemblyMount.ToString(),
+            assembly
         });
         if (loadResult == "Superseded") return;
         if (loadResult?.StartsWith("Error:", StringComparison.Ordinal) == true)
@@ -314,7 +338,8 @@ public partial class TelescopeView : IAsyncDisposable
 
         var parameters = new DialogParameters<TelescopeViewerOptionsDialog>
         {
-            { dialog => dialog.InitialSettings, _settings }
+            { dialog => dialog.InitialSettings, _settings },
+            { dialog => dialog.Mode, StateService.GetCurrentState(DeviceNumber).AlignmentMode }
         };
         var options = new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Medium, FullWidth = true };
         var dialog = await DialogService.ShowAsync<TelescopeViewerOptionsDialog>(Loc["TView_OptionsTitle"], parameters, options);

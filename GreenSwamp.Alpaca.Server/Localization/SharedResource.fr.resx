@@ -1132,6 +1132,8 @@
   <data name="TView_Mount" xml:space="preserve"><value>Monture</value></data>
   <data name="TView_Ota" xml:space="preserve"><value>Tube optique</value></data>
   <data name="TView_OtaSize" xml:space="preserve"><value>Taille du tube optique (%)</value></data>
+  <data name="TView_Ota2" xml:space="preserve"><value>Tube 2</value></data>
+  <data name="TView_Ota2Size" xml:space="preserve"><value>Taille du tube 2 (%)</value></data>
   <data name="TView_AxisAdjustments" xml:space="preserve"><value>Ajustements des axes</value></data>
   <data name="TView_RaAdjustment" xml:space="preserve"><value>Ajustement de l’axe RA (degrés)</value></data>
   <data name="TView_DecAdjustment" xml:space="preserve"><value>Ajustement de l’axe Dec (degrés)</value></data>

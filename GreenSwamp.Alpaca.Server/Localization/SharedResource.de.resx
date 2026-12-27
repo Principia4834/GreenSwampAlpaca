@@ -1132,6 +1132,8 @@
   <data name="TView_Mount" xml:space="preserve"><value>Montierung</value></data>
   <data name="TView_Ota" xml:space="preserve"><value>Optische Tubusbaugruppe</value></data>
   <data name="TView_OtaSize" xml:space="preserve"><value>Größe des optischen Tubus (%)</value></data>
+  <data name="TView_Ota2" xml:space="preserve"><value>Tubus 2</value></data>
+  <data name="TView_Ota2Size" xml:space="preserve"><value>Größe Tubus 2 (%)</value></data>
   <data name="TView_AxisAdjustments" xml:space="preserve"><value>Achsenkorrekturen</value></data>
   <data name="TView_RaAdjustment" xml:space="preserve"><value>RA-Achsenkorrektur (Grad)</value></data>
   <data name="TView_DecAdjustment" xml:space="preserve"><value>Dek-Achsenkorrektur (Grad)</value></data>

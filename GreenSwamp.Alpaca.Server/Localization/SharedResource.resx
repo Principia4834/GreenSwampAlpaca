@@ -1132,6 +1132,8 @@
   <data name="TView_Mount" xml:space="preserve"><value>Mount</value></data>
   <data name="TView_Ota" xml:space="preserve"><value>Optical tube assembly</value></data>
   <data name="TView_OtaSize" xml:space="preserve"><value>Optical tube size (%)</value></data>
+  <data name="TView_Ota2" xml:space="preserve"><value>Telescope 2</value></data>
+  <data name="TView_Ota2Size" xml:space="preserve"><value>Telescope 2 size (%)</value></data>
   <data name="TView_AxisAdjustments" xml:space="preserve"><value>Axis adjustments</value></data>
   <data name="TView_RaAdjustment" xml:space="preserve"><value>RA axis adjustment (degrees)</value></data>
   <data name="TView_DecAdjustment" xml:space="preserve"><value>Dec axis adjustment (degrees)</value></data>

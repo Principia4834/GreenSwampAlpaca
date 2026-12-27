@@ -41,6 +41,15 @@ public sealed class TelescopeViewerSettings
     public AssemblyMount AssemblyMount { get; set; } = AssemblyMount.Eq6rPro;
     public AssemblyOta AssemblyOta { get; set; } = AssemblyOta.Refractor;
     public int AssemblyOtaSize { get; set; } = 100;
+
+    // The Polar mode (dual telescope) configuration, kept apart from the Alt-Az and German polar one above so that
+    // switching mode never overwrites either.
+    public AssemblySupport PolarAssemblySupport { get; set; } = AssemblySupport.MediumCantedPier;
+    public AssemblyMount PolarAssemblyMount { get; set; } = AssemblyMount.Eq8rPro;
+    public AssemblyOta PolarAssemblyOta1 { get; set; } = AssemblyOta.Refractor;
+    public int PolarAssemblyOta1Size { get; set; } = 100;
+    public AssemblyOta PolarAssemblyOta2 { get; set; } = AssemblyOta.Refractor;
+    public int PolarAssemblyOta2Size { get; set; } = 100;
     public int RaAdjustmentDegrees { get; set; }
     public int DecAdjustmentDegrees { get; set; }
 
@@ -98,12 +107,28 @@ public sealed class TelescopeViewerSettings
         if (!AssemblyOtaSizes.Contains(AssemblyOtaSize))
             AssemblyOtaSize = 100;
 
-        // Canted piers carry only the dual telescope, and the dual telescope needs one.
-        var canted = Model3D.IsCantedPier(AssemblySupport);
-        if (canted && AssemblyOta != AssemblyOta.DualTelescope)
-            AssemblySupport = AssemblySupport.MediumPier;
-        else if (!canted && AssemblyOta == AssemblyOta.DualTelescope)
-            AssemblySupport = AssemblySupport.MediumCantedPier;
+        // Canted piers belong to the Polar mode configuration; the Alt-Az and German polar one has none.
+        if (Model3D.IsCantedPier(AssemblySupport))
+            AssemblySupport = AssemblySupport.MediumTripod;
+
+        if (!Enum.IsDefined(typeof(AssemblySupport), PolarAssemblySupport) || !Model3D.IsCantedPier(PolarAssemblySupport))
+            PolarAssemblySupport = AssemblySupport.MediumCantedPier;
+
+        // The fork is never a dual telescope mount.
+        if (!Enum.IsDefined(typeof(AssemblyMount), PolarAssemblyMount) || PolarAssemblyMount == AssemblyMount.Fork)
+            PolarAssemblyMount = AssemblyMount.Eq8rPro;
+
+        if (!Enum.IsDefined(typeof(AssemblyOta), PolarAssemblyOta1))
+            PolarAssemblyOta1 = AssemblyOta.Refractor;
+
+        if (!Enum.IsDefined(typeof(AssemblyOta), PolarAssemblyOta2))
+            PolarAssemblyOta2 = AssemblyOta.Refractor;
+
+        if (!AssemblyOtaSizes.Contains(PolarAssemblyOta1Size))
+            PolarAssemblyOta1Size = 100;
+
+        if (!AssemblyOtaSizes.Contains(PolarAssemblyOta2Size))
+            PolarAssemblyOta2Size = 100;
 
         RaAdjustmentDegrees = Math.Clamp(RaAdjustmentDegrees, MinAxisAdjustment, MaxAxisAdjustment);
         DecAdjustmentDegrees = Math.Clamp(DecAdjustmentDegrees, MinAxisAdjustment, MaxAxisAdjustment);

@@ -40,9 +40,6 @@ const ASSEMBLY_SUPPORTS = {
 const ASSEMBLY_OTA = { scale: 1.5, decAxisY: -102 };   // scale: unless the mount sets its own otaScale
 // The OTAs an assembled model can carry: the .obj models (German polar) whose first object is the tube.
 const ASSEMBLY_OTAS = ['Refractor', 'Reflector', 'SchmidtCassegrain', 'RitcheyChretien', 'RitcheyChretienTruss'];
-// The dual telescope payload (the AssemblyOta name 'DualTelescope'): the DualTelescopePolar .obj, whose bar lies on
-// the Dec axis. Its pivot is at z = 525 on that axis.
-const ASSEMBLY_DUAL_PIVOT_Z = 525;
 // OTAs built here from simple shapes instead (the AssemblyOta names): each one's builder.
 const ASSEMBLY_BUILT_OTAS = {
     Newtonian: (...a) => buildNewtonian(...a),
@@ -68,19 +65,19 @@ const CEM70_BAR_Y = -160;
 const CQ350_BAR_Y = -130;
 
 const ASSEMBLY_MOUNTS = {
-    eq6rpro: { hinge: 142, decAlongRa: 230, saddleTop: 222, otaScale: 1.5, base: (...a) => buildEq6rBase(...a), head: (...a) => buildEq6rHead(...a) },
-    heq5pro: { hinge: 116, decAlongRa: 176, saddleTop: 168, otaScale: 1.15, base: (...a) => buildHeq5Base(...a), head: (...a) => buildHeq5Head(...a) },
-    eq8rpro: { hinge: 212, decAlongRa: 300, saddleTop: 314, otaScale: 2.1, base: (...a) => buildEq8Base(...a), head: (...a) => buildEq8Head(...a) },
-    am5: { hinge: 96, decAlongRa: 150, saddleTop: 190, otaScale: 1.05, base: (...a) => buildAm5Base(...a), head: (...a) => buildAm5Head(...a) },
+    eq6rpro: { hinge: 142, decAlongRa: 230, saddleTop: 222, otaScale: 1.5, base: (...a) => buildEq6rBase(...a), head: (...a) => buildEq6rHead(...a), puck: (...a) => buildEq6rPuck(...a) },
+    heq5pro: { hinge: 116, decAlongRa: 176, saddleTop: 168, otaScale: 1.15, base: (...a) => buildHeq5Base(...a), head: (...a) => buildHeq5Head(...a), puck: (...a) => buildHeq5Puck(...a) },
+    eq8rpro: { hinge: 212, decAlongRa: 300, saddleTop: 314, otaScale: 2.1, base: (...a) => buildEq8Base(...a), head: (...a) => buildEq8Head(...a), puck: (...a) => buildEq8Puck(...a) },
+    am5: { hinge: 96, decAlongRa: 150, saddleTop: 190, otaScale: 1.05, base: (...a) => buildAm5Base(...a), head: (...a) => buildAm5Head(...a), puck: (...a) => buildAm5Puck(...a) },
     // Centre-balanced: the Dec axis crosses the polar axis just above the hinge, so the load sits over the pier.
-    cem70: { hinge: 172, decAlongRa: 40, saddleTop: 300, otaScale: 1.75, base: (...a) => buildCem70Base(...a), head: (...a) => buildCem70Head(...a) },
+    cem70: { hinge: 172, decAlongRa: 40, saddleTop: 300, otaScale: 1.75, base: (...a) => buildCem70Base(...a), head: (...a) => buildCem70Head(...a), puck: (...a) => buildCem70Puck(...a) },
     // A fork: the OTA hangs between two arms on the Dec axis (centred on it, no saddle or counterweights), on a
     // wedge for a polar mount or straight up for Alt-Az.
     fork: { hinge: 200, decAlongRa: 300, saddleTop: 0, otaScale: 0.8, fork: true, base: (...a) => buildForkBase(...a), head: (...a) => buildForkHead(...a) },
-    cem40: { hinge: 124, decAlongRa: 30, saddleTop: 216, otaScale: 1.35, base: (...a) => buildCem40Base(...a), head: (...a) => buildCem40Head(...a) },
-    cq350pro: { hinge: 180, decAlongRa: 20, saddleTop: 248, otaScale: 1.8, base: (...a) => buildCq350Base(...a), head: (...a) => buildCq350Head(...a) },
-    eqm35pro: { hinge: 100, decAlongRa: 150, saddleTop: 140, otaScale: 0.95, base: (...a) => buildEqm35Base(...a), head: (...a) => buildEqm35Head(...a) },
-    wave150ipro: { hinge: 96, decAlongRa: 150, saddleTop: 140, otaScale: 1.2, base: (...a) => buildWave150Base(...a), head: (...a) => buildWave150Head(...a) }
+    cem40: { hinge: 124, decAlongRa: 30, saddleTop: 216, otaScale: 1.35, base: (...a) => buildCem40Base(...a), head: (...a) => buildCem40Head(...a), puck: (...a) => buildCem40Puck(...a) },
+    cq350pro: { hinge: 180, decAlongRa: 20, saddleTop: 248, otaScale: 1.8, base: (...a) => buildCq350Base(...a), head: (...a) => buildCq350Head(...a), puck: (...a) => buildCq350Puck(...a) },
+    eqm35pro: { hinge: 100, decAlongRa: 150, saddleTop: 140, otaScale: 0.95, base: (...a) => buildEqm35Base(...a), head: (...a) => buildEqm35Head(...a), puck: (...a) => buildEqm35Puck(...a) },
+    wave150ipro: { hinge: 96, decAlongRa: 150, saddleTop: 140, otaScale: 1.2, base: (...a) => buildWave150Base(...a), head: (...a) => buildWave150Head(...a), puck: (...a) => buildWave150Puck(...a) }
 };
 
 // Alignment modes (ASCOM AlignmentModes)
@@ -401,6 +398,11 @@ function buildEq6rHead(s, j, m, mount) {
     s.cylinder(j.ra, m.green, 'z', 120, 112, 124);                        // green Dec setting circle
     s.label(j.ra, 'Sky-Watcher\nEQ6-R PRO', { at: [94.5, 0, 24], normal: 'x', up: 'z', width: 150, height: 56, color: '#25292b' });
 
+    buildEq6rPuck(s, j, m, mount);
+}
+
+function buildEq6rPuck(s, j, m, mount) {
+    const saddleTop = mount.saddleTop;
     // Puck (Dec joint): a short white body, the Dec clutch lever, and the saddle along the polar axis.
     s.cylinder(j.dec, m.white, 'z', 112, 124, 168);
     s.cylinder(j.dec, m.black, 'x', 20, 56, 70, [0, 146], { tessellation: 16 });
@@ -474,6 +476,10 @@ function buildHeq5Head(s, j, m, mount) {
     s.cylinder(j.ra, m.white, 'z', 70, -124, -136, [0, 0], { top: 44 });
     s.knob(j.ra, m, 'x', 30, 62, [0, -116]);
     buildWeights(s, j.ra, m, { from: -136, to: -430, shaft: 18, stop: 30, weight: 110, thick: 46, at: [-290, -340], material: m.white });
+    buildHeq5Puck(s, j, m, mount);
+}
+
+function buildHeq5Puck(s, j, m, mount) {
     // Puck (Dec joint): a short neck and a narrow Vixen saddle with two knobs.
     s.cylinder(j.dec, m.white, 'z', 76, 120, 140);
     s.saddle(j.dec, m.white, { w: 38, len: 72, base: 140, mid: 158, top: mount.saddleTop, jaw: 12, inset: 4, r: 4 });
@@ -515,6 +521,10 @@ function buildEq8Head(s, j, m, mount) {
     s.cylinder(j.ra, m.dark, 'z', 120, -150, -190);                                     // nose
     buildWeights(s, j.ra, m, { from: -190, to: -720, shaft: 32, stop: 50, weight: 190, thick: 80, at: [-470, -580], material: m.dark });
     s.cylinder(j.ra, m.dark, 'z', 226, 140, 160);                                       // Dec flange
+    buildEq8Puck(s, j, m, mount);
+}
+
+function buildEq8Puck(s, j, m, mount) {
     // Puck (Dec joint): a body and a huge saddle with three green knobs on its west side.
     s.cylinder(j.dec, m.dark, 'z', 184, 160, 200);
     s.rbox(j.dec, m.dark, [-92, 92], [-165, 165], [200, 296], 18, 'y');
@@ -553,6 +563,10 @@ function buildAm5Head(s, j, m, mount) {
     s.label(j.ra, 'AM5', { at: [72.5, 0, 0], normal: 'x', up: 'z', width: 110, height: 52, weight: 800 });
     s.rbox(j.ra, m.black, [-76, -70], [-70, 70], [-70, 70], 6, 'x');
     s.cylinder(j.ra, m.black, 'z', 36, -72, -80);
+    buildAm5Puck(s, j, m, mount);
+}
+
+function buildAm5Puck(s, j, m, mount) {
     // Puck (Dec joint): the Dec barrel and the red saddle with two black knobs.
     s.cylinder(j.dec, m.black, 'z', 104, 72, 132);
     s.saddle(j.dec, m.red, { w: 64, len: 96, base: 132, mid: 174, top: mount.saddleTop, jaw: 16, inset: 8 });
@@ -591,6 +605,10 @@ function buildCem70Head(s, j, m, mount) {
     s.box(j.ra, m.dark, [-38, 38], [-190, -60], [-150, -40]);
     s.cylinder(j.ra, m.dark, 'z', 76, -150, -170, [0, CEM70_BAR_Y]);
     buildWeights(s, j.ra, m, { from: -170, to: -720, shaft: 28, stop: 40, weight: 196, thick: 110, at: [-480], material: m.dark, y: CEM70_BAR_Y });
+    buildCem70Puck(s, j, m, mount);
+}
+
+function buildCem70Puck(s, j, m, mount) {
     // Puck (Dec joint): the saddle body and a black dual saddle with knobs east.
     s.cylinder(j.dec, m.dark, 'z', 150, 232, 262);
     s.saddle(j.dec, m.black, { w: 76, len: 150, base: 262, mid: 288, top: mount.saddleTop, jaw: 18, inset: 8 });
@@ -634,6 +652,10 @@ function buildCq350Head(s, j, m, mount) {
     s.knob(j.ra, m, 'x', -82, -112, [40, 136], m.green);                                 // Dec clutch
     s.box(j.ra, m.dark, [-44, 44], [bar - 22, bar + 22], [-64, 104]);                    // the arm
     buildWeights(s, j.ra, m, { from: -64, to: -560, shaft: 28, stop: 44, weight: 160, thick: 64, at: [-380, -452], material: m.dark, y: bar });
+    buildCq350Puck(s, j, m, mount);
+}
+
+function buildCq350Puck(s, j, m, mount) {
     // Puck (Dec joint): the Dec plate and the saddle with green knobs on its west side.
     s.cylinder(j.dec, m.dark, 'z', 172, 170, 190);
     s.cylinder(j.dec, m.green, 'z', 176, 170, 176);
@@ -684,6 +706,10 @@ function buildEqm35Head(s, j, m, mount) {
     s.rbox(j.ra, m.black, [44, 100], [-40, 46], [10, 92], 8);                            // Dec motor box
     for (const [y, z] of [[-24, 70], [-4, 70], [16, 70], [-14, 34]]) s.cylinder(j.ra, m.steel, 'x', 10, 100, 103, [y, z], { tessellation: 16 });
     buildWeights(s, j.ra, m, { from: -188, to: -420, shaft: 16, stop: 26, weight: 112, thick: 40, at: [-300, -346], material: m.white });
+    buildEqm35Puck(s, j, m, mount);
+}
+
+function buildEqm35Puck(s, j, m, mount) {
     // Puck (Dec joint): a green ring, a short white neck, and the green anodised saddle with a black knob.
     s.cylinder(j.dec, m.green, 'z', 96, 92, 100);
     s.cylinder(j.dec, m.white, 'z', 74, 100, 114);
@@ -721,6 +747,10 @@ function buildWave150Head(s, j, m, mount) {
     s.cylinder(j.ra, m.green, 'y', 176, 70, 80);
     s.label(j.ra, 'Sky-Watcher\n~WAVE 150i', { at: [87, -6, 0], normal: 'x', up: 'z', width: 116, height: 44 });
     s.cylinder(j.ra, m.black, 'z', 40, -86, -92);                                       // counterweight thread cap
+    buildWave150Puck(s, j, m, mount);
+}
+
+function buildWave150Puck(s, j, m, mount) {
     // Puck (Dec joint): out of the drum's side: the Dec plate, a port box and the saddle with green knobs.
     s.cylinder(j.dec, m.dark, 'z', 108, 84, 104);
     s.rbox(j.dec, m.black, [-46, 46], [-70, -20], [104, 126], 6, 'y');
@@ -812,6 +842,10 @@ function buildCem40Head(s, j, m, mount) {
     s.box(j.ra, m.dark, [-32, 32], [-168, -62], [-112, -30]);
     s.cylinder(j.ra, m.dark, 'z', 62, -112, -130, [0, CEM40_BAR_Y]);
     buildWeights(s, j.ra, m, { from: -130, to: -540, shaft: 22, stop: 34, weight: 150, thick: 84, at: [-380], material: m.dark, y: CEM40_BAR_Y });
+    buildCem40Puck(s, j, m, mount);
+}
+
+function buildCem40Puck(s, j, m, mount) {
     // Puck (Dec joint): the Dec plate and a black saddle with a big knob east.
     s.cylinder(j.dec, m.dark, 'z', 128, 136, 156);
     s.saddle(j.dec, m.black, { w: 62, len: 130, base: 156, mid: 196, top: mount.saddleTop, jaw: 14 });
@@ -902,38 +936,48 @@ export async function loadAssembly(viewer, url, mount, load) {
         return `Error: unsupported assembly support '${parts?.support}'`;
     if (!Object.hasOwn(ASSEMBLY_MOUNTS, parts.mount))
         return `Error: unsupported assembly mount '${parts.mount}'`;
-    const builtOta = ASSEMBLY_BUILT_OTAS[parts.ota];
-    const dual = parts.ota === 'DualTelescope';
-    if (!builtOta && !dual && !ASSEMBLY_OTAS.includes(parts.ota))
-        return `Error: unsupported assembly OTA '${parts.ota}'`;
+    // One OTA, or two on a canted pier (the dual telescope): each its own type and size.
+    const dual = !!parts.ota2;
+    const specs = [{ name: parts.ota, size: parts.otaSize }];
+    if (dual) specs.push({ name: parts.ota2, size: parts.ota2Size });
+    for (const spec of specs) {
+        spec.built = ASSEMBLY_BUILT_OTAS[spec.name];
+        if (!spec.built && !ASSEMBLY_OTAS.includes(spec.name))
+            return `Error: unsupported assembly OTA '${spec.name}'`;
+        spec.scale = Number.isFinite(spec.size) && spec.size > 0 ? spec.size / 100 : 1;
+    }
     const support = ASSEMBLY_SUPPORTS[parts.support];
     if (dual && !support.canted) return 'Error: the dual telescope needs a canted pier';
     const build = ASSEMBLY_MOUNTS[parts.mount];
-    const otaName = builtOta ? null : parts.ota;
-    // The dual telescope's URL names its own file (the Left or Right polar model).
-    const otaFile = dual ? url?.substring(url.lastIndexOf('/') + 1) : `${otaName}.obj`;
+    if (dual && !build.puck) return `Error: assembly mount '${parts.mount}' cannot carry a dual telescope`;
+    // The URL names the OTA model folder (or a file in it).
     const folder = url ? url.substring(0, url.lastIndexOf('/') + 1) : '';
-    if (otaName && !folder) return 'Error: assembly OTA model URL is missing';
+    if (specs.some(spec => !spec.built) && !folder) return 'Error: assembly OTA model URL is missing';
     if (B.OBJFileLoader) B.OBJFileLoader.SKIP_MATERIALS = true;
 
-    let ota = null;
+    const disposeOtas = () => specs.forEach(spec => disposeImported(spec.result));
     try {
-        if (otaName)
-            ota = await B.SceneLoader.ImportMeshAsync('', folder, otaFile, scene, null, '.obj');
+        for (const spec of specs)
+            if (!spec.built)
+                spec.result = await B.SceneLoader.ImportMeshAsync('', folder, `${spec.name}.obj`, scene, null, '.obj');
     } catch (error) {
+        disposeOtas();
         return load !== viewer.loadCount || scene.isDisposed
             ? 'Superseded'
-            : `Error: assembly OTA '${otaName}' failed to load: ${error?.message ?? error}`;
+            : `Error: assembly OTA failed to load: ${error?.message ?? error}`;
     }
     if (load !== viewer.loadCount || scene.isDisposed) {
-        disposeImported(ota);
+        disposeOtas();
         return 'Superseded';
     }
 
-    const tube = ota?.meshes.filter(mesh => mesh.getTotalVertices() > 0) || [];
-    if (otaName && tube.length === 0) {
-        disposeImported(ota);
-        return `Error: assembly OTA '${otaName}' has no meshes`;
+    for (const spec of specs) {
+        if (spec.built) continue;
+        spec.tube = spec.result.meshes.filter(mesh => mesh.getTotalVertices() > 0);
+        if (spec.tube.length === 0) {
+            disposeOtas();
+            return `Error: assembly OTA '${spec.name}' has no meshes`;
+        }
     }
 
     const wasAssembly = !!viewer.assembly;
@@ -1003,8 +1047,7 @@ export async function loadAssembly(viewer, url, mount, load) {
         viewer.modelMeshes.push(mesh);
     };
     const shapes = new AssemblyShapes(B, scene, keep);
-    const size = Number.isFinite(parts.otaSize) && parts.otaSize > 0 ? parts.otaSize / 100 : 1;
-    shapes.otaSize = size;
+    shapes.otaSize = specs[0].scale;
     shapes.canted = canted;
     if (support.canted) {
         buildCantedPier(shapes, holder, materials, top, support.canted, latitude);
@@ -1021,35 +1064,39 @@ export async function loadAssembly(viewer, url, mount, load) {
     build.base(shapes, mountFrame, materials, at);
 
     const o = ASSEMBLY_OTA;
-    const scale = (build.otaScale ?? o.scale) * size;
-    const otaNode = new B.TransformNode('AssemblyOta', scene);
-    otaNode.parent = dec;
-    if (builtOta) {
-        const node = new B.TransformNode('AssemblyBuiltOta', scene);
-        node.parent = otaNode;
-        node.position = new B.Vector3(0, 0, build.saddleTop);
-        node.scaling = new B.Vector3(scale / o.scale, scale / o.scale, scale / o.scale);
-        builtOta(shapes, node, materials);
-    }
-    if (dual) {
-        // The dual telescope's bar lies along the Dec axis (z), its pivot at z = 525 on the Dec axis; the bar sits
-        // on the saddle, scaled like any other OTA on this mount.
-        for (const mesh of tube) {
-            mesh.parent = otaNode;
-            mesh.scaling = new B.Vector3(scale, scale, scale);
-            mesh.position = new B.Vector3(0, 0, build.saddleTop - ASSEMBLY_DUAL_PIVOT_Z * scale);
-            mesh.material = mesh.name.includes('bar') ? materials.dark : materials.ota;
-            keep(mesh);
+    const placeOta = (spec, parent) => {
+        const scale = (build.otaScale ?? o.scale) * spec.scale;
+        const node = new B.TransformNode('AssemblyOta', scene);
+        node.parent = parent;
+        if (spec.built) {
+            const built = new B.TransformNode('AssemblyBuiltOta', scene);
+            built.parent = node;
+            built.position = new B.Vector3(0, 0, build.saddleTop);
+            built.scaling = new B.Vector3(scale / o.scale, scale / o.scale, scale / o.scale);
+            spec.built(shapes, built, materials);
+        } else {
+            const tube = spec.tube[0];
+            const bottom = tube.getBoundingInfo().boundingBox.minimum.z;
+            tube.parent = node;
+            tube.scaling = new B.Vector3(scale, scale, scale);
+            tube.position = new B.Vector3(0, -o.decAxisY * scale, build.saddleTop - bottom * scale);
+            tube.material = materials.ota;
+            keep(tube);
         }
-    } else if (tube.length > 0) {
-        const bottom = tube[0].getBoundingInfo().boundingBox.minimum.z;
-        tube[0].parent = otaNode;
-        tube[0].scaling = new B.Vector3(scale, scale, scale);
-        tube[0].position = new B.Vector3(0, -o.decAxisY * scale, build.saddleTop - bottom * scale);
-        tube[0].material = materials.ota;
-        keep(tube[0]);
+        return node;
+    };
+    // The dual telescope's second saddle and OTA hang on a node turned 180 degrees about the polar axis's
+    // perpendicular (y), which puts them on the other side of the mount along the Dec axis. The Right polar model
+    // has telescope 1 on that mirrored (-z) side, the Left one on the +z side.
+    let mirror = null;
+    if (dual) {
+        mirror = new B.TransformNode('AssemblyMirror', scene);
+        mirror.parent = dec;
+        mirror.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.RotationY(Math.PI));
     }
-    if (!dual) tube.slice(1).forEach(mesh => mesh.dispose());
+    const firstOnMirror = parts.polarMode !== 'Left';
+    const otaNode = placeOta(specs[0], dual && firstOnMirror ? mirror : dec);
+    if (dual) placeOta(specs[1], firstOnMirror ? dec : mirror);
 
     const extent = () => {
         dec.computeWorldMatrix(true);
@@ -1069,10 +1116,12 @@ export async function loadAssembly(viewer, url, mount, load) {
         at.otaHalfWidth = Math.max(hi.x - lo.x, hi.z - lo.z) / 2;
     }
     build.head(shapes, { latitude: latitudeJoint, ra, dec }, materials, at);
-    for (const mesh of ota?.meshes || []) {
-        if (!tube.includes(mesh) || (!dual && mesh !== tube[0])) mesh.dispose();
+    if (dual) build.puck(shapes, { dec: mirror }, materials, at);
+    for (const spec of specs) {
+        if (!spec.result) continue;
+        for (const mesh of spec.result.meshes) if (mesh !== spec.tube[0]) mesh.dispose();
+        for (const node of spec.result.transformNodes || []) node.dispose();
     }
-    for (const node of ota?.transformNodes || []) node.dispose();
     viewer.applyPose();
     return 'Model loaded successfully';
 }
