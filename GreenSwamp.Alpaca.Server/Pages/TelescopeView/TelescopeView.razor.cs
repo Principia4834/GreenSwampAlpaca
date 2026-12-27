@@ -160,7 +160,9 @@ public partial class TelescopeView : IAsyncDisposable
         if (_module is null)
         {
             await JS.InvokeVoidAsync("ensureBabylonLoaded");
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/telescopeViewer.js");
+            // The ?v= number is a cache-buster: bump it whenever wwwroot/js/telescopeViewer.js changes, or browsers
+            // keep running the old copy.
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/telescopeViewer.js?v=1");
         }
 
         if (_settingsStorageKey is not null)
@@ -225,10 +227,10 @@ public partial class TelescopeView : IAsyncDisposable
         if (mountKey == _loadedMountKey || mountKey == _failedMountKey) return;
 
         var useAssembly = _settings?.UseAssembly == true;
-        var showAssembly = useAssembly && Model3D.ShowsAssembly(s.AlignmentMode, _settings!.AssemblyMount);
+        var showAssembly = useAssembly && Model3D.ShowsAssembly(s.AlignmentMode, _settings!.AssemblyMount, _settings.AssemblyOta);
         var modelType = useAssembly ? Model3D.GetUsualModel(_settings!.AssemblyOta) : _activeModelType;
         var modelPath = showAssembly
-            ? Model3D.GetAssemblyOtaUrl(_settings!.AssemblyOta)
+            ? Model3D.GetAssemblyOtaUrl(_settings!.AssemblyOta, s.PolarMode)
             : Model3D.GetModelUrl(modelType, s.AlignmentMode, s.PolarMode);
         var url = ResolveUrl(Nav.BaseUri.TrimEnd('/'), modelPath);
         var loadResult = await _module.InvokeAsync<string>("loadModel", url, new

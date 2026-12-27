@@ -29,13 +29,20 @@ const ASSEMBLY_SUPPORTS = {
     largetripod: { tripod: 1.2, thick: 1.6 },
     smallpier: { pier: 152 },      // 6 inches
     mediumpier: { pier: 254 },     // 10 inches
-    largepier: { pier: 305 }       // 12 inches
+    largepier: { pier: 305 },      // 12 inches
+    // canted: a pier (buildCantedPier) whose upper beam lies along the celestial pole, of this beam diameter.
+    smallcantedpier: { canted: 152 },
+    mediumcantedpier: { canted: 254 },
+    largecantedpier: { canted: 305 }
 };
 // The OTA: an .obj model's tube (its first object), scaled, its lowest point sat on the saddle. The .obj models
 // put their Dec axis at y = -102; each tube keeps its own place along it.
 const ASSEMBLY_OTA = { scale: 1.5, decAxisY: -102 };   // scale: unless the mount sets its own otaScale
 // The OTAs an assembled model can carry: the .obj models (German polar) whose first object is the tube.
 const ASSEMBLY_OTAS = ['Refractor', 'Reflector', 'SchmidtCassegrain', 'RitcheyChretien', 'RitcheyChretienTruss'];
+// The dual telescope payload (the AssemblyOta name 'DualTelescope'): the DualTelescopePolar .obj, whose bar lies on
+// the Dec axis. Its pivot is at z = 525 on that axis.
+const ASSEMBLY_DUAL_PIVOT_Z = 525;
 // OTAs built here from simple shapes instead (the AssemblyOta names): each one's builder.
 const ASSEMBLY_BUILT_OTAS = {
     Newtonian: (...a) => buildNewtonian(...a),
@@ -138,6 +145,14 @@ class AssemblyShapes {
         m.rotationQuaternion = s < 1e-9
             ? (dir.y > 0 ? B.Quaternion.Identity() : B.Quaternion.RotationAxis(new B.Vector3(1, 0, 0), Math.PI))
             : B.Quaternion.RotationAxis(axis.scale(1 / s), Math.acos(Math.max(-1, Math.min(1, dir.y))));
+        return this.add(m, parent, material);
+    }
+
+    /** A sphere of `diameter` centred on point `p` [x, y, z]; closes the gap where two angled rods meet. */
+    sphere(parent, material, diameter, p, segments = 24) {
+        const B = this.B;
+        const m = B.MeshBuilder.CreateSphere(`Eq6r${this.count++}`, { diameter, segments }, this.scene);
+        m.position = new B.Vector3(...p);
         return this.add(m, parent, material);
     }
 
@@ -282,6 +297,26 @@ function buildPier(s, holder, m, top, diameter) {
 }
 
 /**
+ * A pier for the dual telescope payload (holder frame, millimetres, Z up, pole -Y): the foot at the centre of the
+ * compass, a lower beam rising at an angle to the lower end of the upper beam, and the upper beam along the
+ * celestial pole (|latitude| above the horizon, toward -Y in either hemisphere) ending at the mount's position
+ * (0, 0, top).
+ */
+function buildCantedPier(s, holder, m, top, diameter, latitude) {
+    const lat = rad(Math.abs(latitude));
+    const length = 0.8 * top;
+    const lowerY = length * Math.cos(lat), lowerZ = top - length * Math.sin(lat);
+    const d = diameter;
+    s.cylinder(holder, m.tripod, 'z', Math.max(460, d * 1.9), 0, 24, [0, 0], { tessellation: 6 });   // foot plate
+    s.cylinder(holder, m.tripod, 'z', d * 1.3, 24, 70, [0, 0], { top: d });                           // flared foot
+    s.rod(holder, m.tripod, d, [0, 0, 70], [0, lowerY, lowerZ]);                                      // lower beam
+    s.rod(holder, m.tripod, d, [0, lowerY, lowerZ], [0, 22 * Math.cos(lat), top - 22 * Math.sin(lat)]);   // upper beam
+    s.sphere(holder, m.tripod, d, [0, 0, 70]);                                                        // closes the foot-to-beam gap
+    s.sphere(holder, m.tripod, d, [0, lowerY, lowerZ]);                                               // closes the beam bend
+    s.rod(holder, m.steel, 150, [0, 22 * Math.cos(lat), top - 22 * Math.sin(lat)], [0, 0, top]);           // mount adapter
+}
+
+/**
  * The EQ6-R Pro's mount base, fixed on the tripod's centre column (holder frame, millimetres, Z up, pole -Y):
  * the white azimuth drum, the central latitude tower with a silver hinge cap each side, the latitude rod and
  * L-lever on the south side, the latitude lock knob on the north side, and the azimuth adjuster knobs.
@@ -354,12 +389,14 @@ function buildEq6rHead(s, j, m, mount) {
     s.cylinder(j.ra, m.white, 'z', 96, -112, -150);
     s.cylinder(j.ra, m.white, 'z', 96, -150, -172, [0, 0], { top: 56 });
     s.knob(j.ra, m, 'x', 40, 80, [0, -140]);
-    s.cylinder(j.ra, m.steel, 'z', 20, -172, -560);
-    s.cylinder(j.ra, m.steel, 'z', 34, -560, -574);
-    // Two white weights with black lock knobs.
-    for (const z of [-340, -420]) {
-        s.cylinder(j.ra, m.white, 'z', 124, z + 30, z - 30, [0, 0], { tessellation: 48 });
-        s.knob(j.ra, m, 'x', 62, 92, [0, z]);
+    if (!s.canted) {
+        s.cylinder(j.ra, m.steel, 'z', 20, -172, -560);
+        s.cylinder(j.ra, m.steel, 'z', 34, -560, -574);
+        // Two white weights with black lock knobs.
+        for (const z of [-340, -420]) {
+            s.cylinder(j.ra, m.white, 'z', 124, z + 30, z - 30, [0, 0], { tessellation: 48 });
+            s.knob(j.ra, m, 'x', 62, 92, [0, z]);
+        }
     }
     s.cylinder(j.ra, m.green, 'z', 120, 112, 124);                        // green Dec setting circle
     s.label(j.ra, 'Sky-Watcher\nEQ6-R PRO', { at: [94.5, 0, 24], normal: 'x', up: 'z', width: 150, height: 56, color: '#25292b' });
@@ -379,6 +416,7 @@ function buildEq6rHead(s, j, m, mount) {
  * (negative: toward the pole), as a centre-balanced mount's does to clear its pier.
  */
 function buildWeights(s, ra, m, { from, to, shaft, stop, weight, thick, at, material, knob = m.black, y = 0 }) {
+    if (s.canted) return;
     s.cylinder(ra, m.steel, 'z', shaft, from, to, [0, y]);
     s.cylinder(ra, m.steel, 'z', stop, to, to - 14, [0, y]);
     // The weights slide out along the shaft for a bigger OTA and in for a smaller one (the OTA size on the card),
@@ -865,11 +903,15 @@ export async function loadAssembly(viewer, url, mount, load) {
     if (!Object.hasOwn(ASSEMBLY_MOUNTS, parts.mount))
         return `Error: unsupported assembly mount '${parts.mount}'`;
     const builtOta = ASSEMBLY_BUILT_OTAS[parts.ota];
-    if (!builtOta && !ASSEMBLY_OTAS.includes(parts.ota))
+    const dual = parts.ota === 'DualTelescope';
+    if (!builtOta && !dual && !ASSEMBLY_OTAS.includes(parts.ota))
         return `Error: unsupported assembly OTA '${parts.ota}'`;
     const support = ASSEMBLY_SUPPORTS[parts.support];
+    if (dual && !support.canted) return 'Error: the dual telescope needs a canted pier';
     const build = ASSEMBLY_MOUNTS[parts.mount];
     const otaName = builtOta ? null : parts.ota;
+    // The dual telescope's URL names its own file (the Left or Right polar model).
+    const otaFile = dual ? url?.substring(url.lastIndexOf('/') + 1) : `${otaName}.obj`;
     const folder = url ? url.substring(0, url.lastIndexOf('/') + 1) : '';
     if (otaName && !folder) return 'Error: assembly OTA model URL is missing';
     if (B.OBJFileLoader) B.OBJFileLoader.SKIP_MATERIALS = true;
@@ -877,7 +919,7 @@ export async function loadAssembly(viewer, url, mount, load) {
     let ota = null;
     try {
         if (otaName)
-            ota = await B.SceneLoader.ImportMeshAsync('', folder, `${otaName}.obj`, scene, null, '.obj');
+            ota = await B.SceneLoader.ImportMeshAsync('', folder, otaFile, scene, null, '.obj');
     } catch (error) {
         return load !== viewer.loadCount || scene.isDisposed
             ? 'Superseded'
@@ -931,19 +973,30 @@ export async function loadAssembly(viewer, url, mount, load) {
     holder.scaling = new B.Vector3(ASSEMBLY_SCALE, ASSEMBLY_SCALE, ASSEMBLY_SCALE);
     const mode = mount?.mode ?? 2;
     const latitude = Number.isFinite(mount?.latitude) ? mount.latitude : 0;
-    const top = support.pier ? ASSEMBLY_COLUMN_TOP : ASSEMBLY_COLUMN_TOP * support.tripod;
+    const top = support.pier || support.canted ? ASSEMBLY_COLUMN_TOP : ASSEMBLY_COLUMN_TOP * support.tripod;
     const at = { ...build, top, mode };
     viewer.assemblyAt = at;
+    // On a canted pier the pier supplies the tilt: the mount sits in a frame whose up axis is the pole, with its
+    // latitude joint fixed at its 90 degree stop, so the pose's latitude is not applied.
+    const canted = !!support.canted;
+    let mountFrame = holder;
+    if (canted) {
+        mountFrame = new B.TransformNode('AssemblyMountFrame', scene);
+        mountFrame.parent = holder;
+        mountFrame.position = new B.Vector3(0, 0, top);
+        mountFrame.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.RotationX(rad(90 - Math.abs(latitude))));
+        at.top = 0;
+    }
     const latitudeJoint = new B.TransformNode('AssemblyLatitudeJoint', scene);
-    latitudeJoint.parent = holder;
-    latitudeJoint.position = new B.Vector3(0, 0, top + build.hinge);
+    latitudeJoint.parent = mountFrame;
+    latitudeJoint.position = new B.Vector3(0, 0, at.top + build.hinge);
     const ra = new B.TransformNode('AssemblyRaJoint', scene);
     ra.parent = latitudeJoint;
     ra.position = new B.Vector3(0, -build.decAlongRa, 0);
     const dec = new B.TransformNode('AssemblyDecJoint', scene);
     dec.parent = ra;
     for (const node of [latitudeJoint, ra, dec]) node.rotationQuaternion = B.Quaternion.Identity();
-    viewer.assembly = { holder, latitude: latitudeJoint, ra, dec, mode, south: latitude < 0 };
+    viewer.assembly = { holder, latitude: latitudeJoint, ra, dec, mode, south: latitude < 0, canted };
 
     const keep = mesh => {
         mesh.isPickable = false;
@@ -952,7 +1005,10 @@ export async function loadAssembly(viewer, url, mount, load) {
     const shapes = new AssemblyShapes(B, scene, keep);
     const size = Number.isFinite(parts.otaSize) && parts.otaSize > 0 ? parts.otaSize / 100 : 1;
     shapes.otaSize = size;
-    if (support.pier) {
+    shapes.canted = canted;
+    if (support.canted) {
+        buildCantedPier(shapes, holder, materials, top, support.canted, latitude);
+    } else if (support.pier) {
         buildPier(shapes, holder, materials, top, support.pier);
     } else {
         const tripod = new B.TransformNode('AssemblyTripod', scene);
@@ -962,7 +1018,7 @@ export async function loadAssembly(viewer, url, mount, load) {
     }
     viewer.modelMaterials.push(...shapes.labelMaterials);
     shapes.labelMaterials = viewer.modelMaterials;
-    build.base(shapes, holder, materials, at);
+    build.base(shapes, mountFrame, materials, at);
 
     const o = ASSEMBLY_OTA;
     const scale = (build.otaScale ?? o.scale) * size;
@@ -975,7 +1031,17 @@ export async function loadAssembly(viewer, url, mount, load) {
         node.scaling = new B.Vector3(scale / o.scale, scale / o.scale, scale / o.scale);
         builtOta(shapes, node, materials);
     }
-    if (tube.length > 0) {
+    if (dual) {
+        // The dual telescope's bar lies along the Dec axis (z), its pivot at z = 525 on the Dec axis; the bar sits
+        // on the saddle, scaled like any other OTA on this mount.
+        for (const mesh of tube) {
+            mesh.parent = otaNode;
+            mesh.scaling = new B.Vector3(scale, scale, scale);
+            mesh.position = new B.Vector3(0, 0, build.saddleTop - ASSEMBLY_DUAL_PIVOT_Z * scale);
+            mesh.material = mesh.name.includes('bar') ? materials.dark : materials.ota;
+            keep(mesh);
+        }
+    } else if (tube.length > 0) {
         const bottom = tube[0].getBoundingInfo().boundingBox.minimum.z;
         tube[0].parent = otaNode;
         tube[0].scaling = new B.Vector3(scale, scale, scale);
@@ -983,7 +1049,7 @@ export async function loadAssembly(viewer, url, mount, load) {
         tube[0].material = materials.ota;
         keep(tube[0]);
     }
-    tube.slice(1).forEach(mesh => mesh.dispose());
+    if (!dual) tube.slice(1).forEach(mesh => mesh.dispose());
 
     const extent = () => {
         dec.computeWorldMatrix(true);
@@ -1004,7 +1070,7 @@ export async function loadAssembly(viewer, url, mount, load) {
     }
     build.head(shapes, { latitude: latitudeJoint, ra, dec }, materials, at);
     for (const mesh of ota?.meshes || []) {
-        if (mesh !== tube[0]) mesh.dispose();
+        if (!tube.includes(mesh) || (!dual && mesh !== tube[0])) mesh.dispose();
     }
     for (const node of ota?.transformNodes || []) node.dispose();
     viewer.applyPose();
@@ -1017,8 +1083,9 @@ export function applyAssemblyPose(viewer) {
     const assembly = viewer.assembly;
     let ra = y, dec = x;
     if (assembly.mode === ALT_AZ) dec = x + 90;
-    else if (assembly.mode === POLAR && assembly.south) { ra = -y; dec = -x; }
-    assembly.latitude.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.RotationX(rad(z)));
+    else if (assembly.mode === POLAR && assembly.south && !assembly.canted) { ra = -y; dec = -x; }
+    assembly.latitude.rotationQuaternion = B.Quaternion.FromRotationMatrix(
+        B.Matrix.RotationX(rad(assembly.canted ? -90 : z)));
     assembly.ra.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.RotationY(rad(ra)));
     assembly.dec.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.RotationZ(rad(dec)));
 }

@@ -1163,6 +1163,9 @@
   <data name="TView_Choice_SmallPier" xml:space="preserve"><value>Petit pilier</value></data>
   <data name="TView_Choice_MediumPier" xml:space="preserve"><value>Pilier moyen</value></data>
   <data name="TView_Choice_LargePier" xml:space="preserve"><value>Grand pilier</value></data>
+  <data name="TView_Choice_SmallCantedPier" xml:space="preserve"><value>Petit pilier incliné</value></data>
+  <data name="TView_Choice_MediumCantedPier" xml:space="preserve"><value>Pilier incliné moyen</value></data>
+  <data name="TView_Choice_LargeCantedPier" xml:space="preserve"><value>Grand pilier incliné</value></data>
   <data name="TView_Choice_Newtonian" xml:space="preserve"><value>Newtonien</value></data>
   <data name="TView_Choice_MaksutovCassegrain" xml:space="preserve"><value>Maksoutov-Cassegrain</value></data>
   <data name="TView_Choice_Small" xml:space="preserve"><value>Petit</value></data>

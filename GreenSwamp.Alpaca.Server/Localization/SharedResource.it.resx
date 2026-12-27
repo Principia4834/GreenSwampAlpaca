@@ -1163,6 +1163,9 @@
   <data name="TView_Choice_SmallPier" xml:space="preserve"><value>Pilastro piccolo</value></data>
   <data name="TView_Choice_MediumPier" xml:space="preserve"><value>Pilastro medio</value></data>
   <data name="TView_Choice_LargePier" xml:space="preserve"><value>Pilastro grande</value></data>
+  <data name="TView_Choice_SmallCantedPier" xml:space="preserve"><value>Pilastro inclinato piccolo</value></data>
+  <data name="TView_Choice_MediumCantedPier" xml:space="preserve"><value>Pilastro inclinato medio</value></data>
+  <data name="TView_Choice_LargeCantedPier" xml:space="preserve"><value>Pilastro inclinato grande</value></data>
   <data name="TView_Choice_Newtonian" xml:space="preserve"><value>Newtoniano</value></data>
   <data name="TView_Choice_MaksutovCassegrain" xml:space="preserve"><value>Maksutov-Cassegrain</value></data>
   <data name="TView_Choice_Small" xml:space="preserve"><value>Piccolo</value></data>

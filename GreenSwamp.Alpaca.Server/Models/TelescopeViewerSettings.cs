@@ -98,6 +98,13 @@ public sealed class TelescopeViewerSettings
         if (!AssemblyOtaSizes.Contains(AssemblyOtaSize))
             AssemblyOtaSize = 100;
 
+        // Canted piers carry only the dual telescope, and the dual telescope needs one.
+        var canted = Model3D.IsCantedPier(AssemblySupport);
+        if (canted && AssemblyOta != AssemblyOta.DualTelescope)
+            AssemblySupport = AssemblySupport.MediumPier;
+        else if (!canted && AssemblyOta == AssemblyOta.DualTelescope)
+            AssemblySupport = AssemblySupport.MediumCantedPier;
+
         RaAdjustmentDegrees = Math.Clamp(RaAdjustmentDegrees, MinAxisAdjustment, MaxAxisAdjustment);
         DecAdjustmentDegrees = Math.Clamp(DecAdjustmentDegrees, MinAxisAdjustment, MaxAxisAdjustment);
 

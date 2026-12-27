@@ -1,6 +1,6 @@
 ﻿# Green Swamp Alpaca Server — User Guide
 
-**2026-12-17 11:57**
+**2026-12-27 17:54**
 
 ---
 
@@ -953,12 +953,12 @@ Switch on **Show assembled mount** to build the model from separate parts instea
 
 | Field | What it changes |
 | --- | --- |
-| **Support** | Small, medium or large tripod, or small, medium or large pier. Default: medium tripod. |
+| **Support** | Small, medium or large tripod, small, medium or large pier, or small, medium or large canted pier (dual telescope only). Default: medium tripod. |
 | **Mount** | EQ6-R Pro (default), HEQ5 Pro, EQ8-R Pro, AM5, CEM70, CQ350 Pro, EQM-35 Pro, Wave 150i Pro, CEM40 or Fork mount. |
-| **Optical tube** | Refractor (default), Reflector, Schmidt-Cassegrain, Ritchey-Chrétien, Ritchey-Chrétien truss, Newtonian or Maksutov-Cassegrain. |
+| **Optical tube** | Refractor (default), Reflector, Schmidt-Cassegrain, Ritchey-Chrétien, Ritchey-Chrétien truss, Newtonian, Maksutov-Cassegrain or Dual telescope (canted pier only). |
 | **Tube size** | 50%, 75%, 100% (default), 125%, 150% or 200%. |
 
-This only changes the picture; it does not change the connected mount. Not every mount can be shown in every alignment mode: German equatorial mounts show all except the fork; polar mode shows only the fork; alt-az mode shows the AM5, Wave 150i Pro and fork. If your choice is not available for the connected mount, the view shows the ready-made model for the chosen tube instead.
+This only changes the picture; it does not change the connected mount. Not every mount can be shown in every alignment mode: German equatorial mounts show all except the fork; polar mode shows only the fork, or any other mount with the dual telescope on a canted pier; alt-az mode shows the AM5, Wave 150i Pro and fork. If your choice is not available for the connected mount, the view shows the ready-made model for the chosen tube instead. The canted piers and the dual telescope go together: choosing one selects the other, and choosing a different support or tube takes the pair apart. A canted pier leans toward the celestial pole at your latitude, in either hemisphere, and the mount sits on its upper end.
 
 **Axis adjustments**
 
@@ -1865,4 +1865,4 @@ The Linux systemd unit also sends standard output and errors to the journal. On 
 
 ---
 
-*Green Swamp Alpaca Server — User Guide — 2026-12-17 11:57*
+*Green Swamp Alpaca Server — User Guide — 2026-12-27 17:54*

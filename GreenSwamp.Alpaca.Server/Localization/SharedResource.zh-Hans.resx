@@ -1163,6 +1163,9 @@
   <data name="TView_Choice_SmallPier" xml:space="preserve"><value>小型立柱</value></data>
   <data name="TView_Choice_MediumPier" xml:space="preserve"><value>中型立柱</value></data>
   <data name="TView_Choice_LargePier" xml:space="preserve"><value>大型立柱</value></data>
+  <data name="TView_Choice_SmallCantedPier" xml:space="preserve"><value>小型倾斜立柱</value></data>
+  <data name="TView_Choice_MediumCantedPier" xml:space="preserve"><value>中型倾斜立柱</value></data>
+  <data name="TView_Choice_LargeCantedPier" xml:space="preserve"><value>大型倾斜立柱</value></data>
   <data name="TView_Choice_Newtonian" xml:space="preserve"><value>牛顿式</value></data>
   <data name="TView_Choice_MaksutovCassegrain" xml:space="preserve"><value>马克苏托夫-卡塞格林</value></data>
   <data name="TView_Choice_Small" xml:space="preserve"><value>小</value></data>

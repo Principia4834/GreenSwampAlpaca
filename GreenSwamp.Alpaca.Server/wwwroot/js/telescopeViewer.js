@@ -32,7 +32,9 @@
 //
 // Camera angles are in degrees (alpha, beta). Babylon is loaded by window.ensureBabylonLoaded().
 
-import { applyAssemblyPose, disposeAssembly, loadAssembly } from './telescopeAssembly.js';
+// Cache-buster: the ?v= number on this import (and on the telescopeViewer.js import in TelescopeView.razor.cs) must
+// be bumped whenever the imported file changes, or browsers keep running the old copy.
+import { applyAssemblyPose, disposeAssembly, loadAssembly } from './telescopeAssembly.js?v=2';
 
 const assetBase = new URL('../model3d/', import.meta.url).href;
 

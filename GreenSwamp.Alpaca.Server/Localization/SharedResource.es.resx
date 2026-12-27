@@ -1163,6 +1163,9 @@
   <data name="TView_Choice_SmallPier" xml:space="preserve"><value>Pilar pequeño</value></data>
   <data name="TView_Choice_MediumPier" xml:space="preserve"><value>Pilar mediano</value></data>
   <data name="TView_Choice_LargePier" xml:space="preserve"><value>Pilar grande</value></data>
+  <data name="TView_Choice_SmallCantedPier" xml:space="preserve"><value>Pilar inclinado pequeño</value></data>
+  <data name="TView_Choice_MediumCantedPier" xml:space="preserve"><value>Pilar inclinado mediano</value></data>
+  <data name="TView_Choice_LargeCantedPier" xml:space="preserve"><value>Pilar inclinado grande</value></data>
   <data name="TView_Choice_Newtonian" xml:space="preserve"><value>Newtoniano</value></data>
   <data name="TView_Choice_MaksutovCassegrain" xml:space="preserve"><value>Maksútov-Cassegrain</value></data>
   <data name="TView_Choice_Small" xml:space="preserve"><value>Pequeño</value></data>

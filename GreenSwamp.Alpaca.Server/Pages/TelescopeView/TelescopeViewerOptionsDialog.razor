@@ -58,7 +58,7 @@
             <MudSwitch T="bool" @bind-Value="_options.UseAssembly" Label="@Loc["TView_UseAssembly"]" />
             @if (_options.UseAssembly)
             {
-                <MudSelect T="AssemblySupport" Label="@Loc["TView_Support"]" @bind-Value="_options.AssemblySupport">
+                <MudSelect T="AssemblySupport" Label="@Loc["TView_Support"]" @bind-Value="Support">
                     @foreach (var support in Enum.GetValues<AssemblySupport>())
                     {
                         <MudSelectItem Value="@support">@ChoiceLabel(support.ToString())</MudSelectItem>
@@ -70,7 +70,7 @@
                         <MudSelectItem Value="@mount">@MountLabel(mount)</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="AssemblyOta" Label="@Loc["TView_Ota"]" @bind-Value="_options.AssemblyOta">
+                <MudSelect T="AssemblyOta" Label="@Loc["TView_Ota"]" @bind-Value="Ota">
                     @foreach (var ota in Enum.GetValues<AssemblyOta>())
                     {
                         <MudSelectItem Value="@ota">@ChoiceLabel(ota.ToString())</MudSelectItem>
@@ -102,6 +102,33 @@
     [Parameter, EditorRequired] public TelescopeViewerSettings InitialSettings { get; set; } = new();
 
     private TelescopeViewerSettings _options = new();
+
+    // Canted piers and the dual telescope go together: choosing one of the pair sets the other.
+    private AssemblySupport Support
+    {
+        get => _options.AssemblySupport;
+        set
+        {
+            _options.AssemblySupport = value;
+            if (Model3D.IsCantedPier(value))
+                _options.AssemblyOta = AssemblyOta.DualTelescope;
+            else if (_options.AssemblyOta == AssemblyOta.DualTelescope)
+                _options.AssemblyOta = AssemblyOta.Refractor;
+        }
+    }
+
+    private AssemblyOta Ota
+    {
+        get => _options.AssemblyOta;
+        set
+        {
+            _options.AssemblyOta = value;
+            if (value == AssemblyOta.DualTelescope && !Model3D.IsCantedPier(_options.AssemblySupport))
+                _options.AssemblySupport = AssemblySupport.MediumCantedPier;
+            else if (value != AssemblyOta.DualTelescope && Model3D.IsCantedPier(_options.AssemblySupport))
+                _options.AssemblySupport = AssemblySupport.MediumPier;
+        }
+    }
 
     protected override void OnInitialized()
     {

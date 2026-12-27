@@ -1163,6 +1163,9 @@
   <data name="TView_Choice_SmallPier" xml:space="preserve"><value>Kleine Säule</value></data>
   <data name="TView_Choice_MediumPier" xml:space="preserve"><value>Mittlere Säule</value></data>
   <data name="TView_Choice_LargePier" xml:space="preserve"><value>Große Säule</value></data>
+  <data name="TView_Choice_SmallCantedPier" xml:space="preserve"><value>Kleine geneigte Säule</value></data>
+  <data name="TView_Choice_MediumCantedPier" xml:space="preserve"><value>Mittlere geneigte Säule</value></data>
+  <data name="TView_Choice_LargeCantedPier" xml:space="preserve"><value>Große geneigte Säule</value></data>
   <data name="TView_Choice_Newtonian" xml:space="preserve"><value>Newton</value></data>
   <data name="TView_Choice_MaksutovCassegrain" xml:space="preserve"><value>Maksutov-Cassegrain</value></data>
   <data name="TView_Choice_Small" xml:space="preserve"><value>Klein</value></data>
