@@ -24,6 +24,6 @@ window.BABYLON = {
     Engine, Scene, Vector3, Vector4, Quaternion, Matrix, Color3, Color4,
     ArcRotateCamera, HemisphericLight, DirectionalLight,
     StandardMaterial, Texture, DynamicTexture,
-    MeshBuilder: { CreateBox, CreateCylinder, CreateGround },
+    MeshBuilder: { CreateBox, CreateCylinder, CreateGround, CreateSphere },
     TransformNode, SceneLoader, OBJFileLoader
 };
