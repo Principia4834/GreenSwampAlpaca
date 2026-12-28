@@ -61,16 +61,16 @@
         </MudTooltip>
 
         @* -- Flip SOP ----------------------------------------------------------- *@
-            <MudTooltip Text="@Loc["MountButtons_FlipTooltip"]"
-                        Placement="Placement.Top" Arrow="true">
-                <MudIconButton Icon="@Icons.Material.Filled.FlipCameraAndroid"
-                               Color="Color.Primary"
-                               Variant="Variant.Outlined"
-                               Size="Size.Large"
-                               Class="ma-2 gs-icon-button-rounded"
-                               Disabled="@(!IsConnected || State.Slewing)"
-                               OnClick="OnFlipSopClickAsync" />
-            </MudTooltip>
+        <MudTooltip Text="@Loc["MountButtons_FlipTooltip"]"
+                    Placement="Placement.Top" Arrow="true">
+            <MudIconButton Icon="@Icons.Material.Filled.FlipCameraAndroid"
+                           Color="Color.Primary"
+                           Variant="Variant.Outlined"
+                           Size="Size.Large"
+                           Class="ma-2 gs-icon-button-rounded"
+                           Disabled="@(!IsConnected || State.Slewing)"
+                           OnClick="OnFlipSopClickAsync" />
+        </MudTooltip>
 
         @* -- ReSync ------------------------------------------------------------- *@
         <MudTooltip Text="@Loc["MountButtons_ReSyncTooltip"]" Placement="Placement.Top" Arrow="true">

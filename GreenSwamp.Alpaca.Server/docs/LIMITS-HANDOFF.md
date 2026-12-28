@@ -1,6 +1,8 @@
 ﻿# Limits review and staged plan - session hand-off
 
-Updated: 2026-12-21 09:14
+Updated: 2026-12-28 11:00
+
+**Section 10 (2026-12-28 09:52, extended 09:59 in 10.4) records decisions D1/R2/D3 and the items found coded; it supersedes the matching statements in sections 3, 6 and 9.**
 
 Status: Stage 1 and Stage 2 coded, built, unit tested. Stage 3 not started. **Section 9 (review update, 2026-12-21) amends the requirements and supersedes parts of sections 3, 4 and 6; Stage 2 is not complete until the section 9 items are closed.**
 
@@ -277,3 +279,65 @@ Validation
 •	Solution build: successful, 0 errors
 •	MountControl tests: 196 passed, 3 skipped, 0 failed
 •	No code was changed during this review.
+
+## 10. Update 2026-12-28 09:52
+
+Source: code read of the working tree on this date (`git status` clean; the "uncommitted" statements above no longer hold). No build or tests were run for this update.
+
+### 10.1 Decisions
+
+- **Tracking after a limit stop (R2):** when a limit action stops motion, tracking does not resume. It resumes only on an explicit user or client request. Applies to hardware limits and to the `Stop`, `TrackingOff` and `Park` motion-limit actions.
+- **Abort slew (Alpaca/ASCOM):** `AbortSlew` may resume tracking if it was on before the slew. This existing behaviour (`AbortSlewInProgress` path in `SlewController.HandleCancellation`) must be kept.
+- **Horizon target checks (D3):** carried out before a slew starts; a target below the horizon limit is refused. This is the whole response for slews; the configured action applies to motion already under way.
+
+### 10.2 Coded and complete (verified in code)
+
+- R1 enumeration: `LimitAction` is `None, Stop, TrackingOff, Park` (`Enums.cs:79`); `HandleLimitAction` handles all four (`Mount.Lifecycle.cs:118-134`); no `"StopTracking"` string remains in code or JSON.
+- Horizon target check before slew: `IsTargetWithinHorizonLimit` and `ValidateSlewAgainstMotionLimits` (`Mount.HardwareLimits.cs:106-143`); `IsTargetReachable` calls the horizon check (`Mount.cs:1255`).
+- Stage 1 and the Stage 2 hardware detection, stop, latch and reactive retreat, as described in sections 3 and 9.3 (accepted items).
+- Limit warning text reaches the UI through `TelescopeStateModel.LimitWarningMessage` and `MountNotificationService`.
+
+### 10.3 Still open (as at 09:52; superseded by 10.4 where marked)
+
+- R2 check: confirm that `SlewController.HandleCancellation` / `MarkComplete` do not restore tracking after a limit-initiated stop, while the Alpaca abort path keeps its behaviour. Add a test for both.
+- R5 physical-target check (D4): `ValidateSlewAgainstHardwareLimits` (`Mount.HardwareLimits.cs:94`) still tests wrapped `MapSlewTargetToAxes` output.
+- R4 / D9 motion-source gate: not present (MoveAxis, hand controller, pulse guide).
+- R3: horizon action for motion already under way (MoveAxis, hand controller, pulse guide, tracking). `HorizonLimitAction` is used by no handler.
+- Stage 3: horizon tracking limit is still Normal-pier GEM only (`Mount.Lifecycle.cs:61-70`); flip model still duplicated (`Axes.cs:30`, `Mount.Position.cs:168`); tracking limit, AltAz/Polar motion limits; Polar reference needs D5.
+- Stage 2 clean-up: `LimitType.Hardware` (`Enums.cs:223`); `IsTargetWithinLimits` wrapper (`Mount.Position.cs:182`); public `EffectiveAxisUpperLimitY` (`SkySettings.cs:1449`, D6); `GetHomeAxes` visibility (D8); `MountButtonBar.razor` indentation.
+- Not checked: resx keys and remaining schema files for old action names; `LimitSettingsValidator` against R1/R5 (D7); D2 migration of stored values.
+- Stage 4 (limit flags and `HardwareLimitActive` in the UI) and Stage 5 (docs) not started.
+- Decision table in 9.6 lists D1-D10 but the text uses D1-D11; renumber.
+
+## 10.4 Update 2026-12-28 09:59 - Stage 2 clean-up, R2 and D4
+
+Build after the edits: successful. Tests were NOT run (per Andy); the new tests below are written but unrun. Nothing committed.
+
+### Coded this session
+- **R2 confirmed and fixed.** Before: a limit stop (`StopForHardwareLimit`, `HandleLimitAction`) cancelled the slew, and `SlewController.HandleCancellation` then called `ApplyTracking(TrackingAfterSlew)` because only `AbortSlewInProgress` was exempt, so tracking could come back on. Also `MarkComplete` and the AltAz `CompleteRaDecSlewAsync` could enable tracking for a retreat slew.
+  - New `Mount._trackingLockedByLimit` / `TrackingLockedByLimit` and `ApplyTrackingAfterSlew(bool)` (`Mount.Lifecycle.cs`). The lock is set by every hardware-limit stop and by the `Stop`, `TrackingOff` and `Park` motion-limit actions (not `None`).
+  - `SlewController.MarkComplete` and `HandleCancellation` use `ApplyTrackingAfterSlew`; `CompleteRaDecSlewAsync` returns before enabling AltAz tracking while locked.
+  - The lock clears only on an explicit request: `ApplyTrackingAndWait(true)` (Alpaca `Tracking` setter, `Telescope.cs:1077`) and `CycleOnTracking`. Retreating or releasing the hardware latch does not clear it.
+  - **Abort path unchanged:** `AbortSlewAsync` captures the pre-abort tracking state and restores it with `ApplyTracking(tracking)` (`Mount.cs:962`); `HandleCancellation` still returns early while `AbortSlewInProgress`. Alpaca abort therefore still resumes tracking that was on before the slew.
+  - Not covered: `Telescope.cs:1726` (tracking after unpark) uses `ApplyTracking` and does not clear the lock; it also does not resume a tracking state through the slew path. Decide whether unpark should clear the lock.
+- **Stage 2 clean-up:** removed `LimitType.Hardware`; removed the `IsTargetWithinLimits` wrapper (3 call sites now call `IsTargetWithinHardwareLimits`; behaviour unchanged).
+- **Tests added** (`HardwareLimitTests.cs`, unrun): lock false initially; hardware stop locks tracking and `ApplyTrackingAfterSlew(true)` leaves `Tracking` false; retreat/latch release does not unlock; `Stop`/`TrackingOff`/`Park` lock via `HandleLimitAction`; `None` does not lock. **The abort path itself is not unit tested**: `AbortSlewAsync` returns at once on an unconnected mount (`IsMountRunning` false), and the existing tests cannot start a mount. The tests only assert that a limit stop does not set `AbortSlewInProgress`.
+
+### D4 finding (no code change)
+- Both goto paths send the mapped target straight to the driver as an absolute axis position: `SimGoTo` -> `CmdAxisGoToTarget` (`Mount.Motion.cs:~100`, simulator `gototarget` stores `_gotoX/_gotoY`), `SkyGoTo` -> `SkyAxisGoToTarget` (`Mount.Motion.cs:~493`; `SkyWatcher.AxisGoToTarget` uses `target - current` with no shortest-path wrap). So the commanded physical endpoint is the `MapSlewTargetToAxes` value, and `ValidateSlewAgainstHardwareLimits` compares that same value against the unwrapped limits. The R5 concern (wrapped value hiding a different physical target) is not supported by the code; the wrapped value is what is commanded, and the interval limits are convex so the straight path stays inside if both ends are.
+- Residual gaps, not fixed: (a) the RA drift pre-correction adds `raAdv`/`raCorrection` to the axis 1 target after validation (`Mount.Motion.cs:~70` and `~470`), up to the sidereal motion over the estimated slew time; (b) the precision loops re-map targets (`Mount.Motion.cs:328-337`, `833-837`) without re-validating. Both are caught only by the tick check. Advanced SkyWatcher command set path (`AxisSlewTo_Advanced`) was not read.
+- D4 can be closed as "direct path, mapped value is the physical target" unless Andy wants (a) and (b) validated too.
+
+### Not done
+- D8 (`internal` visibility, `GetHomeAxes`) left alone: decision pending. D6 is closed in 10.5 except the wrapper getter choice.
+- R4 / D9 motion-source gate, R3 for motion under way, Stage 3, 4, 5 unchanged (see 10.3).
+
+## 10.5 Update 2026-12-28 11:00 - MountButtonBar and EffectiveAxisUpperLimitY
+
+Build after the edits: successful. Tests NOT run. Nothing committed.
+
+- **`MountButtonBar.razor` indentation: done.** Edits made through the edit tool had gone only into the open Visual Studio buffer and never reached disk (the tools cannot save an open document). The Flip SOP block (lines 63-73) was written to disk directly; BOM and CRLF verified; whitespace-only change.
+- **D6 (part 1) done: public `EffectiveAxisUpperLimitY` removed** from the MountControl `SkySettings`. `Mount.GetHardwareLimits()` (`Mount.HardwareLimits.cs`) now adds `|Latitude|` to `AxisUpperLimitY` privately for Polar only, then applies the Left mirror as before. `HardwareLimitTests.cs` reads `GetHardwareLimits().UpperY` instead (latitude test and the home-within-limits message).
+- **D6 (part 2) still open:** the wrapper getter `AxisUpperLimitY` returns the raw value (as after Stage 1), not the adjusted value HEAD returned.
+- The stale items in 10.3 for `EffectiveAxisUpperLimitY`, `LimitType.Hardware`, the `IsTargetWithinLimits` wrapper and `MountButtonBar.razor` are closed; `GetHomeAxes` visibility (D8) remains.
+- Lesson for next session: for any file open in Visual Studio, check the disk (`git status`, last write time) after an edit tool reports success.

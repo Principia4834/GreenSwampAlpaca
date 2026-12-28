@@ -115,6 +115,8 @@ namespace GreenSwamp.Alpaca.MountControl
             var action = "Warning only";
             var warningStaysOn = true;
 
+            if (limitAction != LimitAction.None) _trackingLockedByLimit = true;
+
             if (limitAction == LimitAction.TrackingOff)
             {
                 if (TrackingMode != TrackingMode.Off)
@@ -237,10 +239,29 @@ namespace GreenSwamp.Alpaca.MountControl
         }
 
         /// <summary>
+        /// After a limit action has stopped the mount, tracking stays off until an explicit tracking request
+        /// (client or user). Set by hardware limit stops and by the Stop, TrackingOff and Park actions.
+        /// </summary>
+        private volatile bool _trackingLockedByLimit;
+
+        internal bool TrackingLockedByLimit => _trackingLockedByLimit;
+
+        /// <summary>Restores tracking at the end of a slew unless a limit stop is in force.</summary>
+        internal void ApplyTrackingAfterSlew(bool tracking)
+        {
+            ApplyTracking(tracking && !_trackingLockedByLimit);
+        }
+
+        /// <summary>
         /// Blocking variant of ApplyTracking that waits for queued tracking commands to complete.
         /// </summary>
         public void ApplyTrackingAndWait(bool tracking)
         {
+            // Client/user tracking-on is refused while a hardware limit is latched; internal paths use ApplyTracking
+            if (tracking && _hardwareLimitLatched)
+                throw new global::ASCOM.InvalidOperationException(
+                    $"Tracking cannot be enabled while a hardware limit is active ({DescribeLimitStatus()})");
+            if (tracking) _trackingLockedByLimit = false;
             ApplyTrackingCore(tracking, waitForQueueCompletion: true);
         }
 

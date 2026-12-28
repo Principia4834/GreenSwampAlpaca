@@ -290,6 +290,8 @@ else
                                     <FlipIndicatorBar AxisAngle="@s.AppAxisX" AlignmentMode="@mountSettings?.AlignmentMode"
                                                       FlipHalfRangeDeg="@(mountSettings?.HourAngleLimit ?? 15)"
                                                       TrackingLimitDeg="@(mountSettings?.AxisTrackingLimit ?? 0)"
+                                                      AxisIndexDeg="@(mountSettings?.AxisIndexX ?? 0)"
+                                                      AxisLimitDeg="@(mountSettings?.AxisLimitX ?? 0)"
                                                       SouthernHemisphere="@(s.SiteLatitude < 0)" Width="200" />
                                 </MudStack>
                             </MudStack>

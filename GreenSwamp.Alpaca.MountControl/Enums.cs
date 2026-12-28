@@ -220,7 +220,6 @@ namespace GreenSwamp.Alpaca.MountControl
     /// </summary>
     public enum LimitType
     {
-        Hardware,
         Meridian,
         Horizon
     }

@@ -21,6 +21,7 @@
 - Always refresh the date and time stamp by querying the current system time - do not hardcode or reuse old timestamps
 - Always normalise line endings to CR/LF before finishing and set the correct BOM for UTF-8 encoding
 - Prefer strictly evidence-based analysis and do not make speculative assertions without direct support from code/logs. Ask for missing facts explicitly before concluding and provide corrective observations (e.g., exact line numbers from downloaded CSS) that should be treated as authoritative during debugging.
+- Never respond with a request to Andy to confirm or find information in the code base that you can lookup yourself.
 - The workspace is Windows/PowerShell-only. Flag any tool usage that looks Unix-like (e.g., grep-named search tools) even when it's an internal IDE tool rather than an actual shell command. Continue defaulting to PowerShell syntax for all real terminal commands, and briefly clarify when a non-terminal tool has a Unix-sounding name.
 - Workspace commands and shell examples must assume Windows/PowerShell syntax; avoid Unix-style shell patterns/flags unless explicitly requested.
 

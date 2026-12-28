@@ -506,8 +506,6 @@ namespace GreenSwamp.Alpaca.MountControl
                         IsPulseGuidingDec = false;
                         return;
                     }
-                    IsPulseGuidingDec = true;
-                    _hcPrevMoveDec = null;
                     var decGuideRate = useAltRate ? altRate : Math.Abs(GuideRateDec);
                     switch (Settings.AlignmentMode)
                     {
@@ -536,6 +534,15 @@ namespace GreenSwamp.Alpaca.MountControl
                             }
                             break;
                     }
+
+                    // Polar mode inverts the rate again at dispatch (northern hemisphere)
+                    var decDispatchRate = Settings.AlignmentMode == AlignmentMode.Polar && !(Settings.Latitude < 0)
+                        ? -decGuideRate
+                        : decGuideRate;
+                    // Refuse before IsPulseGuiding is set: it may only go true once the pulse is accepted
+                    ThrowIfOutwardAtHardwareLimit(1, decDispatchRate, "PulseGuide");
+                    IsPulseGuidingDec = true;
+                    _hcPrevMoveDec = null;
 
                     // Direction switched add backlash compensation
                     var decBacklashAmount = 0;
@@ -598,8 +605,6 @@ namespace GreenSwamp.Alpaca.MountControl
                         IsPulseGuidingRa = false;
                         return;
                     }
-                    IsPulseGuidingRa = true;
-                    _hcPrevMoveRa = null;
                     var raGuideRate = useAltRate ? altRate : Math.Abs(GuideRateRa);
                     if (Settings.AlignmentMode != AlignmentMode.AltAz)
                     {
@@ -616,6 +621,11 @@ namespace GreenSwamp.Alpaca.MountControl
                     {
                         if (direction == GuideDirection.East) { raGuideRate = -raGuideRate; }
                     }
+
+                    // Refuse before IsPulseGuiding is set: it may only go true once the pulse is accepted
+                    ThrowIfOutwardAtHardwareLimit(0, raGuideRate, "PulseGuide");
+                    IsPulseGuidingRa = true;
+                    _hcPrevMoveRa = null;
 
                     _ctsPulseGuideRa?.Cancel();
                     _ctsPulseGuideRa?.Dispose();

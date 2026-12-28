@@ -101,8 +101,8 @@ public class HardwareLimitTests : IDisposable
         var gem = NewMount(AlignmentMode.GermanPolar, s => { s.Latitude = 50; s.AxisUpperLimitY = 30; });
 
         Assert.Equal(30, polar.Settings.AxisUpperLimitY, 6);
-        Assert.Equal(80, polar.Settings.EffectiveAxisUpperLimitY, 6);
-        Assert.Equal(30, gem.Settings.EffectiveAxisUpperLimitY, 6);
+        Assert.Equal(80, polar.GetHardwareLimits().UpperY, 6);
+        Assert.Equal(30, gem.GetHardwareLimits().UpperY, 6);
     }
 
     // ---- Limit flags ----
@@ -286,7 +286,7 @@ public class HardwareLimitTests : IDisposable
         var home = mount.GetHomeAxes(settings.HomeAxisX, settings.HomeAxisY);
 
         Assert.True(mount.IsTargetWithinHardwareLimits([home.X, home.Y]),
-            $"{mode}/{type} home ({home.X}, {home.Y}) is outside limits X={settings.AxisLimitX} about {settings.AxisIndexX}, Y={settings.AxisLowerLimitY}..{settings.EffectiveAxisUpperLimitY}");
+            $"{mode}/{type} home ({home.X}, {home.Y}) is outside limits X={settings.AxisLimitX} about {settings.AxisIndexX}, Y={settings.AxisLowerLimitY}..{mount.GetHardwareLimits().UpperY}");
     }
 
     // ---- Penetration (basis of the retreat rule) ----
@@ -374,6 +374,73 @@ public class HardwareLimitTests : IDisposable
         mount.CheckHardwareLimits();
 
         Assert.True(mount.LimitWarningSequence > sequence);
+    }
+
+    // ---- Tracking stays off after a limit stop (R2) ----
+
+    [Fact]
+    public void TrackingLock_IsFalseInitially_AndAfterSlewRestoreIsNotBlocked()
+    {
+        var mount = NewMount(AlignmentMode.AltAz);
+
+        Assert.False(mount.TrackingLockedByLimit);
+        Assert.False(mount.AbortSlewInProgress);
+    }
+
+    [Fact]
+    public void HardwareLimitStop_LocksTracking_AndSlewRestoreKeepsTrackingOff()
+    {
+        var mount = NewMount(AlignmentMode.GermanPolar);
+
+        SetPosition(mount, 105, 0);
+        mount.CheckHardwareLimits();
+        mount.ApplyTrackingAfterSlew(true);
+
+        Assert.True(mount.TrackingLockedByLimit);
+        Assert.False(mount.Tracking);
+        // The Alpaca abort path is separate and must not be affected by a limit stop
+        Assert.False(mount.AbortSlewInProgress);
+    }
+
+    [Fact]
+    public void RetreatingAndReleasingTheLatch_DoesNotUnlockTracking()
+    {
+        var mount = NewMount(AlignmentMode.GermanPolar);
+        SetPosition(mount, 105, 0);
+        mount.CheckHardwareLimits();
+
+        SetPosition(mount, 90, 0);
+        mount.CheckHardwareLimits();
+        mount.ApplyTrackingAfterSlew(true);
+
+        Assert.False(mount.HardwareLimitActive);
+        Assert.True(mount.TrackingLockedByLimit);
+        Assert.False(mount.Tracking);
+    }
+
+    [Theory]
+    [InlineData(LimitAction.Stop)]
+    [InlineData(LimitAction.TrackingOff)]
+    [InlineData(LimitAction.Park)]
+    public void MotionLimitAction_LocksTracking(LimitAction action)
+    {
+        var mount = NewMount(AlignmentMode.GermanPolar);
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+        typeof(Mount).GetMethod("HandleLimitAction", flags)!.Invoke(mount, ["Test limit", action, "none"]);
+
+        Assert.True(mount.TrackingLockedByLimit);
+    }
+
+    [Fact]
+    public void MotionLimitAction_None_DoesNotLockTracking()
+    {
+        var mount = NewMount(AlignmentMode.GermanPolar);
+        var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+
+        typeof(Mount).GetMethod("HandleLimitAction", flags)!.Invoke(mount, ["Test limit", LimitAction.None, "none"]);
+
+        Assert.False(mount.TrackingLockedByLimit);
     }
 
     [Fact]

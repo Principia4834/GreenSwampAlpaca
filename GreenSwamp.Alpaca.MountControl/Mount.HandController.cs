@@ -102,6 +102,12 @@ namespace GreenSwamp.Alpaca.MountControl
                 change[1] = -change[1];
             }
 
+            // Hardware limits: drop any component that would push an axis further beyond a limit
+            var raBlocked = IsOutwardAtHardwareLimit(0, change[0]);
+            var decBlocked = IsOutwardAtHardwareLimit(1, change[1]);
+            if (raBlocked) change[0] = 0;
+            if (decBlocked) change[1] = 0;
+
             if (Math.Abs(change[0]) > 0 || Math.Abs(change[1]) > 0)
             {
                 monitorItem = new MonitorEntry
@@ -176,6 +182,10 @@ namespace GreenSwamp.Alpaca.MountControl
                     }
                 }
             }
+
+            // A blocked axis must not receive an anti-backlash move either
+            if (decBlocked) stepsNeededDec = 0;
+            if (raBlocked) stepsNeededRa = 0;
 
             // Log anti-lash moves
             if (Math.Abs(stepsNeededDec) > 0 && _hcPrevMoveDec != null)
@@ -411,7 +421,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 _ctsHcPulseGuide = new CancellationTokenSource();
                 int returnCode = await Task.Run(() => HcPulseMove(hcPulseGuide, pulseDirection, _ctsHcPulseGuide.Token));
 
-                if (returnCode > 0)
+                if (returnCode > 0 && returnCode != HcPulseRefused)
                 {
                     monitorItem = new MonitorEntry
                     {
@@ -443,6 +453,9 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
+        /// <summary>Return code of <see cref="HcPulseMove"/> when a pulse was refused at a hardware limit.</summary>
+        private const int HcPulseRefused = 4;
+
         /// <summary>
         /// Synchronous pulse loop — fires one pulse per iteration until the token is cancelled.
         /// Returns 0 on clean cancellation, 2 on invalid settings, 3 on error.
@@ -471,6 +484,22 @@ namespace GreenSwamp.Alpaca.MountControl
             {
                 HcPulseDone = false;
                 return 0;
+            }
+            catch (global::ASCOM.InvalidOperationException ex)
+            {
+                // Refused at a hardware limit: expected, so a one-line warning without a stack trace
+                LogMount(new MonitorEntry
+                {
+                    Datetime = HiResDateTime.UtcNow,
+                    Device = MonitorDevice.Server,
+                    Category = MonitorCategory.Mount,
+                    Type = MonitorType.Warning,
+                    Method = MethodBase.GetCurrentMethod()?.Name,
+                    Thread = Environment.CurrentManagedThreadId,
+                    Message = ex.Message
+                });
+                HcPulseDone = false;
+                return HcPulseRefused;
             }
             catch (Exception ex)
             {

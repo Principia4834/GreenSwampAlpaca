@@ -1445,9 +1445,6 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
-        /// <summary>Upper Dec/Alt hardware limit in effect; Polar mode adds the site latitude to the configured value.</summary>
-        public double EffectiveAxisUpperLimitY => _axisUpperLimitY + (AlignmentMode == AlignmentMode.Polar ? Math.Abs(Latitude) : 0);
-
         public double AxisLowerLimitY
         {
             get => _axisLowerLimitY;

@@ -746,6 +746,7 @@ namespace GreenSwamp.Alpaca.MountControl
             set
             {
                 if (Math.Abs(_rateMoveAxes.X - value) < 0.0000000001) return;
+                ThrowIfOutwardAtHardwareLimit(0, value, "MoveAxis");
                 _rateMoveAxes.X = value;
                 var stopVersion = PrepareMoveAxisRateChange(0, value);
                 CancelAllAsync();
@@ -776,6 +777,7 @@ namespace GreenSwamp.Alpaca.MountControl
             set
             {
                 if (Math.Abs(_rateMoveAxes.Y - value) < 0.0000000001) return;
+                ThrowIfOutwardAtHardwareLimit(1, value, "MoveAxis");
                 _rateMoveAxes.Y = value;
                 var stopVersion = PrepareMoveAxisRateChange(1, value);
                 CancelAllAsync();
@@ -852,8 +854,15 @@ namespace GreenSwamp.Alpaca.MountControl
             if (IsWithinFlipLimits(Axes.AxesMountToApp(axes, Settings)))
             {
                 _flipOnNextGoto = true;
-                // Always RA/Dec: Alt/Az loses axis 1 when the mount points at the pole
-                _ = SlewRaDecAsync(RightAscensionXForm, DeclinationXForm, Tracking);
+                if (Tracking || Settings.AlignmentMode != AlignmentMode.AltAz) 
+                {
+                    _ = SlewRaDecAsync(RightAscensionXForm, DeclinationXForm, Tracking);
+                }
+                else
+                {
+                    // Always RA/Dec: Alt/Az loses axis 1 when the mount points at the pole
+                    _ = SlewAltAzAsync(Altitude, Azimuth);
+                }
                 LogMount($"SetSideOfPier|{value}|limit:{Settings.HourAngleLimit}|{axisX}|{axisY}");
             }
             else
@@ -1087,7 +1096,11 @@ namespace GreenSwamp.Alpaca.MountControl
             SlewAsync([rightAscension, declination], SlewType.SlewRaDec, tracking, clientRefId);
 
         /// <summary>Enable tracking on a slew cycle</summary>
-        public void CycleOnTracking(bool silence) => ApplyTracking(true);
+        public void CycleOnTracking(bool silence)
+                {
+                    _trackingLockedByLimit = false;
+                    ApplyTracking(true);
+                }
 
         /// <summary>Save current position as a named park position</summary>
         public void SetParkAxis(string name)
@@ -1259,7 +1272,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 case SlewType.SlewRaDec:
                 case SlewType.SlewAltAz:
                     var savedFlip = _flipOnNextGoto;
-                    var result = IsTargetWithinLimits(MapSlewTargetToAxes(target, slewType));
+                    var result = IsTargetWithinHardwareLimits(MapSlewTargetToAxes(target, slewType));
                     _flipOnNextGoto = savedFlip;
                     return result;
                 default:

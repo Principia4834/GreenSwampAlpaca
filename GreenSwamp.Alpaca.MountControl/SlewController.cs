@@ -803,7 +803,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
             if (success && SlewType != SlewType.SlewPark)  // ← Add Park check
             {
-                Mount.ApplyTracking(TrackingAfterSlew);
+                Mount.ApplyTrackingAfterSlew(TrackingAfterSlew);
             }
             else
             {
@@ -827,7 +827,7 @@ namespace GreenSwamp.Alpaca.MountControl
             // An abort restores the pre-abort tracking state itself once this task has finished
             if (Mount.AbortSlewInProgress) return;
 
-            Mount.ApplyTracking(TrackingAfterSlew);
+            Mount.ApplyTrackingAfterSlew(TrackingAfterSlew);
         }
 
         /// <summary>
@@ -871,6 +871,9 @@ namespace GreenSwamp.Alpaca.MountControl
                 // Equatorial mount - no special completion needed
                 return;
             }
+
+            // A limit stop keeps tracking off, so there is nothing to settle
+            if (Mount.TrackingLockedByLimit) return;
 
             // Alt/Az mount - need tracking settle period
             // Update target if offset rates were used

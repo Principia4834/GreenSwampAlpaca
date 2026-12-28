@@ -34,10 +34,11 @@ namespace GreenSwamp.Alpaca.MountControl
         internal (double LimitX, double LowerY, double UpperY) GetHardwareLimits()
         {
             var lower = Settings.AxisLowerLimitY;
-            var upper = Settings.EffectiveAxisUpperLimitY;
+            // Polar mode adds the site latitude to the configured upper limit
+            var upper = Settings.AxisUpperLimitY + (Settings.AlignmentMode == AlignmentMode.Polar ? Math.Abs(Settings.Latitude) : 0);
             if (Settings.AlignmentMode == AlignmentMode.Polar && Settings.PolarMode == PolarMode.Left)
             {
-                lower = 180 - Settings.EffectiveAxisUpperLimitY;
+                lower = 180 - upper;
                 upper = 180 - Settings.AxisLowerLimitY;
             }
             return (Settings.AxisLimitX, lower, upper);
@@ -67,6 +68,30 @@ namespace GreenSwamp.Alpaca.MountControl
             _limitStatus.AtUpperLimitAxisX = offsetX >= limitX + HardwareLimitToleranceDeg;
             _limitStatus.AtLowerLimitAxisY = rawY <= lowerY - HardwareLimitToleranceDeg;
             _limitStatus.AtUpperLimitAxisY = rawY >= upperY + HardwareLimitToleranceDeg;
+        }
+
+        /// <summary>
+        /// True when hardware limits are enabled, the axis is at a limit and the signed rate (positive = increasing
+        /// raw axis degrees) would drive it further beyond that limit. A zero rate and a retreat are never outward.
+        /// </summary>
+        /// <param name="axis">0 = axis 1, 1 = axis 2</param>
+        internal bool IsOutwardAtHardwareLimit(int axis, double rate)
+        {
+            if (!Settings.HardwareLimitsEnabled || rate == 0.0 || double.IsNaN(rate)) return false;
+
+            var status = _limitStatus;
+            return axis == 0
+                ? (rate > 0 && status.AtUpperLimitAxisX) || (rate < 0 && status.AtLowerLimitAxisX)
+                : (rate > 0 && status.AtUpperLimitAxisY) || (rate < 0 && status.AtLowerLimitAxisY);
+        }
+
+        /// <summary>Refuses a client request that would move an axis further beyond a hardware limit.</summary>
+        /// <exception cref="global::ASCOM.InvalidOperationException">The axis is at a hardware limit and the rate is outward.</exception>
+        internal void ThrowIfOutwardAtHardwareLimit(int axis, double rate, string operation)
+        {
+            if (!IsOutwardAtHardwareLimit(axis, rate)) return;
+            throw new global::ASCOM.InvalidOperationException(
+                $"{operation} refused: axis {axis + 1} is at a hardware limit and the requested motion is outward ({DescribeLimitStatus()})");
         }
 
         /// <summary>Checks whether target axes (raw mount degrees) are within the hardware limits.</summary>
@@ -186,6 +211,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             var firstStop = !_hardwareLimitLatched;
             _hardwareLimitLatched = true;
+            _trackingLockedByLimit = true;
 
             _slewController?.RequestCancellation();
             CancelAllAsync();

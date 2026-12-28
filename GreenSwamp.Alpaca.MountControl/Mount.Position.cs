@@ -117,8 +117,8 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             var alt = Axes.GetAltAxisPosition(position, Settings);
             alt[0] = Range.Range180(alt[0]);
-            var altOk = IsTargetWithinLimits(alt);
-            var posOk = IsTargetWithinLimits(position);
+            var altOk = IsTargetWithinHardwareLimits(alt);
+            var posOk = IsTargetWithinHardwareLimits(position);
             if (!altOk) return null;
             if (posOk && altOk)
             {
@@ -176,12 +176,6 @@ namespace GreenSwamp.Alpaca.MountControl
                                            180 - Settings.HourAngleLimit < absPos0 && absPos0 < 180 + Settings.HourAngleLimit,
                 _ => throw new InvalidOperationException(),
             };
-        }
-
-        /// <summary>Checks if the target is within the defined limits.</summary>
-        private bool IsTargetWithinLimits(double[] target)
-        {
-            return IsTargetWithinHardwareLimits(target);
         }
 
         #endregion
