@@ -95,11 +95,24 @@ namespace GreenSwamp.Alpaca.MountControl
                     return;
             }
 
-            // Polar Left: primary OTA is flipped, so reverse both axes
-            if (Settings.AlignmentMode == AlignmentMode.Polar && Settings.PolarMode == PolarMode.Left)
+            if (Settings.AlignmentMode == AlignmentMode.Polar)
             {
-                change[0] = -change[0];
-                change[1] = -change[1];
+                if (Settings.HcMode == HcMode.Axes)
+                {
+                    // Polar Left: primary OTA is flipped, so reverse both mechanical axes
+                    if (Settings.PolarMode == PolarMode.Left)
+                    {
+                        change[0] = -change[0];
+                        change[1] = -change[1];
+                    }
+                }
+                else
+                {
+                    // Guiding follows the PulseGuide reference: RA is unaffected by Left;
+                    // Dec is reversed for Left and again in the northern hemisphere (dispatch inversion)
+                    if (Settings.PolarMode == PolarMode.Left) change[1] = -change[1];
+                    if (!southernHemisphere) change[1] = -change[1];
+                }
             }
 
             // Hardware limits: drop any component that would push an axis further beyond a limit
