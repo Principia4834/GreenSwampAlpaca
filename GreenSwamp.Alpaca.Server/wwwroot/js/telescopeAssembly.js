@@ -45,6 +45,17 @@ const ASSEMBLY_BUILT_OTAS = {
     Newtonian: (...a) => buildNewtonian(...a),
     MaksutovCassegrain: (...a) => buildMaksutov(...a)
 };
+// Where each OTA's tube axis runs, for the Alt-Az roll: x across and z above the OTA's own origin (the lowest point of an
+// .obj tube, the dovetail's foot of a built one), in that OTA's own units (the .obj's, or a built OTA's at 100%).
+const ASSEMBLY_OTA_AXIS = {
+    Newtonian: { x: 0, z: 163 },
+    MaksutovCassegrain: { x: 0, z: 137 },
+    Refractor: { x: -2.9, z: 74.9 },
+    Reflector: { x: 0.7, z: 137.7 },
+    SchmidtCassegrain: { x: 0.6, z: 137.7 },
+    RitcheyChretien: { x: 0, z: 113 },
+    RitcheyChretienTruss: { x: -3.2, z: 166.5 }
+};
 // The mounts an assembled model can have: each one's builders.
 //
 // Each German equatorial mount's measurements (millimetres) and builders:
@@ -1068,18 +1079,28 @@ export async function loadAssembly(viewer, url, mount, load) {
         const scale = (build.otaScale ?? o.scale) * spec.scale;
         const node = new B.TransformNode('AssemblyOta', scene);
         node.parent = parent;
+        // In Alt-Az the OTA is rolled 90 degrees about its own tube axis (a line along y through the pivot), so its
+        // top is up. The OTA is built in its own frame about the pivot, rolled there, then the node puts the pivot
+        // where the axis sits on the saddle: the roll turns the OTA in place, it does not move it.
+        const axis = ASSEMBLY_OTA_AXIS[spec.name] ?? { x: 0, z: 0 };
+        const unit = spec.built ? scale / o.scale : scale;
+        const pivot = new B.Vector3(axis.x * unit, 0, build.saddleTop + axis.z * unit);
+        const roll = new B.TransformNode('AssemblyOtaRoll', scene);
+        roll.parent = node;
+        roll.position = pivot;
+        if (mode === ALT_AZ) roll.rotationQuaternion = B.Quaternion.FromRotationMatrix(B.Matrix.RotationY(-Math.PI / 2));
         if (spec.built) {
             const built = new B.TransformNode('AssemblyBuiltOta', scene);
-            built.parent = node;
-            built.position = new B.Vector3(0, 0, build.saddleTop);
+            built.parent = roll;
+            built.position = new B.Vector3(-pivot.x, 0, build.saddleTop - pivot.z);
             built.scaling = new B.Vector3(scale / o.scale, scale / o.scale, scale / o.scale);
             spec.built(shapes, built, materials);
         } else {
             const tube = spec.tube[0];
             const bottom = tube.getBoundingInfo().boundingBox.minimum.z;
-            tube.parent = node;
+            tube.parent = roll;
             tube.scaling = new B.Vector3(scale, scale, scale);
-            tube.position = new B.Vector3(0, -o.decAxisY * scale, build.saddleTop - bottom * scale);
+            tube.position = new B.Vector3(-pivot.x, -o.decAxisY * scale, build.saddleTop - bottom * scale - pivot.z);
             tube.material = materials.ota;
             keep(tube);
         }

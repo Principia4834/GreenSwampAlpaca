@@ -163,7 +163,7 @@ public partial class TelescopeView : IAsyncDisposable
             await JS.InvokeVoidAsync("ensureBabylonLoaded");
             // The ?v= number is a cache-buster: bump it whenever wwwroot/js/telescopeViewer.js changes, or browsers
             // keep running the old copy.
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/telescopeViewer.js?v=1");
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "/js/telescopeViewer.js?v=2");
         }
 
         if (_settingsStorageKey is not null)
