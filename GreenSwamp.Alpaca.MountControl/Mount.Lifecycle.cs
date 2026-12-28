@@ -48,35 +48,29 @@ namespace GreenSwamp.Alpaca.MountControl
                 return;
             }
 
-            var totalMeridianLimit = Settings.HourAngleLimit + Settings.AxisTrackingLimit;
-            var sh = Settings.Latitude < 0;
-            Dictionary<LimitType, bool> limitState = new()
-            {
-                // Hardware limits are handled by CheckHardwareLimits
-                { LimitType.Meridian, sh ? _appAxes.X >= totalMeridianLimit
-                                        || _appAxes.X <= -totalMeridianLimit - 180 :
-                                        _appAxes.X >= totalMeridianLimit + 180
-                                        || _appAxes.X <= -totalMeridianLimit},
+            var meridianBreach = IsBeyondMeridianLimit(_appAxes.X, Settings.HourAngleLimit + Settings.AxisTrackingLimit);
+            var belowHorizon = _altAzm.Y <= Settings.AxisHzTrackingLimit;
 
-                { LimitType.Horizon, SideOfPier == PointingState.Normal
-                                        && _altAzm.Y <= Settings.AxisHzTrackingLimit }
-            };
-
-            // Motion limits for AltAz and Polar are added in Stage 3
-            if (Settings.AlignmentMode != AlignmentMode.GermanPolar)
-            {
-                limitState[LimitType.Meridian] = false;
-                limitState[LimitType.Horizon] = false;
-            }
-
-            bool activeLimit = limitState.Values.Contains(true);
-            bool primaryLimit = limitState[LimitType.Meridian];
-
-            if (!activeLimit)
+            if (!meridianBreach && !belowHorizon)
             {
                 ClearLimitWarningState();
                 return;
             }
+
+            // Tracking limits apply to tracking, pulse guide and rate offsets, not to slews, MoveAxis or HC moves.
+            // Re-arm so the action fires again if tracking resumes beyond the limit.
+            if (!Tracking || _slewState != SlewType.SlewNone)
+            {
+                RearmTrackingLimit();
+                return;
+            }
+
+            // A target that is below the horizon limit but rising is moving out of the limit
+            if (double.IsNaN(_horizonReferenceAltitude) || _altAzm.Y > _horizonReferenceAltitude)
+                _horizonReferenceAltitude = _altAzm.Y;
+            var horizonBreach = belowHorizon && _altAzm.Y < _horizonReferenceAltitude - HardwareRetreatEpsilonDeg;
+
+            if (!meridianBreach && !horizonBreach) return;
 
             if (LimitTriggered)
             {
@@ -91,7 +85,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
             LimitTriggered = true;
 
-            if (primaryLimit)
+            if (meridianBreach)
             {
                 HandleLimitAction("Meridian Limit", Settings.MeridianTrackingAction, Settings.ParkLimitName);
                 return;
@@ -100,10 +94,16 @@ namespace GreenSwamp.Alpaca.MountControl
             HandleLimitAction("Horizon Limit", Settings.HorizonTrackingAction, Settings.ParkHzLimitName);
         }
 
-        private void ClearLimitWarningState()
+        private void RearmTrackingLimit()
         {
             _limitDebounce.Reset();
             LimitTriggered = false;
+            _horizonReferenceAltitude = double.NaN;
+        }
+
+        private void ClearLimitWarningState()
+        {
+            RearmTrackingLimit();
             // A latched hardware limit owns the warning until the mount is back inside its limits
             if (_hardwareLimitLatched) return;
             LimitWarningActive = false;
@@ -114,6 +114,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             var action = "Warning only";
             var warningStaysOn = true;
+            var startPark = false;
 
             if (limitAction != LimitAction.None) _trackingLockedByLimit = true;
 
@@ -145,7 +146,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 {
                     action = $"Started park '{found.Name}'";
                     _parkSelected = found;
-                    StartGoToParkAsync();
+                    startPark = true;
                     warningStaysOn = false;
                 }
             }
@@ -165,6 +166,8 @@ namespace GreenSwamp.Alpaca.MountControl
             LimitWarningMessage = message;
             LimitWarningActive = warningStaysOn;
             LimitWarningSequence++;
+
+            if (startPark) _ = StartLimitParkAsync(source);
         }
 
         /// <summary>
@@ -196,20 +199,56 @@ namespace GreenSwamp.Alpaca.MountControl
         }
 
         /// <summary>
-        /// Start an asynchronous park (slew-to-park) operation using the instance's currently selected park position.
-        /// If no valid park position is set the method returns immediately. Disables tracking, writes the selected
-        /// park coordinates and name into settings, and starts the park slew by invoking SlewAsync(double[], SlewType, bool) 
-        /// with SlewType.SlewPark in a fire-and-forget manner (the returned Task is not awaited).
+        /// Parks after a motion limit. Tracking and all motion are stopped first, so the mount stays stopped
+        /// if the park is refused or fails to start; the reason is then published as the limit warning.
         /// </summary>
-        private void StartGoToParkAsync()
+        private async Task StartLimitParkAsync(string source)
         {
             var ps = _parkSelected;
-            if (ps == null || double.IsNaN(ps.X) || double.IsNaN(ps.Y)) return;
-            Tracking = false;
-            TrackingMode = TrackingMode.Off;
-            Settings.ParkAxes = [ps.X, ps.Y];
-            Settings.ParkName = ps.Name;
-            _ = SlewAsync([ps.X, ps.Y], SlewType.SlewPark, tracking: false);
+            string? error;
+            try
+            {
+                _slewController?.RequestCancellation();
+                CancelAllAsync();
+                ApplyTracking(false);
+                MountStopAxes();
+
+                if (ps == null || double.IsNaN(ps.X) || double.IsNaN(ps.Y))
+                {
+                    error = "Invalid park position";
+                }
+                else
+                {
+                    // The cancelled slew stops the axes as it ends, so it must finish before the park starts
+                    if (_slewController != null) await _slewController.CancelCurrentSlewAsync();
+                    Settings.ParkAxes = [ps.X, ps.Y];
+                    Settings.ParkName = ps.Name;
+                    var result = await SlewAsync([ps.X, ps.Y], SlewType.SlewPark, tracking: false);
+                    error = result.CanProceed ? null : result.ErrorMessage;
+                }
+            }
+            catch (Exception ex)
+            {
+                error = ex.Message;
+            }
+
+            if (error == null) return;
+
+            var message = $"{source}: Park '{ps?.Name}' failed; stopped axes ({error})";
+            LogMount(new MonitorEntry
+            {
+                Datetime = HiResDateTime.UtcNow,
+                Device = MonitorDevice.Server,
+                Category = MonitorCategory.Server,
+                Type = MonitorType.Warning,
+                Method = nameof(StartLimitParkAsync),
+                Thread = Environment.CurrentManagedThreadId,
+                Message = message
+            });
+
+            LimitWarningMessage = message;
+            LimitWarningActive = true;
+            LimitWarningSequence++;
         }
 
         /// <summary>

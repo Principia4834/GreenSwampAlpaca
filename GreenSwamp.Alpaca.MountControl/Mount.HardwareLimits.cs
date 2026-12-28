@@ -20,6 +20,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
         private bool _hardwareLimitLatched;
         private double _hardwarePenetrationPrev = double.NaN;
+        private double _horizonReferenceAltitude = double.NaN;
 
         /// <summary>True from the moment a hardware limit stops the mount until the mount is back inside its limits.</summary>
         public bool HardwareLimitActive => _hardwareLimitLatched;
@@ -149,10 +150,8 @@ namespace GreenSwamp.Alpaca.MountControl
                     if (target.Length < 2) return true;
                     var rawAxes = MapSlewTargetToAxes(target, slewType);
                     var appAxes = Axes.AxesMountToApp(rawAxes, Settings);
-                    if (Settings.AlignmentMode == AlignmentMode.AltAz)
-                        altitude = appAxes[1];
-                    else
-                        altitude = Coordinate.RaDec2AltAz(appAxes[0], appAxes[1], GetLocalSiderealTime(), Settings.Latitude)[0];
+                    // App axes are angles (not RA hours / true Dec) in the equatorial modes
+                    altitude = Axes.AxesXyToAzAlt(appAxes, Settings)[1];
                     break;
                 default:
                     return true;
@@ -161,11 +160,46 @@ namespace GreenSwamp.Alpaca.MountControl
             return double.IsFinite(altitude) && altitude >= Settings.HorizonLimit;
         }
 
+        /// <summary>True when a GEM axis 1 app position is more than <paramref name="limit"/> degrees past the meridian.</summary>
+        private bool IsBeyondMeridianLimit(double appAxisX, double limit)
+        {
+            if (Settings.AlignmentMode != AlignmentMode.GermanPolar) return false;
+
+            return Settings.Latitude < 0
+                ? appAxisX >= limit || appAxisX <= -limit - 180
+                : appAxisX >= limit + 180 || appAxisX <= -limit;
+        }
+
+        /// <summary>Checks the final axis position of a slew target against the meridian slewing limit (GEM only).</summary>
+        internal bool IsTargetWithinMeridianLimit(double[] target, SlewType slewType)
+        {
+            if (!Settings.LimitsOn || Settings.AlignmentMode != AlignmentMode.GermanPolar
+                || slewType is SlewType.SlewNone or SlewType.SlewSettle || target.Length < 2)
+                return true;
+
+            double[] axes;
+            var savedFlip = _flipOnNextGoto;
+            try
+            {
+                axes = MapSlewTargetToAxes(target, slewType);
+            }
+            finally
+            {
+                _flipOnNextGoto = savedFlip;
+            }
+
+            var appAxisX = Axes.AxesMountToApp(axes, Settings)[0];
+            return !IsBeyondMeridianLimit(appAxisX, Settings.HourAngleLimit + HardwareLimitToleranceDeg);
+        }
+
         /// <summary>Central reachability check for a slew target.</summary>
         internal string? ValidateSlewAgainstMotionLimits(double[] target, SlewType slewType)
         {
             if (!IsTargetWithinHorizonLimit(target, slewType))
                 return "Target is below the horizon limit";
+
+            if (!IsTargetWithinMeridianLimit(target, slewType))
+                return "Target is beyond the meridian limit";
 
             return null;
         }

@@ -1265,7 +1265,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Checks whether a target is within the mount's horizon and existing reachability limits.</summary>
         public bool IsTargetReachable(double[] target, SlewType slewType)
         {
-            if (!IsTargetWithinHorizonLimit(target, slewType)) return false;
+            if (ValidateSlewAgainstMotionLimits(target, slewType) != null) return false;
             if (Settings.AlignmentMode == AlignmentMode.GermanPolar) return true;
             switch (slewType)
             {
