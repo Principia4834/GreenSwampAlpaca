@@ -1,8 +1,8 @@
 ﻿# Mount Limits - Design Summary and Verification Guide
 
-Last updated: 2026-12-28 21:10
+Last updated: 2026-12-30 19:18
 
-Basis: working tree on `master` (last commit `5e0b24d` plus uncommitted limit changes). The motion limit changes are built but **not tested**. This document describes what the code does, so any difference seen on the real mount is a finding.
+Basis: working tree on `master` (last commit `5e0b24d` plus uncommitted limit changes). The motion limit changes are built but **not tested**. This document describes what the code does, so any difference seen on the real mount is a finding. The exceptions are sections 1.1 and 1.2, which state the required flip zone and tracking limit definitions. Where the code differs from them, see sections 1.2 and 7.
 
 ---
 
@@ -17,6 +17,83 @@ Basis: working tree on `master` (last commit `5e0b24d` plus uncommitted limit ch
 | Modes | AltAz, Polar, GEM | Horizon: all. Meridian: GEM | Horizon: all. Meridian: GEM |
 
 **Motion Limits On is off in the supplied templates. Check it before testing motion limits.**
+
+### 1.1 Flip zones (required definition)
+
+| Term | Meaning |
+|---|---|
+| Index Position | Centre of the axis 1 hardware travel |
+| Hardware Limit `L` | How far axis 1 may travel either side of the Index Position |
+| Flip Zone Centre `C` | Fixed by the mount type. It is not a setting |
+| Flip Angle `F` | Half-width of the flip zone. Set per mount type |
+
+A flip zone is the axis 1 arc from `C - F` to `C + F`, **edges included**. `F = 0` leaves only the centre line.
+
+| Mount type | Flip Zone Centre | Axis 1 position of the centre | The zone must satisfy |
+|---|---|---|---|
+| GEM | Meridian (0h-12h hour circle) | 0° and 180° (two zones) | `F <= L - \|C - Index\|` for each centre |
+| Polar | 6h-18h hour circle | +90° and -90° (two zones) | `F <= L - \|C - Index\|` for each centre |
+| Alt Az | Opposite the Index Position (south when the Index is 0°) | Index ± 180° (one sky region, reached from either direction) | `F <= L - 180` |
+
+For Alt Az only azimuth matters. Altitude plays no part in the zone.
+
+Rules:
+
+1. A flip zone must lie within the hardware limits.
+2. The Flip Angle is otherwise independent of the Hardware Limit.
+3. **Inside the zone** a target may be reached from either side of the pier (Alt Az: either cable wrap). The shortest slew is used, judged by the larger of the two axis moves. On a tie the mount stays on its current side.
+4. **Outside the zone** there is only one slew position for a target: the one on the Index Position side of the zone. If the limits rule it out, the target cannot be reached.
+
+The definition applies to GoTos and slews to sky coordinates. It does not depend on the Motion Limits On switch.
+
+### 1.2 Tracking limit (required definition)
+
+| Term | Meaning |
+|---|---|
+| Tracking Limit `T` | How far past a flip zone axis 1 may go before an action is taken (Tracking Limit After Flip Angle). Set per mount type |
+| Margin `M` | Minimum clearance between the tracking limit and the hardware limit. A hidden advanced setting, set per mount type |
+| Trigger zone | The axis 1 travel at or beyond the tracking limit, at either end |
+
+`Index`, `L`, `C` and `F` are as in section 1.1. The rule is the same for all mount types and both hemispheres. With axis 1 position `X`, the mount is in a trigger zone when:
+
+`|X - Index| >= |C - Index| + F + T`
+
+| Mount type | Trigger zones |
+|---|---|
+| GEM | `F + T` beyond each meridian flip zone centre, away from the Index Position |
+| Polar | `F + T` beyond each 6h-18h flip zone centre, away from the Index Position |
+| Alt Az | `F + T` beyond the zone centre, reached in either direction of rotation |
+
+Rules:
+
+1. **Both ends count, judged by position only.** It does not matter how the mount got there or which way it is moving.
+2. The action (section 6.4) is taken only while tracking, under the conditions in section 6.1.
+3. The tracking limit must be clear of the hardware limit by the margin:
+
+| Mount type | Must satisfy |
+|---|---|
+| GEM and Polar | `F + T + M <= L - \|C - Index\|` for each centre |
+| Alt Az | `F + T + M <= L - 180` |
+
+The margin is needed because the hardware limit stops all motion before the chosen action can run, and position is only checked periodically.
+
+**How the ends are reached**
+
+- **GEM and Polar:** the base tracking rate always increases hour angle, so it reaches only one end. In sky terms that end depends on the side of pier:
+
+| Mount type | One side of the pier | Other side of the pier |
+|---|---|---|
+| GEM | `F + T` past the upper meridian (0h) | `F + T` past the lower meridian (12h) |
+| Polar | `F + T` past 6h | `F + T` past 18h |
+
+- The other end can be reached by MoveAxis, the hand controller, rate offsets or pulse guides. Turning tracking on there takes the action, even though tracking would move the mount back.
+- **Alt Az, northern hemisphere:** with the zone at south, tracking reaches only the positive end.
+- **Alt Az, southern hemisphere:** with the zone at south, tracking reaches both ends. South is the side of the elevated pole, where targets cross in opposite directions above and below it.
+
+**Current code differences**
+
+- The tracking limit is implemented for GEM only (section 6.3). It already tests both ends.
+- There is no margin setting, and `F + T` is not checked against the hardware limit.
 
 ## 2. Which limits apply to which motion
 
@@ -36,12 +113,12 @@ If a slew, MoveAxis or hand controller move ends past a tracking limit and track
 | Screen label | Setting | Used by |
 |---|---|---|
 | Hardware Limits Enabled | `HardwareLimitsEnabled` | Hardware |
-| Axis 1 Index Position | `AxisIndexX` | Hardware |
-| Axis 1 (RA/Az) Hardware Limit ± | `AxisLimitX` | Hardware |
+| Axis 1 Index Position | `AxisIndexX` | Hardware. Alt Az: flip zone centre (section 1.1) |
+| Axis 1 (RA/Az) Hardware Limit ± | `AxisLimitX` | Hardware. Polar and Alt Az: also sets the flip zone width in the current code |
 | Lower Dec/Alt Hardware Limit | `AxisLowerLimitY` | Hardware |
 | Upper Dec/Alt Hardware Limit | `AxisUpperLimitY` | Hardware |
 | Motion Limits On | `LimitsOn` | All motion limits |
-| Flip Angle | `HourAngleLimit` | Meridian, slewing and tracking |
+| Flip Angle | `HourAngleLimit` | Flip zone; meridian, slewing and tracking |
 | Tracking Limit After Flip Angle | `AxisTrackingLimit` | Meridian, tracking |
 | Flip/Tracking Limit Action | `MeridianTrackingAction` | Meridian, tracking |
 | Primary Action Park Position | `ParkLimitName` | Meridian, tracking |
@@ -104,7 +181,7 @@ Active only with Motion Limits On. A refused slew does not move the mount.
 
 ### 5.2 Meridian (GEM only)
 
-- Rule: the final axis 1 app position `X` must be within the Flip Angle `F = HourAngleLimit`.
+- Rule: the final axis 1 app position `X` must be within the Flip Angle `F = HourAngleLimit`. This is the outer edge of the GEM flip zones (section 1.1).
 
 | Hemisphere | Allowed |
 |---|---|
@@ -182,6 +259,13 @@ The park slew is a slew, so the hardware and slewing limits apply to it. **A par
 | Stop action and pulse guides | A pulse already running is not explicitly cancelled (the hardware stop does cancel it) |
 | Tracking Off and rate offsets | The offsets are not cleared |
 | AltAz and Polar meridian/flip limits | Not implemented |
+| Flip zone, Polar side selection (1.1 rule 4) | No flip zone test, only a hardware limit test. Where `L` is greater than `90 + F`, a target outside the zone can be given either position |
+| Flip zone width, Polar and AltAz | Taken from the hardware limit (`L - 90` and `L - 180`), not the Flip Angle |
+| Flip zone, AltAz centre | The control code assumes an Index Position of 0° |
+| Flip zone edges, GEM | Excluded from the zone |
+| Flip zone, shortest slew (1.1 rule 3) | GEM compares axis 1 only. On a tie, the normal position is used, not the current side |
+| Flip zone within hardware limits (1.1 rule 1) | Not checked. The settings screen limits the Flip Angle to 0-30° only |
+| Flip indicator bar, Polar | Draws the zone around 0°, not ±90° |
 | ASCOM reachability check in AltAz and Polar | Applies the hardware limit values even when hardware limits are disabled |
 | Existing unit tests | Not run against these changes |
 

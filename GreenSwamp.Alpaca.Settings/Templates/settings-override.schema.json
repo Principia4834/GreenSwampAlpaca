@@ -111,6 +111,10 @@
           "type": "number",
           "description": "Axis tracking limit in degrees (0.0 = disabled)"
         },
+        "AxisTrackingLimitMargin": {
+          "type": "number",
+          "description": "Advanced: clearance in degrees between the tracking limit and the hardware limit"
+        },
         "LimitsOn": {
           "type": "boolean",
           "description": "Enable motion limits (flip, tracking and horizon limits) and their actions"

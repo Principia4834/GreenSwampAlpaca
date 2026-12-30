@@ -96,6 +96,7 @@ namespace GreenSwamp.Alpaca.MountControl
         private double _solarRate = 15.0;
         private double _kingRate = 15.0369;
         private double _axisTrackingLimit = 5.0;
+        private double _axisTrackingLimitMargin;
         private double _axisHzTrackingLimit = 0.0;
         private int _checkInterval = 2000;
         private int _altAzTrackingUpdateInterval = 2500;
@@ -773,6 +774,19 @@ namespace GreenSwamp.Alpaca.MountControl
                 if (Math.Abs(_axisTrackingLimit - value) > 0.01)
                 {
                     _axisTrackingLimit = value;
+                    OnPropertyChanged();
+                }
+            }
+        }
+
+        public double AxisTrackingLimitMargin
+        {
+            get => _axisTrackingLimitMargin;
+            set
+            {
+                if (Math.Abs(_axisTrackingLimitMargin - value) > 0.01)
+                {
+                    _axisTrackingLimitMargin = value;
                     OnPropertyChanged();
                 }
             }
@@ -2027,6 +2041,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 _solarRate = settings.SolarRate;
                 _kingRate = settings.KingRate;
                 _axisTrackingLimit = settings.AxisTrackingLimit;
+                _axisTrackingLimitMargin = settings.AxisTrackingLimitMargin;
                 _axisHzTrackingLimit = settings.AxisHzTrackingLimit;
                 _checkInterval = settings.CheckInterval;
                 _altAzTrackingUpdateInterval = settings.AltAzTrackingUpdateInterval;
@@ -2236,6 +2251,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 settings.SolarRate = _solarRate;
                 settings.KingRate = _kingRate;
                 settings.AxisTrackingLimit = _axisTrackingLimit;
+                settings.AxisTrackingLimitMargin = _axisTrackingLimitMargin;
                 settings.AxisHzTrackingLimit = _axisHzTrackingLimit;
                 settings.CheckInterval = _checkInterval;
                 settings.AltAzTrackingUpdateInterval = _altAzTrackingUpdateInterval;

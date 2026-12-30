@@ -160,16 +160,6 @@ namespace GreenSwamp.Alpaca.MountControl
             return double.IsFinite(altitude) && altitude >= Settings.HorizonLimit;
         }
 
-        /// <summary>True when a GEM axis 1 app position is more than <paramref name="limit"/> degrees past the meridian.</summary>
-        private bool IsBeyondMeridianLimit(double appAxisX, double limit)
-        {
-            if (Settings.AlignmentMode != AlignmentMode.GermanPolar) return false;
-
-            return Settings.Latitude < 0
-                ? appAxisX >= limit || appAxisX <= -limit - 180
-                : appAxisX >= limit + 180 || appAxisX <= -limit;
-        }
-
         /// <summary>Checks the final axis position of a slew target against the meridian slewing limit (GEM only).</summary>
         internal bool IsTargetWithinMeridianLimit(double[] target, SlewType slewType)
         {
@@ -188,8 +178,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 _flipOnNextGoto = savedFlip;
             }
 
-            var appAxisX = Axes.AxesMountToApp(axes, Settings)[0];
-            return !IsBeyondMeridianLimit(appAxisX, Settings.HourAngleLimit + HardwareLimitToleranceDeg);
+            return !FlipZoneGeometry.From(Settings).IsBeyondFlipZone(axes[0]);
         }
 
         /// <summary>Central reachability check for a slew target.</summary>

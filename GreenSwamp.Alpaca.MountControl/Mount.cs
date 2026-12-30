@@ -851,7 +851,9 @@ namespace GreenSwamp.Alpaca.MountControl
             TryGetRawAxisSnapshot(out axisX, out axisY);
             var axes = new[] { axisX, axisY };
             
-            if (IsWithinFlipLimits(Axes.AxesMountToApp(axes, Settings)))
+            // The GEM flip zones are defined in raw degrees
+            var position = Settings.AlignmentMode == AlignmentMode.GermanPolar ? axes : Axes.AxesMountToApp(axes, Settings);
+            if (IsWithinFlipLimits(position))
             {
                 _flipOnNextGoto = true;
                 if (Tracking || Settings.AlignmentMode != AlignmentMode.AltAz) 
@@ -1042,7 +1044,8 @@ namespace GreenSwamp.Alpaca.MountControl
             if (Settings.AlignmentMode == AlignmentMode.AltAz)
                 return PointingState.Unknown;
             var sop = SideOfPier;
-            var flipReq = Axes.IsFlipRequired([rightAscension, declination], Settings, sop);
+            var flipReq = Axes.IsFlipRequired([rightAscension, declination], Settings, sop,
+                selectAlternatePosition: Settings.AlignmentMode == AlignmentMode.GermanPolar ? GetAlternatePosition : null);
             LogMount($"DetermineSideOfPier|Ra:{rightAscension}|Dec:{declination}|Flip:{flipReq}|SoP:{sop}");
             return sop switch
             {

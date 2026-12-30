@@ -12,6 +12,7 @@
     "AxisLimitX": 120,
     "AxisLowerLimitY": -30,
     "AxisTrackingLimit": 5,
+    "AxisTrackingLimitMargin": 5,
     "AxisUpperLimitY": 210,
     "CanSetPierSide": true,
     "HomeAxisX": 90.0,

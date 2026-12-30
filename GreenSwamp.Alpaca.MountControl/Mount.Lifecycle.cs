@@ -48,7 +48,8 @@ namespace GreenSwamp.Alpaca.MountControl
                 return;
             }
 
-            var meridianBreach = IsBeyondMeridianLimit(_appAxes.X, Settings.HourAngleLimit + Settings.AxisTrackingLimit);
+            var meridianBreach = Settings.AlignmentMode == AlignmentMode.GermanPolar
+                                 && FlipZoneGeometry.From(Settings).IsInTriggerZone(_actualAxisX);
             var belowHorizon = _altAzm.Y <= Settings.AxisHzTrackingLimit;
 
             if (!meridianBreach && !belowHorizon)

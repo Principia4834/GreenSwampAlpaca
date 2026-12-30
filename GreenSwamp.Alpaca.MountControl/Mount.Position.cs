@@ -57,32 +57,41 @@ namespace GreenSwamp.Alpaca.MountControl
             return val1 < val2 ? "a" : "b";
         }
 
-        /// <summary>GEM: within meridian limits check for closest slew.</summary>
+        /// <summary>GEM: in a flip zone take the shortest slew, outside it the index side.</summary>
         private double[] GetAlternatePositionGEM(double[] position)
         {
-            if (!IsWithinFlipLimits(position)) { return null; }
             var alt = Axes.GetAltAxisPosition(position, Settings);
-            if (!IsWithinFlipLimits(alt)) { return null; }
-            double currentX = _actualAxisX;
-            double currentY = _actualAxisY;
-            TryGetRawAxisSnapshot(out currentX, out currentY);
-            var cl = ChooseClosestPosition(currentX, position, alt);
-            if (_flipOnNextGoto)
+            var zone = FlipZoneGeometry.From(Settings);
+            TryGetRawAxisSnapshot(out var currentX, out var currentY);
+            var altIsCurrentSide = Axes.CalculateSideOfPier(alt, Settings)
+                                   == Axes.CalculateSideOfPier([currentX, currentY], Settings);
+            var chosen = zone.SelectSlewPosition(position, alt, [currentX, currentY], altIsCurrentSide);
+
+            if (zone.IsInFlipZone(position[0]) && zone.IsInFlipZone(alt[0]))
             {
-                cl = cl == "a" ? "b" : "a";
-                LogMount(new MonitorEntry
+                if (_flipOnNextGoto)
                 {
-                    Datetime = HiResDateTime.UtcNow,
-                    Device = MonitorDevice.Server,
-                    Category = MonitorCategory.Server,
-                    Type = MonitorType.Information,
-                    Method = MethodBase.GetCurrentMethod()?.Name,
-                    Thread = Environment.CurrentManagedThreadId,
-                    Message = $"flip|{cl}|{currentX}|{position[0]}|{position[1]}|{alt[0]}|{alt[1]}"
-                });
+                    chosen = chosen == alt ? position : alt;
+                    LogMount(new MonitorEntry
+                    {
+                        Datetime = HiResDateTime.UtcNow,
+                        Device = MonitorDevice.Server,
+                        Category = MonitorCategory.Server,
+                        Type = MonitorType.Information,
+                        Method = MethodBase.GetCurrentMethod()?.Name,
+                        Thread = Environment.CurrentManagedThreadId,
+                        Message = $"flip|{(chosen == alt ? "b" : "a")}|{currentX}|{position[0]}|{position[1]}|{alt[0]}|{alt[1]}"
+                    });
+                }
+                else if (Settings.HardwareLimitsEnabled
+                         && IsTargetWithinHardwareLimits(position) != IsTargetWithinHardwareLimits(alt))
+                {
+                    // Only one side can be reached
+                    chosen = IsTargetWithinHardwareLimits(alt) ? alt : position;
+                }
             }
-            if (cl != "b") { return null; }
-            return alt;
+
+            return chosen == alt ? alt : null;
         }
 
         /// <summary>AltAz: within hardware limits get alternate position.</summary>
@@ -172,8 +181,7 @@ namespace GreenSwamp.Alpaca.MountControl
             {
                 AlignmentMode.AltAz => (Settings.AxisLimitX >= absPos0) && (absPos0 >= 360.0 - Settings.AxisLimitX),
                 AlignmentMode.Polar => (180.0 - Settings.AxisLimitX <= absPos0) && (absPos0 <= Settings.AxisLimitX),
-                AlignmentMode.GermanPolar => -Settings.HourAngleLimit < absPos0 && absPos0 < Settings.HourAngleLimit ||
-                                           180 - Settings.HourAngleLimit < absPos0 && absPos0 < 180 + Settings.HourAngleLimit,
+                AlignmentMode.GermanPolar => FlipZoneGeometry.From(Settings).IsInFlipZone(position[0]),
                 _ => throw new InvalidOperationException(),
             };
         }

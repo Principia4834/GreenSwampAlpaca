@@ -180,6 +180,9 @@ namespace GreenSwamp.Alpaca.Settings.Models
         public bool SyncLimitOn { get; set; }
         [UniqueSetting]
         public double AxisTrackingLimit { get; set; }
+        // Advanced: minimum clearance between the tracking limit and the hardware limit.
+        [UniqueSetting]
+        public double AxisTrackingLimitMargin { get; set; }
         [UniqueSetting]
         public String HorizonTrackingAction { get; set; } = null!;
         [UniqueSetting]

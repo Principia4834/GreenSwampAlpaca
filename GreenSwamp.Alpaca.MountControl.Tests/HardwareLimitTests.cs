@@ -97,7 +97,7 @@ public class HardwareLimitTests : IDisposable
     [Fact]
     public void EffectiveUpperLimit_AddsLatitudeOnlyForPolar()
     {
-        var polar = NewMount(AlignmentMode.Polar, s => { s.Latitude = 50; s.AxisUpperLimitY = 30; });
+        var polar = NewMount(AlignmentMode.Polar, s => { s.PolarMode = PolarMode.Right; s.Latitude = 50; s.AxisUpperLimitY = 30; });
         var gem = NewMount(AlignmentMode.GermanPolar, s => { s.Latitude = 50; s.AxisUpperLimitY = 30; });
 
         Assert.Equal(30, polar.Settings.AxisUpperLimitY, 6);

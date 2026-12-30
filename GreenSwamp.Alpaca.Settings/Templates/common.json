@@ -16,6 +16,7 @@
       "AxisLimitX": 180.0,
       "AxisLowerLimitY": -180.0,
       "AxisTrackingLimit": 5.0,
+      "AxisTrackingLimitMargin": 5.0,
       "AxisUpperLimitY": 180.0,
       "BaudRate": 9600,
       "CanSetPierSide": true,

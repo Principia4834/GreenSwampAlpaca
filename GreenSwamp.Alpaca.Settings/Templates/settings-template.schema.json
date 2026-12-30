@@ -64,6 +64,10 @@
           "type": "number",
           "description": "Axis tracking limit"
         },
+        "AxisTrackingLimitMargin": {
+          "type": "number",
+          "description": "Advanced: clearance in degrees between the tracking limit and the hardware limit"
+        },
         "AxisUpperLimitY": {
           "type": "number",
           "description": "Upper limit for Y axis in degrees"

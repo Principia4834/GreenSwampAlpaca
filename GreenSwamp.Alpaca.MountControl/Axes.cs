@@ -34,8 +34,7 @@ namespace GreenSwamp.Alpaca.MountControl
             {
                 AlignmentMode.AltAz => (settings.AxisLimitX >= absPos0) && (absPos0 >= 360.0 - settings.AxisLimitX),
                 AlignmentMode.Polar => (180.0 - settings.AxisLimitX <= absPos0) && (absPos0 <= settings.AxisLimitX),
-                AlignmentMode.GermanPolar => -settings.HourAngleLimit < absPos0 && absPos0 < settings.HourAngleLimit ||
-                                           180 - settings.HourAngleLimit < absPos0 && absPos0 < 180 + settings.HourAngleLimit,
+                AlignmentMode.GermanPolar => FlipZoneGeometry.From(settings).IsInFlipZone(position[0]),
                 _ => throw new ArgumentOutOfRangeException(nameof(settings.AlignmentMode),
                                         settings.AlignmentMode, "Unsupported alignment mode"),
             };
@@ -589,12 +588,14 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <param name="settings">Mount settings</param>
         /// <param name="sideOfPier">Current side of pier state</param>
         /// <param name="lst">Local Sidereal Time in hours; computed from settings if null</param>
+        /// <param name="selectAlternatePosition">The GoTo position selection, so the answer matches the slew; null assumes a flip zone target stays on this side</param>
         /// <returns>True if flip is required to reach target, false otherwise</returns>
         internal static bool IsFlipRequired(
             IReadOnlyList<double> raDec,
             SkySettings settings,
             PointingState sideOfPier,
-            double? lst = null)
+            double? lst = null,
+            Func<double[], double[]?>? selectAlternatePosition = null)
         {
             var axes = new[] { raDec[0], raDec[1] };
             double lstVal = lst ?? Time.Lst(JDate.Epoch2000Days(), JDate.Ole2Jd(HiResDateTime.UtcNow), false, settings.Longitude);
@@ -625,8 +626,12 @@ namespace GreenSwamp.Alpaca.MountControl
                     // Convert to mount coordinates
                     var b = AxesAppToMount(axes, settings);
 
+                    if (selectAlternatePosition != null)
+                    {
+                        b = selectAlternatePosition(b) ?? b;
+                    }
                     // Check if target is within flip limits (no flip needed)
-                    if (IsWithinFlipLimits(settings, b))
+                    else if (IsWithinFlipLimits(settings, b))
                     {
                         return false;
                     }
@@ -656,7 +661,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <param name="axes">Mount axes position [X, Y] in degrees</param>
         /// <param name="settings">Mount settings</param>
         /// <returns>PointingState indicating side of pier</returns>
-        private static PointingState CalculateSideOfPier(double[] axes, SkySettings settings)
+        internal static PointingState CalculateSideOfPier(double[] axes, SkySettings settings)
         {
             switch (settings.AlignmentMode)
             {
