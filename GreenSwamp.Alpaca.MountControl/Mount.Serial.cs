@@ -629,6 +629,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 // Ensure CheckInterval is valid for MediaTimer (must be > 0)
                 var checkInterval = Settings.CheckInterval > 0 ? Settings.CheckInterval : 2000;
                 _positionHealth.Reset();
+                ResetAxisMotion();
                 _voltageGate.Reset();
                 _limitDebounce.Reset();
                 _mediaTimer = MediaTimerFactory.Create();
@@ -688,6 +689,8 @@ namespace GreenSwamp.Alpaca.MountControl
                     _mediaTimer = null;  // Safe to null now
                 }
             }
+            // Under the lock so a prediction timer callback cannot be part way through
+            lock (_timerLock) { ResetAxisMotion(); }
             AxesStopValidate(); // Now safe — no timer can race and re-queue motion
 
             if (SimQueue?.IsRunning == true) { SimQueue.Stop(); }

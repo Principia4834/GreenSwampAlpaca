@@ -1152,6 +1152,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $"{azimuth}|{altitude}"
             });
+            using var motionSuspended = SuspendAxisMotion();
             var trackingstate = Tracking;
             if (trackingstate) { ApplyTracking(false); }
             _altAzSync = new Vector(altitude, azimuth);
@@ -1192,6 +1193,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Thread = Environment.CurrentManagedThreadId,
                 Message = $" {TargetRa}|{TargetDec}|{Tracking}"
             });
+            using var motionSuspended = SuspendAxisMotion();
             var trackingstate = Tracking;
             if (trackingstate) { ApplyTracking(false); }
             switch (Settings.Mount)
@@ -1565,6 +1567,7 @@ namespace GreenSwamp.Alpaca.MountControl
 
             // Hardware limit status (see Mount.HardwareLimits.cs)
             UpdateHardwareLimitStatus(rawPositions[0], rawPositions[1]);
+            RecordAxisMotion(rawPositions[0], rawPositions[1], sampleTimeUtc);
 
             // UI diagnostics in degrees
             _actualAxisX = rawPositions[0];

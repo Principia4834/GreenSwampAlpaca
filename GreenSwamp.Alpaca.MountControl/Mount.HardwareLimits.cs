@@ -236,11 +236,23 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         internal void CheckHardwareLimits()
         {
-            if (!Settings.HardwareLimitsEnabled || !_limitStatus.AtLimit)
+            // During autohome the axis reference positions are not yet correct
+            if (!Settings.HardwareLimitsEnabled || IsAutoHomeRunning)
             {
+                lock (_predictionLock) { CancelPredictionTimer(); }
                 ReleaseHardwareLimit();
                 return;
             }
+
+            if (!_limitStatus.AtLimit)
+            {
+                CheckPredictedHardwareLimit();
+                return;
+            }
+
+            // The position now shows the limit, so the normal latch takes over from a predicted stop
+            lock (_predictionLock) { CancelPredictionTimer(); }
+            _predictedStop = null;
 
             var penetration = GetHardwarePenetration(_actualAxisX, _actualAxisY);
 
@@ -260,6 +272,7 @@ namespace GreenSwamp.Alpaca.MountControl
         private void ReleaseHardwareLimit()
         {
             _hardwarePenetrationPrev = double.NaN;
+            _predictedStop = null;
             if (!_hardwareLimitLatched) return;
             _hardwareLimitLatched = false;
             LimitWarningActive = false;
@@ -267,7 +280,7 @@ namespace GreenSwamp.Alpaca.MountControl
             LimitWarningSequence++;
         }
 
-        private void StopForHardwareLimit()
+        private void StopForHardwareLimit(string? description = null)
         {
             var firstStop = !_hardwareLimitLatched;
             _hardwareLimitLatched = true;
@@ -277,7 +290,7 @@ namespace GreenSwamp.Alpaca.MountControl
             CancelAllAsync();
             MountStopAxes();
 
-            var message = $"Hardware limit: all motion stopped ({DescribeLimitStatus()})";
+            var message = $"Hardware limit: all motion stopped ({description ?? DescribeLimitStatus()})";
             if (firstStop)
             {
                 LogMount(new MonitorEntry

@@ -1,6 +1,6 @@
 ﻿# Mount Limits - Design Summary and Verification Guide
 
-Last updated: 2026-12-31 12:24
+Last updated: 2026-12-31 14:19
 
 Basis: working tree on `master` (last commit `8ce739c` plus uncommitted Phase 5 changes). The unit tests pass. On a mount, Alt Az has been verified in the northern hemisphere. This document describes what the code does, so any difference seen on the real mount is a finding. Sections 1.1 and 1.2 also state the required flip zone and tracking limit definitions.
 
@@ -155,6 +155,7 @@ An Alt Az sync keeps axis 1 on the cable wrap the mount is already on: the recor
 | Trigger | Result |
 |---|---|
 | Slew target beyond the limits | Slew refused: "Target is beyond the hardware limits". A target inside is always accepted, so a slew can retreat |
+| An axis is predicted to reach a limit before the next position check (not during GoTo, park or home slews) | Stopped as for a position at the limit, early enough for the mount to come to rest at the limit. Warning: "Hardware limit: all motion stopped (predicted axis ...)" |
 | Position reaches a limit | Slew cancelled, pulse guides cancelled, all axes stopped, tracking off. Warning: "Hardware limit: all motion stopped (axis ...)" |
 | Moves more than 2 arc seconds further out while at a limit | Stopped again |
 | MoveAxis outward while at a limit | Refused: "MoveAxis refused: axis N is at a hardware limit ..." |
@@ -165,9 +166,20 @@ An Alt Az sync keeps axis 1 on the cable wrap the mount is already on: the recor
 
 Motion back inside the limits is allowed.
 
+While autohome is running the axis reference positions are not yet correct, so neither the position check nor the prediction is applied. Only the autohome travel limit (100° by default) restricts the search.
+
 ### 4.3 Recovery
 
-The warning clears when the mount is back inside its limits. Tracking stays off until you or a client turns it on.
+The warning clears when the mount is back inside its limits. After a predicted stop, which can leave the mount just short of the limit, it clears when the axis moves back away from the limit. Tracking stays off until you or a client turns it on.
+
+### 4.4 Prediction
+
+The velocity of each axis is estimated from the position samples already being received, so no extra mount communication is needed. At each check the time to the limit is calculated, allowing for the age of the sample. If it is less than `CheckInterval`, a one-shot timer issues the stop. The estimate is discarded during GoTo, park and home slews, autohome and syncs. After the axis positions are reset, samples are ignored for 2 seconds.
+
+- The estimate lags: motion that starts very close to a limit is only caught by the position check.
+- Motion that stops, or slows, less than about one check interval of travel short of a limit can still be treated as reaching it.
+- The stop is issued early by `speed / (2 × deceleration)` to allow for the mount slowing down. The deceleration is a fixed 1.8°/s², measured as 1.83°/s² on axis 1 of a NEQ6 Pro (stopping from 3.5°/s takes about 3.4°). A mount that slows down less quickly will overrun.
+- The monitor log records the position and speed when a predicted stop is triggered.
 
 ---
 
@@ -260,7 +272,7 @@ The park slew is a slew, so the hardware and slewing limits apply to it. **A par
 | Item | Effect |
 |---|---|
 | "Horizon Go To Action" setting | Shown on screen but not used. A GoTo below the limit is always refused |
-| Detection is periodic (`CheckInterval`, 2000 ms in the supplied template) | The mount travels past a limit before it stops. At higher rates this can be several degrees. **Set hardware limits with a margin** |
+| Detection is periodic (`CheckInterval`, 2000 ms in the supplied template) | Motion limits are acted on after the limit is passed. Hardware limits are predicted (section 4.4), but the mount can still pass them if it slows down less quickly than allowed for, or when motion has only just started. **Set hardware limits with a margin** |
 | Stop action and pulse guides | A pulse already running is not explicitly cancelled (the hardware stop does cancel it) |
 | Tracking Off and rate offsets | The offsets are not cleared |
 | Flip zone or tracking limit outside the hardware limits | Warned in the monitor log only (section 1.2). Nothing on screen |

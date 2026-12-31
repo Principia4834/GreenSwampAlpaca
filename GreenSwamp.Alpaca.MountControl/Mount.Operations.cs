@@ -336,6 +336,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 default:
                     throw new InvalidOperationException();
             }
+            IgnoreAxisMotion();
             if (parkPosition != null && saveParkPosition)
             {
                 _parkSelected = parkPosition;
