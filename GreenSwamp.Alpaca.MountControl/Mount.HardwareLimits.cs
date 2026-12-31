@@ -160,10 +160,10 @@ namespace GreenSwamp.Alpaca.MountControl
             return double.IsFinite(altitude) && altitude >= Settings.HorizonLimit;
         }
 
-        /// <summary>Checks the final axis position of a slew target against the meridian slewing limit (GEM only).</summary>
+        /// <summary>Checks the final axis position of a slew target against the meridian slewing limit (GEM and Polar).</summary>
         internal bool IsTargetWithinMeridianLimit(double[] target, SlewType slewType)
         {
-            if (!Settings.LimitsOn || Settings.AlignmentMode != AlignmentMode.GermanPolar
+            if (!Settings.LimitsOn || Settings.AlignmentMode == AlignmentMode.AltAz
                 || slewType is SlewType.SlewNone or SlewType.SlewSettle || target.Length < 2)
                 return true;
 

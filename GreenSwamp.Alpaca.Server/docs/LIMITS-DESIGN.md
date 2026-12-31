@@ -1,6 +1,6 @@
 ﻿# Mount Limits - Design Summary and Verification Guide
 
-Last updated: 2026-12-30 19:18
+Last updated: 2026-12-30 21:32
 
 Basis: working tree on `master` (last commit `5e0b24d` plus uncommitted limit changes). The motion limit changes are built but **not tested**. This document describes what the code does, so any difference seen on the real mount is a finding. The exceptions are sections 1.1 and 1.2, which state the required flip zone and tracking limit definitions. Where the code differs from them, see sections 1.2 and 7.
 
@@ -43,6 +43,7 @@ Rules:
 2. The Flip Angle is otherwise independent of the Hardware Limit.
 3. **Inside the zone** a target may be reached from either side of the pier (Alt Az: either cable wrap). The shortest slew is used, judged by the larger of the two axis moves. On a tie the mount stays on its current side.
 4. **Outside the zone** there is only one slew position for a target: the one on the Index Position side of the zone. If the limits rule it out, the target cannot be reached.
+5. **The zone concerns axis 1 only.** Reaching the other side of the pier also moves axis 2, so both sides are available only if both positions are within the axis 2 hardware limits (section 4.1). On a Polar mount the through-the-pole position needs a declination, measured towards the visible pole, of at least `180 - (AxisUpperLimitY + |latitude|)`. With the template value of 90 this is `90 - |latitude|`, for example 38.7° at latitude 51.3°. A side of pier change that cannot be reached is refused with the reason, and the mount does not move.
 
 The definition applies to GoTos and slews to sky coordinates. It does not depend on the Motion Limits On switch.
 

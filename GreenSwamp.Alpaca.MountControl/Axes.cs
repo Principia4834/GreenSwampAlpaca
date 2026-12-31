@@ -33,8 +33,7 @@ namespace GreenSwamp.Alpaca.MountControl
             return settings.AlignmentMode switch
             {
                 AlignmentMode.AltAz => (settings.AxisLimitX >= absPos0) && (absPos0 >= 360.0 - settings.AxisLimitX),
-                AlignmentMode.Polar => (180.0 - settings.AxisLimitX <= absPos0) && (absPos0 <= settings.AxisLimitX),
-                AlignmentMode.GermanPolar => FlipZoneGeometry.From(settings).IsInFlipZone(position[0]),
+                AlignmentMode.Polar or AlignmentMode.GermanPolar => FlipZoneGeometry.From(settings).IsInFlipZone(position[0]),
                 _ => throw new ArgumentOutOfRangeException(nameof(settings.AlignmentMode),
                                         settings.AlignmentMode, "Unsupported alignment mode"),
             };
@@ -643,7 +642,9 @@ namespace GreenSwamp.Alpaca.MountControl
                     }
 
                     // Calculate what side of pier the target would be on
-                    var targetSideOfPier = CalculateSideOfPier(b, settings);
+                    // Polar side of pier is defined on app axes, GEM on raw axes
+                    var targetSideOfPier = CalculateSideOfPier(
+                        settings.AlignmentMode == AlignmentMode.Polar ? AxesMountToApp(b, settings) : b, settings);
 
                     // Flip is required if target side differs from current side
                     return targetSideOfPier != sideOfPier;

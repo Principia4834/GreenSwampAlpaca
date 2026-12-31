@@ -851,12 +851,26 @@ namespace GreenSwamp.Alpaca.MountControl
             TryGetRawAxisSnapshot(out axisX, out axisY);
             var axes = new[] { axisX, axisY };
             
-            // The GEM flip zones are defined in raw degrees
-            var position = Settings.AlignmentMode == AlignmentMode.GermanPolar ? axes : Axes.AxesMountToApp(axes, Settings);
+            // The equatorial flip zones are defined in raw degrees
+            var position = Settings.AlignmentMode == AlignmentMode.AltAz ? Axes.AxesMountToApp(axes, Settings) : axes;
             if (IsWithinFlipLimits(position))
             {
                 _flipOnNextGoto = true;
-                if (Tracking || Settings.AlignmentMode != AlignmentMode.AltAz) 
+                var useRaDec = Tracking || Settings.AlignmentMode != AlignmentMode.AltAz;
+                double[] target = useRaDec ? [RightAscensionXForm, DeclinationXForm] : [Azimuth, Altitude];
+                var slewType = useRaDec ? SlewType.SlewRaDec : SlewType.SlewAltAz;
+
+                // The slew result is not awaited, so a refusal has to be found here to reach the caller
+                var error = ValidateSlewAgainstHardwareLimits(target, slewType)
+                            ?? ValidateSlewAgainstMotionLimits(target, slewType);
+                if (error != null)
+                {
+                    _flipOnNextGoto = false;
+                    LogMount($"SetSideOfPier|{value}|refused:{error}|{axisX}|{axisY}");
+                    throw new InvalidOperationException($"SideOfPier ({value}) cannot be reached: {error}");
+                }
+
+                if (useRaDec)
                 {
                     _ = SlewRaDecAsync(RightAscensionXForm, DeclinationXForm, Tracking);
                 }
@@ -1045,7 +1059,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 return PointingState.Unknown;
             var sop = SideOfPier;
             var flipReq = Axes.IsFlipRequired([rightAscension, declination], Settings, sop,
-                selectAlternatePosition: Settings.AlignmentMode == AlignmentMode.GermanPolar ? GetAlternatePosition : null);
+                selectAlternatePosition: GetAlternatePosition);
             LogMount($"DetermineSideOfPier|Ra:{rightAscension}|Dec:{declination}|Flip:{flipReq}|SoP:{sop}");
             return sop switch
             {

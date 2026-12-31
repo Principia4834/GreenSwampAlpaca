@@ -33,8 +33,7 @@ namespace GreenSwamp.Alpaca.MountControl
             return Settings.AlignmentMode switch
             {
                 AlignmentMode.AltAz => GetAlternatePositionAltAz(position),
-                AlignmentMode.Polar => GetAlternatePositionPolar(position),
-                AlignmentMode.GermanPolar => GetAlternatePositionGEM(position),
+                AlignmentMode.Polar or AlignmentMode.GermanPolar => GetAlternatePositionEquatorial(position),
                 _ => throw new ArgumentOutOfRangeException(nameof(Settings.AlignmentMode), Settings.AlignmentMode, "Unsupported alignment mode for alternate position calculation."),
             };
         }
@@ -48,19 +47,12 @@ namespace GreenSwamp.Alpaca.MountControl
             return val1 < val2 ? "a" : "b";
         }
 
-        /// <summary>Calculates which pair of axis positions is closer to a given position (polar).</summary>
-        private static string ChooseClosestPositionPolar(IReadOnlyList<double> position, IReadOnlyList<double> a, IReadOnlyList<double> b)
-        {
-            var val1 = Math.Max(Math.Abs(a[0] - position[0]), Math.Abs(a[1] - position[1]));
-            var val2 = Math.Max(Math.Abs(b[0] - position[0]), Math.Abs(b[1] - position[1]));
-            if (!(Math.Abs(val1 - val2) > 0)) { return "a"; }
-            return val1 < val2 ? "a" : "b";
-        }
-
-        /// <summary>GEM: in a flip zone take the shortest slew, outside it the index side.</summary>
-        private double[] GetAlternatePositionGEM(double[] position)
+        /// <summary>GEM and Polar: in a flip zone take the shortest slew, outside it the index side.</summary>
+        private double[] GetAlternatePositionEquatorial(double[] position)
         {
             var alt = Axes.GetAltAxisPosition(position, Settings);
+            // Polar axis 1 is measured either side of the index
+            if (Settings.AlignmentMode == AlignmentMode.Polar) alt[0] = Range.Range180(alt[0]);
             var zone = FlipZoneGeometry.From(Settings);
             TryGetRawAxisSnapshot(out var currentX, out var currentY);
             var altIsCurrentSide = Axes.CalculateSideOfPier(alt, Settings)
@@ -121,40 +113,6 @@ namespace GreenSwamp.Alpaca.MountControl
             return alt;
         }
 
-        /// <summary>Polar: within hardware limits and flip angle get alternate position.</summary>
-        private double[] GetAlternatePositionPolar(double[] position)
-        {
-            var alt = Axes.GetAltAxisPosition(position, Settings);
-            alt[0] = Range.Range180(alt[0]);
-            var altOk = IsTargetWithinHardwareLimits(alt);
-            var posOk = IsTargetWithinHardwareLimits(position);
-            if (!altOk) return null;
-            if (posOk && altOk)
-            {
-                double currentX = _actualAxisX;
-                double currentY = _actualAxisY;
-                TryGetRawAxisSnapshot(out currentX, out currentY);
-                var cl = ChooseClosestPositionPolar([currentX, currentY], position, alt);
-                if (_flipOnNextGoto)
-                {
-                    cl = cl == "a" ? "b" : "a";
-                    LogMount(new MonitorEntry
-                    {
-                        Datetime = HiResDateTime.UtcNow,
-                        Device = MonitorDevice.Server,
-                        Category = MonitorCategory.Server,
-                        Type = MonitorType.Information,
-                        Method = MethodBase.GetCurrentMethod()?.Name,
-                        Thread = Environment.CurrentManagedThreadId,
-                        Message = $"flip|{cl}|{currentX}|{position[0]}|{position[1]}|{alt[0]}|{alt[1]}"
-                    });
-                }
-                if (cl != "b") { return null; }
-                return alt;
-            }
-            return alt;
-        }
-
         /// <summary>Get current local sidereal time.</summary>
         internal double GetLocalSiderealTime()
             => GetLocalSiderealTime(HiResDateTime.UtcNow);
@@ -180,8 +138,7 @@ namespace GreenSwamp.Alpaca.MountControl
             return Settings.AlignmentMode switch
             {
                 AlignmentMode.AltAz => (Settings.AxisLimitX >= absPos0) && (absPos0 >= 360.0 - Settings.AxisLimitX),
-                AlignmentMode.Polar => (180.0 - Settings.AxisLimitX <= absPos0) && (absPos0 <= Settings.AxisLimitX),
-                AlignmentMode.GermanPolar => FlipZoneGeometry.From(Settings).IsInFlipZone(position[0]),
+                AlignmentMode.Polar or AlignmentMode.GermanPolar => FlipZoneGeometry.From(Settings).IsInFlipZone(position[0]),
                 _ => throw new InvalidOperationException(),
             };
         }
