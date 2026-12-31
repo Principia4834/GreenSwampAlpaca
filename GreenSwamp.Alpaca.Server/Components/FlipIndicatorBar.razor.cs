@@ -36,13 +36,13 @@ public partial class FlipIndicatorBar
     /// <summary>Axis 1 position in degrees (app axis, hemisphere-corrected).</summary>
     [Parameter] public double AxisAngle { get; set; }
 
-    /// <summary>Alignment mode name. German polar and Polar show the full axis 1 travel; Alt/Az shows a ±90° window about 180°.</summary>
+    /// <summary>Alignment mode name. Each mode shows the axis 1 travel including both flip positions.</summary>
     [Parameter] public string? AlignmentMode { get; set; }
 
     /// <summary>Half-width of the flip range in degrees, either side of each flip position.</summary>
     [Parameter] public double FlipHalfRangeDeg { get; set; } = 15;
 
-    /// <summary>German polar and Polar: tracking limit beyond the flip range, in degrees. Shown in amber at both ends of the travel.</summary>
+    /// <summary>Tracking limit beyond the flip range, in degrees. Shown in amber.</summary>
     [Parameter] public double TrackingLimitDeg { get; set; }
 
     /// <summary>German polar only: southern hemisphere mirrors the axis 1 travel (-180 - L to +L).</summary>
@@ -50,9 +50,6 @@ public partial class FlipIndicatorBar
 
     /// <summary>Alt/Az only: axis 1 index position in degrees (the AxisIndexX setting). The pier side changes as the axis crosses it.</summary>
     [Parameter] public double AxisIndexDeg { get; set; }
-
-    /// <summary>Alt/Az only: axis 1 hardware limit either side of the index in degrees (the AxisLimitX setting). The flip zone is the part of the travel beyond 180° from the index, i.e. index + (360 - limit) to index + limit.</summary>
-    [Parameter] public double AxisLimitDeg { get; set; }
 
     /// <summary>Component width in px at 100% zoom (rendered as rem so it scales with the root zoom).</summary>
     [Parameter] public int Width { get; set; } = 200;
@@ -67,10 +64,7 @@ public partial class FlipIndicatorBar
 
     private bool IsPolar => string.Equals(AlignmentMode, "Polar", StringComparison.OrdinalIgnoreCase);
 
-    // Alt/Az: the flip zone is centred opposite the index and reaches AxisLimitDeg from it (none when the limit is 180° or less).
-    private double FlipHalf => IsAltAz
-        ? (double.IsNaN(AxisLimitDeg) ? 0 : Math.Max(0, Math.Abs(AxisLimitDeg) - 180))
-        : (double.IsNaN(FlipHalfRangeDeg) ? 0 : Math.Abs(FlipHalfRangeDeg));
+    private double FlipHalf => double.IsNaN(FlipHalfRangeDeg) ? 0 : Math.Abs(FlipHalfRangeDeg);
 
     private double TrackingLimit => double.IsNaN(TrackingLimitDeg) ? 0 : Math.Abs(TrackingLimitDeg);
 
@@ -82,39 +76,46 @@ public partial class FlipIndicatorBar
 
     private double PolarHalfSpan => 90 + FlipHalf + TrackingLimit;
 
-    private double RangeMin => IsGem ? 0 : IsPolar ? -PolarHalfSpan : (IsAltAz ? 180 : 0) - WindowHalfSpan;
+    private double AltAzHalfSpan => 180 + FlipHalf + TrackingLimit;
 
-    private double RangeMax => IsGem ? GemFoldHalf : IsPolar ? PolarHalfSpan : (IsAltAz ? 180 : 0) + WindowHalfSpan;
+    private double RangeMin => IsGem ? 0 : IsPolar ? -PolarHalfSpan : IsAltAz ? AxisIndex - AltAzHalfSpan : -WindowHalfSpan;
+
+    private double RangeMax => IsGem ? GemFoldHalf : IsPolar ? PolarHalfSpan : IsAltAz ? AxisIndex + AltAzHalfSpan : WindowHalfSpan;
 
     private double RangeMid => (RangeMin + RangeMax) / 2;
 
     // Flip positions (centres of the green zones)
     private double[] FlipCentres => IsGem
         ? [90]
-        : IsPolar ? [-90, 90] : [IsAltAz ? AxisIndex + 180 : 0];
+        : IsPolar ? [-90, 90] : IsAltAz ? [AxisIndex - 180, AxisIndex + 180] : [0];
 
     private double AxisIndex => double.IsNaN(AxisIndexDeg) ? 0 : AxisIndexDeg;
 
-    // Alt/Az pier side: Normal from the index up to 180° beyond it, through the pole for the rest of the turn.
-    // The displayed span of the current side is drawn as a grey bar; it switches sides as the axis crosses the index.
+    // Alt/Az pier side: Normal from the index upwards, through the pole below it.
+    // The span of the current side is drawn as a grey bar; it switches sides as the axis crosses the index.
     private bool ShowPierSide => IsAltAz && HasAngle;
 
     private (double Left, double Right) PierSideSpan => AxisAngle >= AxisIndex
-        ? (Math.Max(RangeMin, AxisIndex), Math.Min(RangeMax, AxisIndex + 180))
-        : (Math.Max(RangeMin, AxisIndex + 180), Math.Min(RangeMax, AxisIndex + 360));
+        ? (AxisIndex, RangeMax)
+        : (RangeMin, AxisIndex);
 
-    // Degree ticks: Polar marks the flip positions and index, Alt/Az the ends and centre; the folded GEM bar has no angular scale.
-    private double[] TickValues => IsGem ? [] : IsPolar ? [-90, 0, 90] : [RangeMin, RangeMid, RangeMax];
+    // Degree ticks: Polar and Alt/Az mark the flip positions and index; the folded GEM bar has no angular scale.
+    private double[] TickValues => IsGem ? []
+        : IsPolar ? [-90, 0, 90]
+        : IsAltAz ? [AxisIndex - 180, AxisIndex, AxisIndex + 180]
+        : [RangeMin, RangeMid, RangeMax];
 
     // Signed angle from the GEM midpoint, wrapped to -180..180
     private double GemDelta => ((AxisAngle - GemMid + 180) % 360 + 360) % 360 - 180;
 
-    // Marker position. GEM: distance from the midpoint, pinned to the range. Others: wrapped about the midpoint, then pinned.
+    // Marker position, pinned to the range. GEM: distance from the midpoint. Alt/Az: the axis is not wrapped,
+    // as positions a turn apart are different cable positions. Others: wrapped about the midpoint.
     private double MarkerPosition
     {
         get
         {
             if (IsGem) return Math.Min(Math.Abs(GemDelta), GemFoldHalf);
+            if (IsAltAz) return Math.Clamp(AxisAngle, RangeMin, RangeMax);
             var half = (RangeMax - RangeMin) / 2;
             var delta = ((AxisAngle - RangeMid + 180) % 360 + 360) % 360 - 180;
             return RangeMid + Math.Clamp(delta, -half, half);

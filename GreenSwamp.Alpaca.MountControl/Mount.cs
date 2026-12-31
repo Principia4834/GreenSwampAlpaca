@@ -348,7 +348,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 switch (Settings.AlignmentMode)
                 {
                     case AlignmentMode.AltAz:
-                        return _actualAxisX >= 0.0 ? PointingState.Normal : PointingState.ThroughThePole;
+                        return _actualAxisX >= Settings.AxisIndexX ? PointingState.Normal : PointingState.ThroughThePole;
                     case AlignmentMode.Polar:
                         return (_appAxes.Y < 90.0000000001 && _appAxes.Y > -90.0000000001)
                             ? PointingState.Normal : PointingState.ThroughThePole;
@@ -851,9 +851,8 @@ namespace GreenSwamp.Alpaca.MountControl
             TryGetRawAxisSnapshot(out axisX, out axisY);
             var axes = new[] { axisX, axisY };
             
-            // The equatorial flip zones are defined in raw degrees
-            var position = Settings.AlignmentMode == AlignmentMode.AltAz ? Axes.AxesMountToApp(axes, Settings) : axes;
-            if (IsWithinFlipLimits(position))
+            // Flip zones are defined in raw degrees
+            if (IsWithinFlipLimits(axes))
             {
                 _flipOnNextGoto = true;
                 var useRaDec = Tracking || Settings.AlignmentMode != AlignmentMode.AltAz;
@@ -1644,6 +1643,8 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             _trackingProcessor?.PostTick();
         }
+
+        internal bool IsAltAzTrackingTimerRunning => _altAzTrackingTimer?.IsRunning == true;
 
         /// <summary>
         /// Start the AltAz tracking timer. Called exclusively from

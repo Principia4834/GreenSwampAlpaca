@@ -29,14 +29,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// </summary>
         private static bool IsWithinFlipLimits(SkySettings settings, double[] position)
         {
-            var absPos0 = Math.Abs(position[0]);
-            return settings.AlignmentMode switch
-            {
-                AlignmentMode.AltAz => (settings.AxisLimitX >= absPos0) && (absPos0 >= 360.0 - settings.AxisLimitX),
-                AlignmentMode.Polar or AlignmentMode.GermanPolar => FlipZoneGeometry.From(settings).IsInFlipZone(position[0]),
-                _ => throw new ArgumentOutOfRangeException(nameof(settings.AlignmentMode),
-                                        settings.AlignmentMode, "Unsupported alignment mode"),
-            };
+            return FlipZoneGeometry.From(settings).IsInFlipZone(position[0]);
         }
 
         /// <summary>
@@ -247,7 +240,7 @@ namespace GreenSwamp.Alpaca.MountControl
             switch (settings.AlignmentMode)
             {
                 case AlignmentMode.AltAz:
-                    if (alt[0] > 0)
+                    if (alt[0] > settings.AxisIndexX)
                     {
                         d[0] = alt[0] - 360;
                     }
@@ -274,6 +267,10 @@ namespace GreenSwamp.Alpaca.MountControl
             return d;
         }
 
+        /// <summary>Alt/Az axis 1 position of an azimuth, within 180° of the index position.</summary>
+        private static double AltAzAxisX(double azimuth, SkySettings settings) =>
+            settings.AxisIndexX + Range.Range180(azimuth - settings.AxisIndexX);
+
         /// <summary>
         /// convert a decimal Az/Alt positions to an axes positions.
         /// </summary>
@@ -291,7 +288,7 @@ namespace GreenSwamp.Alpaca.MountControl
             switch (settings.AlignmentMode)
             {
                 case AlignmentMode.AltAz:
-                    axes[0] = Range.Range180(azAlt[0]); // Azimuth range is -180 to 180
+                    axes[0] = AltAzAxisX(azAlt[0], settings);
                     axes[1] = azAlt[1];
                     //check for alternative position within hardware limits
                     b = AxesAppToMount(axes, settings);
@@ -535,7 +532,7 @@ namespace GreenSwamp.Alpaca.MountControl
                     // Convert to Alt/Az coordinates
                     axes = Coordinate.RaDec2AltAz(axes[0], axes[1], lst, settings.Latitude);
                     Array.Reverse(axes); // Swap to [Az, Alt]
-                    axes[0] = Range.Range180(axes[0]); // Azimuth range is -180 to 180
+                    axes[0] = AltAzAxisX(axes[0], settings);
 
                     // Check for alternative position within hardware limits
                     b = AxesAppToMount(axes, settings);
@@ -667,7 +664,7 @@ namespace GreenSwamp.Alpaca.MountControl
             switch (settings.AlignmentMode)
             {
                 case AlignmentMode.AltAz:
-                    return axes[0] >= 0.0
+                    return axes[0] >= settings.AxisIndexX
                         ? PointingState.Normal
                         : PointingState.ThroughThePole;
 

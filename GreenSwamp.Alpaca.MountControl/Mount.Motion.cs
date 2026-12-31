@@ -217,6 +217,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 if (rawPositions == null || double.IsNaN(rawPositions[0]) || double.IsNaN(rawPositions[1]))
                 { break; }
 
+                if (slewType == SlewType.SlewRaDec) FollowCableWrap(simTarget, rawPositions);
                 deltaDegree[0] = Range.Range180(simTarget[0] - rawPositions[0]);
                 deltaDegree[1] = Range.Range180(simTarget[1] - rawPositions[1]);
 
@@ -335,6 +336,8 @@ namespace GreenSwamp.Alpaca.MountControl
                     if (rawPositions == null || double.IsNaN(rawPositions[0]) || double.IsNaN(rawPositions[1]))
                     { break; }
 
+                    FollowCableWrap(simTargetNow, rawPositions);
+                    FollowCableWrap(simTargetAtTime, rawPositions);
                     deltaDegree[0] = Range.Range180(simTargetNow[0] - rawPositions[0]);
                     deltaDegree[1] = Range.Range180(simTargetNow[1] - rawPositions[1]);
 
@@ -680,6 +683,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 // Calculate error
                 var rawPositions = GetRawDegrees();
                 if (rawPositions == null || double.IsNaN(rawPositions[0]) || double.IsNaN(rawPositions[1])) { break; }
+                if (slewType == SlewType.SlewRaDec) FollowCableWrap(skyTarget, rawPositions);
                 deltaDegree[0] = Range.Range180((skyTarget[0] - rawPositions[0]));
                 deltaDegree[1] = Range.Range180(skyTarget[1] - rawPositions[1]);
                 LogMount(new MonitorEntry
@@ -843,6 +847,8 @@ namespace GreenSwamp.Alpaca.MountControl
 
                     // Fix 1 (continued): use skyTargetNow for the convergence delta, with Range180
                     // wrapping, so delta[0] ˜ 0 for a pure Dec pulse and no Axis1 goto is issued.
+                    FollowCableWrap(skyTargetNow, rawPositions);
+                    FollowCableWrap(skyTarget, rawPositions);
                     deltaDegree[0] = Range.Range180(skyTargetNow[0] - rawPositions[0]);
                     deltaDegree[1] = Range.Range180(skyTargetNow[1] - rawPositions[1]);
                     LogMount(new MonitorEntry

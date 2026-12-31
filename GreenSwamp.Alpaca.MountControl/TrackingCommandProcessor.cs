@@ -152,7 +152,8 @@ namespace GreenSwamp.Alpaca.MountControl
                     // Reset pending flag before processing so a new tick can be queued
                     // the moment the timer fires again, maintaining D5 latency.
                     Interlocked.Exchange(ref _tickPending, 0);
-                    if (_mount.IsMountRunning && _mount.Tracking)
+                    // A tick queued before the timer was stopped must not restart it
+                    if (_mount.IsMountRunning && _mount.Tracking && _mount.IsAltAzTrackingTimerRunning)
                         _mount.SetTracking();
                     break;
 
@@ -228,18 +229,21 @@ namespace GreenSwamp.Alpaca.MountControl
 
                 case HcAltAzPauseCommand:
                     // HC move starting in AltAz tracking mode.  Stop the predictor timer so
-                    // tick-based rate updates do not fight the HC motion, then switch to
-                    // Rate-based tracking and push those rates to the hardware.
+                    // it does not fight the HC motion. SetTracking() must not be called here
+                    // because it restarts the predictor.
                     _mount.StopAltAzTrackingTimerInternal();
                     _mount.SetAltAzTrackingRates(AltAzTrackingType.Rate);
-                    _mount.SetTracking();
                     break;
 
                 case HcAltAzResumeCommand hcr:
                     // HC motion has stopped.  Re-seed the predictor with the current sky
-                    // position and re-enable predictor-based tracking (which restarts the timer).
-                    _mount.SkyPredictor.Set(hcr.Ra, hcr.Dec);
-                    _mount.ApplyTracking(true);
+                    // position and resume predictor-based tracking (which restarts the timer),
+                    // unless tracking was switched off in the meantime.
+                    if (_mount.IsMountRunning && _mount.Tracking)
+                    {
+                        _mount.SkyPredictor.Set(hcr.Ra, hcr.Dec);
+                        _mount.SetTracking();
+                    }
                     PublishSnapshot();
                     break;
             }

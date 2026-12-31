@@ -49,9 +49,6 @@ namespace GreenSwamp.Alpaca.Server.Components
         /// <summary>Alt/Az axis 1 index position in degrees (the AxisIndexX setting).</summary>
         [Parameter] public double AxisIndexX { get; set; }
 
-        /// <summary>Alt/Az axis 1 hardware limit either side of the index in degrees (the AxisLimitX setting).</summary>
-        [Parameter] public double AxisLimitX { get; set; }
-
         private enum CoordMode { RaDec, AltAz, Optics }
         private CoordMode _coordMode = CoordMode.RaDec;
 

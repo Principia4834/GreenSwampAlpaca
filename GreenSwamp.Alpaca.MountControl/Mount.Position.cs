@@ -30,26 +30,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Get alternate position based on alignment mode.</summary>
         public double[] GetAlternatePosition(double[] position)
         {
-            return Settings.AlignmentMode switch
-            {
-                AlignmentMode.AltAz => GetAlternatePositionAltAz(position),
-                AlignmentMode.Polar or AlignmentMode.GermanPolar => GetAlternatePositionEquatorial(position),
-                _ => throw new ArgumentOutOfRangeException(nameof(Settings.AlignmentMode), Settings.AlignmentMode, "Unsupported alignment mode for alternate position calculation."),
-            };
-        }
-
-        /// <summary>Calculates which pair of axis positions is closer to a given position.</summary>
-        private static string ChooseClosestPosition(double position, IReadOnlyList<double> a, IReadOnlyList<double> b)
-        {
-            var val1 = Math.Abs(a[0] - position);
-            var val2 = Math.Abs(b[0] - position);
-            if (!(Math.Abs(val1 - val2) > 0)) { return "a"; }
-            return val1 < val2 ? "a" : "b";
-        }
-
-        /// <summary>GEM and Polar: in a flip zone take the shortest slew, outside it the index side.</summary>
-        private double[] GetAlternatePositionEquatorial(double[] position)
-        {
+            // In a flip zone take the shortest slew, outside it the index side
             var alt = Axes.GetAltAxisPosition(position, Settings);
             // Polar axis 1 is measured either side of the index
             if (Settings.AlignmentMode == AlignmentMode.Polar) alt[0] = Range.Range180(alt[0]);
@@ -86,31 +67,14 @@ namespace GreenSwamp.Alpaca.MountControl
             return chosen == alt ? alt : null;
         }
 
-        /// <summary>AltAz: within hardware limits get alternate position.</summary>
-        private double[] GetAlternatePositionAltAz(double[] position)
+        /// <summary>
+        /// Alt/Az: a moving sky target is followed on the cable wrap the mount is already on,
+        /// rather than unwinding a full turn to the other axis 1 position.
+        /// </summary>
+        internal void FollowCableWrap(double[] target, double[] current)
         {
-            if (!IsWithinFlipLimits(position)) { return null; }
-            var alt = Axes.GetAltAxisPosition(position, Settings);
-            double currentX = _actualAxisX;
-            double currentY = _actualAxisY;
-            TryGetRawAxisSnapshot(out currentX, out currentY);
-            var cl = ChooseClosestPosition(currentX, position, alt);
-            if (_flipOnNextGoto)
-            {
-                cl = cl == "a" ? "b" : "a";
-                LogMount(new MonitorEntry
-                {
-                    Datetime = HiResDateTime.UtcNow,
-                    Device = MonitorDevice.Server,
-                    Category = MonitorCategory.Server,
-                    Type = MonitorType.Information,
-                    Method = MethodBase.GetCurrentMethod()?.Name,
-                    Thread = Environment.CurrentManagedThreadId,
-                    Message = $"flip|{cl}|{currentX}|{position[0]}|{position[1]}|{alt[0]}|{alt[1]}"
-                });
-            }
-            if (cl != "b") { return null; }
-            return alt;
+            if (Settings.AlignmentMode != AlignmentMode.AltAz) return;
+            target[0] = current[0] + Range.Range180(target[0] - current[0]);
         }
 
         /// <summary>Get current local sidereal time.</summary>
@@ -134,13 +98,7 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Calculates if axis position is within the defined flip angle.</summary>
         public bool IsWithinFlipLimits(IReadOnlyList<double> position)
         {
-            var absPos0 = Math.Abs(position[0]);
-            return Settings.AlignmentMode switch
-            {
-                AlignmentMode.AltAz => (Settings.AxisLimitX >= absPos0) && (absPos0 >= 360.0 - Settings.AxisLimitX),
-                AlignmentMode.Polar or AlignmentMode.GermanPolar => FlipZoneGeometry.From(Settings).IsInFlipZone(position[0]),
-                _ => throw new InvalidOperationException(),
-            };
+            return FlipZoneGeometry.From(Settings).IsInFlipZone(position[0]);
         }
 
         #endregion

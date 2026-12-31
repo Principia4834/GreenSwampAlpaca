@@ -21,11 +21,11 @@
               folded about its midpoint: the bar shows distance from the midpoint (flip zone at the right end),
               with an LHA 00h / 12h label for the half of the travel the axis is in
               Polar - full axis 1 travel ±(90° + L)
-              Alt/Az - 180° ±90°
-              Flip    : each flip position ±FlipHalfRangeDeg filled with the theme success (green) colour (Polar: ±90°);
-                        Alt/Az: AxisIndexDeg + 360 - AxisLimitDeg to AxisIndexDeg + AxisLimitDeg
+              Alt/Az - full axis 1 travel Index ±(180° + L)
+              Flip    : each flip position ±FlipHalfRangeDeg filled with the theme success (green) colour
+                        (GEM 90°; Polar ±90°; Alt/Az Index ±180°)
               Side    : Alt/Az only - grey bar over the half of the travel on the current pier side, switching as the axis crosses the index
-    Limit   : German polar and Polar - the tracking limit margin at each end of the travel in the theme warning (amber) colour
+    Limit   : the tracking limit margin at the ends of the travel in the theme warning (amber) colour
     Marker  : vertical line at the axis 1 position, extending above the bar;
               pinned to the nearest end when the axis is outside the displayed span
     ViewBox : 0 0 200 56, rendered at Width px (as rem) so the text scales with UI zoom
@@ -35,7 +35,7 @@
     var markerX = X(MarkerPosition);
     var rangeMin = RangeMin;
     var rangeMax = RangeMax;
-    var amberWidth = IsGem || IsPolar ? Math.Min(TrackingLimit, (rangeMax - rangeMin) / 2) : 0;
+    var amberWidth = IsGem || IsPolar || IsAltAz ? Math.Min(TrackingLimit, (rangeMax - rangeMin) / 2) : 0;
 }
 
 <MudTooltip Text="@Loc["FlipBar_Tip"]" Placement="Placement.Top" Arrow="true" RootStyle="display:block;max-width:260px">

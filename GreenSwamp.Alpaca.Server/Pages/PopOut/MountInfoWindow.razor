@@ -32,7 +32,6 @@
                HourAngleLimit="@HourAngleLimit"
                AxisTrackingLimit="@AxisTrackingLimit"
                AxisIndexX="@AxisIndexX"
-               AxisLimitX="@AxisLimitX"
                DeviceLabel="@DeviceLabel" />
 </PopOutShell>
 
@@ -53,9 +52,6 @@
 
     private double AxisIndexX => SettingsService.GetAllDeviceSettings()
         .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.AxisIndexX ?? 0;
-
-    private double AxisLimitX => SettingsService.GetAllDeviceSettings()
-        .FirstOrDefault(device => device.DeviceNumber == DeviceNumber)?.AxisLimitX ?? 0;
 
     private string DeviceLabel
     {

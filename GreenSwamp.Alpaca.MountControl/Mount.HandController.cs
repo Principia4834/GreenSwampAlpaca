@@ -37,6 +37,14 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Whether an HC pulse-guide cycle is mid-pulse (between PulseGuide call and sleep).</summary>
         internal volatile bool HcPulseDone;
 
+        // AltAz settle loop that resumes tracking once the axes stop after an HC move.
+        // Each HC move cancels the previous loop so that only one ever polls the mount.
+        private const int HcResumePollMs = 50;
+        private static readonly TimeSpan HcResumeTimeout = TimeSpan.FromSeconds(30);
+        private readonly object _hcResumeLock = new();
+        private CancellationTokenSource? _hcResumeCts;
+        internal Task? HcResumeTask { get; private set; }
+
         /// <summary>
         /// Applies a hand-controller button press to the mount axes.
         /// Mirrors the former static SkyServer.HcMoves(), converted to instance-based.
@@ -94,6 +102,8 @@ namespace GreenSwamp.Alpaca.MountControl
                 default:
                     return;
             }
+
+            CancelHcTrackingResume();
 
             if (Settings.AlignmentMode == AlignmentMode.Polar)
             {
@@ -285,8 +295,9 @@ namespace GreenSwamp.Alpaca.MountControl
 
             // AltAz mode: pause predictor while axes are moving
             if (altAzMode && (change[0] != 0.0 || change[1] != 0.0) && Tracking)
+            {
                 _trackingProcessor?.Post(new HcAltAzPauseCommand());
-
+            }
             // Send commands to mount hardware
             switch (Settings.Mount)
             {
@@ -303,38 +314,79 @@ namespace GreenSwamp.Alpaca.MountControl
             // AltAz mode: when motion stops, re-seed predictor and resume tracking
             if (altAzMode && change[0] == 0.0 && change[1] == 0.0 && Tracking)
             {
-                var capturedRa = RightAscensionXForm;
-                var capturedDec = DeclinationXForm;
-                Task.Run(() =>
-                {
-                    var trackingRate = SkyGetRate();
-                    AxesRateOfChange.Reset();
-                    do
-                    {
-                        _mountPositionUpdatedEvent.Reset();
-                        UpdateSteps();
-                        _mountPositionUpdatedEvent.Wait(TimeSpan.FromMilliseconds(200));
-                        AxesRateOfChange.Update(_actualAxisX, _actualAxisY, HiResDateTime.UtcNow);
-                    } while ((AxesRateOfChange.AxisVelocity - trackingRate).Length > 1.1 * CurrentTrackingRate());
-
-                    capturedRa = RightAscensionXForm;
-                    capturedDec = DeclinationXForm;
-
-                    _trackingProcessor?.Post(new HcAltAzResumeCommand(capturedRa, capturedDec));
-
-                    var info = new MonitorEntry
-                    {
-                        Datetime = HiResDateTime.UtcNow,
-                        Device = MonitorDevice.Server,
-                        Category = MonitorCategory.Mount,
-                        Type = MonitorType.Information,
-                        Method = "HcMoves",
-                        Thread = Environment.CurrentManagedThreadId,
-                        Message = $"|RaDec SlewNone tracking|{capturedRa}|{capturedDec}"
-                    };
-                    LogMount(info);
-                });
+                StartHcTrackingResume();
             }
+        }
+
+        private void CancelHcTrackingResume()
+        {
+            lock (_hcResumeLock) _hcResumeCts?.Cancel();
+        }
+
+        private void StartHcTrackingResume()
+        {
+            lock (_hcResumeLock)
+            {
+                _hcResumeCts?.Cancel();
+                _hcResumeCts = new CancellationTokenSource();
+                var token = _hcResumeCts.Token;
+                HcResumeTask = Task.Run(() => ResumeTrackingWhenSettled(token));
+            }
+        }
+
+        private void ResumeTrackingWhenSettled(CancellationToken token)
+        {
+            var trackingRate = SkyGetRate();
+            var elapsed = Stopwatch.StartNew();
+            var previousAxes = new Vector(0.0, 0.0);
+            DateTime? previousTime = null;
+            var settled = false;
+
+            while (!settled && elapsed.Elapsed < HcResumeTimeout)
+            {
+                Thread.Sleep(HcResumePollMs);
+                if (token.IsCancellationRequested || !IsMountRunning) return;
+
+                _mountPositionUpdatedEvent.Reset();
+                UpdateSteps();
+                _mountPositionUpdatedEvent.Wait(TimeSpan.FromMilliseconds(200));
+
+                // A stale sample would read as zero velocity
+                var sampleTime = _stepsSample?.SampleUtc;
+                if (sampleTime == null || sampleTime <= previousTime) continue;
+
+                var axes = new Vector(_actualAxisX, _actualAxisY);
+                if (previousTime != null)
+                {
+                    var velocity = (axes - previousAxes) / (sampleTime.Value - previousTime.Value).TotalSeconds;
+                    settled = (velocity - trackingRate).Length <= 1.1 * CurrentTrackingRate();
+                }
+                previousAxes = axes;
+                previousTime = sampleTime;
+            }
+
+            var ra = RightAscensionXForm;
+            var dec = DeclinationXForm;
+
+            // Checked and posted under the lock so a cancelled loop cannot queue a resume behind a new pause
+            lock (_hcResumeLock)
+            {
+                if (token.IsCancellationRequested) return;
+                _trackingProcessor?.Post(new HcAltAzResumeCommand(ra, dec));
+            }
+
+            LogMount(new MonitorEntry
+            {
+                Datetime = HiResDateTime.UtcNow,
+                Device = MonitorDevice.Server,
+                Category = MonitorCategory.Mount,
+                Type = settled ? MonitorType.Information : MonitorType.Warning,
+                Method = nameof(HcMoves),
+                Thread = Environment.CurrentManagedThreadId,
+                Message = settled
+                    ? $"|RaDec SlewNone tracking|{ra}|{dec}"
+                    : $"|Axes not settled, tracking resumed|{ra}|{dec}"
+            });
         }
 
         /// <summary>
