@@ -1,8 +1,8 @@
 ﻿# Mount Limits - Design Summary and Verification Guide
 
-Last updated: 2026-12-30 21:32
+Last updated: 2026-12-31 12:24
 
-Basis: working tree on `master` (last commit `5e0b24d` plus uncommitted limit changes). The motion limit changes are built but **not tested**. This document describes what the code does, so any difference seen on the real mount is a finding. The exceptions are sections 1.1 and 1.2, which state the required flip zone and tracking limit definitions. Where the code differs from them, see sections 1.2 and 7.
+Basis: working tree on `master` (last commit `8ce739c` plus uncommitted Phase 5 changes). The unit tests pass. On a mount, Alt Az has been verified in the northern hemisphere. This document describes what the code does, so any difference seen on the real mount is a finding. Sections 1.1 and 1.2 also state the required flip zone and tracking limit definitions.
 
 ---
 
@@ -14,7 +14,7 @@ Basis: working tree on `master` (last commit `5e0b24d` plus uncommitted limit ch
 | Switch | Hardware Limits Enabled | Motion Limits On | Motion Limits On |
 | When | Always, for all motion | Before a slew starts | Every position check while tracking |
 | Result | All motion stops | Slew refused, mount does not move | Configured action |
-| Modes | AltAz, Polar, GEM | Horizon: all. Meridian: GEM | Horizon: all. Meridian: GEM |
+| Modes | AltAz, Polar, GEM | Horizon and flip zone: all | Horizon and tracking limit: all |
 
 **Motion Limits On is off in the supplied templates. Check it before testing motion limits.**
 
@@ -91,10 +91,9 @@ The margin is needed because the hardware limit stops all motion before the chos
 - **Alt Az, northern hemisphere:** with the zone at south, tracking reaches only the positive end.
 - **Alt Az, southern hemisphere:** with the zone at south, tracking reaches both ends. South is the side of the elevated pole, where targets cross in opposite directions above and below it.
 
-**Current code differences**
+**Settings that do not fit**
 
-- The tracking limit is implemented for GEM only (section 6.3). It already tests both ends.
-- There is no margin setting, and `F + T` is not checked against the hardware limit.
+The rule in section 1.1 (`F`) and rule 3 above (`F + T + M`) are checked while the mount is running, whether or not Motion Limits On is set. A failure writes one warning to the monitor log, and another only after the settings involved change. The warning gives the room (`L - |C - Index|`, the smaller of the two), `F`, `T` and `M`. Nothing is clamped or refused: the values are used as entered, and the hardware limit still stops the mount.
 
 ## 2. Which limits apply to which motion
 
@@ -115,14 +114,15 @@ If a slew, MoveAxis or hand controller move ends past a tracking limit and track
 |---|---|---|
 | Hardware Limits Enabled | `HardwareLimitsEnabled` | Hardware |
 | Axis 1 Index Position | `AxisIndexX` | Hardware. Alt Az: flip zone centre (section 1.1) |
-| Axis 1 (RA/Az) Hardware Limit ± | `AxisLimitX` | Hardware. Polar and Alt Az: also sets the flip zone width in the current code |
+| Axis 1 (RA/Az) Hardware Limit ± | `AxisLimitX` | Hardware |
 | Lower Dec/Alt Hardware Limit | `AxisLowerLimitY` | Hardware |
 | Upper Dec/Alt Hardware Limit | `AxisUpperLimitY` | Hardware |
 | Motion Limits On | `LimitsOn` | All motion limits |
-| Flip Angle | `HourAngleLimit` | Flip zone; meridian, slewing and tracking |
-| Tracking Limit After Flip Angle | `AxisTrackingLimit` | Meridian, tracking |
-| Flip/Tracking Limit Action | `MeridianTrackingAction` | Meridian, tracking |
-| Primary Action Park Position | `ParkLimitName` | Meridian, tracking |
+| Flip Angle (0-30°) | `HourAngleLimit` | Flip zone; slewing and tracking |
+| Tracking Limit After Flip Angle (0-15°) | `AxisTrackingLimit` | Tracking limit |
+| Not on screen (default 5°) | `AxisTrackingLimitMargin` | Tracking limit fit check (section 1.2) |
+| Flip/Tracking Limit Action | `MeridianTrackingAction` | Tracking limit |
+| Primary Action Park Position | `ParkLimitName` | Tracking limit |
 | Horizon Go To Limit | `HorizonLimit` | Horizon, slewing |
 | Horizon Tracking Limit | `AxisHzTrackingLimit` | Horizon, tracking |
 | Horizon Trigger Action | `HorizonTrackingAction` | Horizon, tracking |
@@ -147,6 +147,8 @@ In raw mount degrees:
 | Polar, OTA left | `180 - (AxisUpperLimitY + |latitude|)` | `180 - AxisLowerLimitY` |
 
 An axis is "at a limit" once it is at least 1 arc second beyond it.
+
+An Alt Az sync keeps axis 1 on the cable wrap the mount is already on: the recorded position is the one nearest the current position, even if it is more than 180° from the Index Position.
 
 ### 4.2 Triggers and results
 
@@ -180,14 +182,15 @@ Active only with Motion Limits On. A refused slew does not move the mount.
 - Applies whether or not tracking follows the slew.
 - RA/Dec targets are evaluated at the time of the request, not the time of arrival.
 
-### 5.2 Meridian (GEM only)
+### 5.2 Flip zone (all modes)
 
-- Rule: the final axis 1 app position `X` must be within the Flip Angle `F = HourAngleLimit`. This is the outer edge of the GEM flip zones (section 1.1).
+- Rule: the final axis 1 position `X` must not be beyond the outer edge of a flip zone (section 1.1). `X` is in raw mount degrees, in both hemispheres, and `F = HourAngleLimit`.
 
-| Hemisphere | Allowed |
+| Mount type | Allowed |
 |---|---|
-| North | `-F <= X <= 180 + F` |
-| South | `-180 - F <= X <= F` |
+| GEM | `-F <= X <= 180 + F` |
+| Polar | `-90 - F <= X <= 90 + F` |
+| Alt Az | `Index - 180 - F <= X <= Index + 180 + F` |
 
 - Tolerance: 1 arc second.
 - Message: "Target is beyond the meridian limit".
@@ -213,16 +216,17 @@ All must be true:
 - Breach: altitude `<= AxisHzTrackingLimit` **and falling** by more than 2 arc seconds.
 - A target below the limit but rising is left to track.
 
-### 6.3 Meridian (GEM only)
+### 6.3 Tracking limit (all modes)
 
-With `L = HourAngleLimit + AxisTrackingLimit` and axis 1 app position `X`:
+With `F = HourAngleLimit`, `T = AxisTrackingLimit` and axis 1 position `X` in raw mount degrees, in both hemispheres:
 
-| Hemisphere | Breach |
+| Mount type | Breach |
 |---|---|
-| North | `X >= 180 + L` or `X <= -L` |
-| South | `X >= L` or `X <= -180 - L` |
+| GEM | `X >= 180 + F + T` or `X <= -F - T` |
+| Polar | `X >= 90 + F + T` or `X <= -90 - F - T` |
+| Alt Az | `X >= Index + 180 + F + T` or `X <= Index - 180 - F - T` |
 
-If both limits are breached together, the meridian action is used.
+The action and messages keep the "Meridian" name in all modes. If both limits are breached together, the meridian action is used.
 
 ### 6.4 Actions
 
@@ -259,16 +263,9 @@ The park slew is a slew, so the hardware and slewing limits apply to it. **A par
 | Detection is periodic (`CheckInterval`, 2000 ms in the supplied template) | The mount travels past a limit before it stops. At higher rates this can be several degrees. **Set hardware limits with a margin** |
 | Stop action and pulse guides | A pulse already running is not explicitly cancelled (the hardware stop does cancel it) |
 | Tracking Off and rate offsets | The offsets are not cleared |
-| AltAz and Polar meridian/flip limits | Not implemented |
-| Flip zone, Polar side selection (1.1 rule 4) | No flip zone test, only a hardware limit test. Where `L` is greater than `90 + F`, a target outside the zone can be given either position |
-| Flip zone width, Polar and AltAz | Taken from the hardware limit (`L - 90` and `L - 180`), not the Flip Angle |
-| Flip zone, AltAz centre | The control code assumes an Index Position of 0° |
-| Flip zone edges, GEM | Excluded from the zone |
-| Flip zone, shortest slew (1.1 rule 3) | GEM compares axis 1 only. On a tie, the normal position is used, not the current side |
-| Flip zone within hardware limits (1.1 rule 1) | Not checked. The settings screen limits the Flip Angle to 0-30° only |
-| Flip indicator bar, Polar | Draws the zone around 0°, not ±90° |
+| Flip zone or tracking limit outside the hardware limits | Warned in the monitor log only (section 1.2). Nothing on screen |
 | ASCOM reachability check in AltAz and Polar | Applies the hardware limit values even when hardware limits are disabled |
-| Existing unit tests | Not run against these changes |
+| Southern hemisphere | Not verified on a mount |
 
 ---
 
@@ -294,6 +291,7 @@ The park slew is a slew, so the hardware and slewing limits apply to it. **A par
 | H7 | Turn tracking on while at the limit | Refused | |
 | H8 | Repeat H2 with Motion Limits Off | Same result | |
 | H9 | Note the overshoot at your fastest MoveAxis rate | Within your physical margin | |
+| H10 | Alt Az: move past azimuth 180° (axis 1 beyond ±180°), then sync to a nearby azimuth on the other side of 180° | Axis 1 changes only by the sync correction, not by 360° | |
 
 ### 8.2 Slewing limits
 
@@ -303,10 +301,11 @@ The park slew is a slew, so the hardware and slewing limits apply to it. **A par
 | S2 | Alt/Az GoTo below the limit | Refused | |
 | S3 | Park to a position below the limit | Refused | |
 | S4 | GoTo just above the limit | Accepted, completes without a tracking action during the slew | |
-| S5 | GEM: target or park position beyond the Flip Angle | Refused | |
-| S6 | GEM: your normal park and home positions | Accepted | |
+| S5 | All modes: park position beyond the Flip Angle (section 5.2) | Refused | |
+| S6 | All modes: your normal park and home positions | Accepted | |
 | S7 | Autohome | Completes | |
 | S8 | Motion Limits Off, repeat S1 | Accepted | |
+| S9 | Set a Flip Angle larger than the room (section 1.2) | One warning in the monitor log | |
 
 ### 8.3 Tracking limits
 
@@ -315,7 +314,7 @@ Repeat T1 to T4 for each action: Warning Only, Tracking Off, Stop, Park.
 | # | Test | Expected | Result |
 |---|---|---|---|
 | T1 | Setting target tracks down through the horizon limit | Action fires once | |
-| T2 | GEM: track past `Flip Angle + After Flip` | Action fires once | |
+| T2 | All modes: track past `Flip Angle + After Flip` (section 6.3) | Action fires once | |
 | T3 | Turn tracking on again while still past the limit | Action fires again | |
 | T4 | MoveAxis or hand controller back inside | Warning clears | |
 | T5 | GoTo a rising target below the tracking limit but above the Go To limit | Keeps tracking, no action | |

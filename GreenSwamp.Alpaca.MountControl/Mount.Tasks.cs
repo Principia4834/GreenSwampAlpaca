@@ -180,14 +180,14 @@ namespace GreenSwamp.Alpaca.MountControl
                             break;
                         case MountTaskName.SyncTarget:
                             var a = Transforms.CoordTypeToInternal(TargetRa, TargetDec, settings: settings);
-                            var targetR = Axes.RaDecToAxesXy([a.X, a.Y], settings);
+                            var targetR = KeepCableWrapOnSync(Axes.RaDecToAxesXy([a.X, a.Y], settings));
                             _ = new CmdAxisToDegrees(0, q, Axis.Axis1, targetR[0]);
                             _ = new CmdAxisToDegrees(0, q, Axis.Axis2, targetR[1]);
                             break;
                         case MountTaskName.SyncAltAz:
                             var altAzSync = _altAzSync;
                             var targetA = new[] { altAzSync.Y, altAzSync.X };
-                            targetA = Axes.AzAltToAxesXy(targetA, settings);
+                            targetA = KeepCableWrapOnSync(Axes.AzAltToAxesXy(targetA, settings));
                             _ = new CmdAxisToDegrees(0, q, Axis.Axis1, targetA[0]);
                             _ = new CmdAxisToDegrees(0, q, Axis.Axis2, targetA[1]);
                             break;
@@ -394,7 +394,7 @@ namespace GreenSwamp.Alpaca.MountControl
                             break;
                         case MountTaskName.SyncTarget:
                             var at = Transforms.CoordTypeToInternal(TargetRa, TargetDec, settings: settings);
-                            var targetR = Axes.RaDecToAxesXy([at.X, at.Y], settings);
+                            var targetR = KeepCableWrapOnSync(Axes.RaDecToAxesXy([at.X, at.Y], settings));
                             _ = new SkySyncAxis(0, q, Axis.Axis1, targetR[0]);
                             _ = new SkySyncAxis(0, q, Axis.Axis2, targetR[1]);
                             monitorItem.Message += $",{Utilities.HoursToHMS(at.X, "h ", ":", "", 2)}|{Utilities.DegreesToDMS(at.Y, " ", ":", "", 2)}|{targetR[0]}|{targetR[1]}";
@@ -403,7 +403,7 @@ namespace GreenSwamp.Alpaca.MountControl
                         case MountTaskName.SyncAltAz:
                             var altAzSyncPos = _altAzSync;
                             var targetAz = new[] { altAzSyncPos.Y, altAzSyncPos.X };
-                            targetAz = Axes.AzAltToAxesXy(targetAz, settings);
+                            targetAz = KeepCableWrapOnSync(Axes.AzAltToAxesXy(targetAz, settings));
                             _ = new SkySyncAxis(0, q, Axis.Axis1, targetAz[0]);
                             _ = new SkySyncAxis(0, q, Axis.Axis2, targetAz[1]);
                             monitorItem.Message += $",{altAzSyncPos.Y}|{altAzSyncPos.X}|{targetAz[0]}|{targetAz[1]}";

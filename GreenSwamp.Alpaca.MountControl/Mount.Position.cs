@@ -1,19 +1,20 @@
-﻿ /* Copyright(C) 2019-2026 Rob Morgan (robert.morgan.e@gmail.com)
- 
- This program is free software: you can redistribute it and/or modify
- it under the terms of the GNU General Public License as published
- by the Free Software Foundation, either version 3 of the License, or
- (at your option) any later version.
- 
- This program is distributed in the hope that it will be useful,
- but WITHOUT ANY WARRANTY; without even the implied warranty of
- MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- GNU General Public License for more details.
- 
- You should have received a copy of the GNU General Public License
- along with this program.  If not, see <https://www.gnu.org/licenses/>.
- */
- 
+﻿/* Copyright(C) 2025-2026 Andy Watson (andrew.w.watson@btinternet.com)
+Copyright(C) 2019-2026 Rob Morgan (robert.morgan.e@gmail.com)
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with this program.  If not, see <https://www.gnu.org/licenses/>.
+*/
+
 // Position, coordinate and limit methods.
 using ASCOM.Common.DeviceInterfaces;
 using GreenSwamp.Alpaca.Principles;
@@ -68,8 +69,18 @@ namespace GreenSwamp.Alpaca.MountControl
         }
 
         /// <summary>
-        /// Alt/Az: a moving sky target is followed on the cable wrap the mount is already on,
-        /// rather than unwinding a full turn to the other axis 1 position.
+        /// Alt/Az sync corrects the recorded position, so it must not move it a full turn to the other cable wrap.
+        /// </summary>
+        internal double[] KeepCableWrapOnSync(double[] target)
+        {
+            TryGetRawAxisSnapshot(out var currentX, out var currentY);
+            FollowCableWrap(target, [currentX, currentY]);
+            return target;
+        }
+
+        /// <summary>
+        /// Alt/Az: keeps a target on the cable wrap the mount is already on,
+        /// rather than a full turn away at the other axis 1 position.
         /// </summary>
         internal void FollowCableWrap(double[] target, double[] current)
         {

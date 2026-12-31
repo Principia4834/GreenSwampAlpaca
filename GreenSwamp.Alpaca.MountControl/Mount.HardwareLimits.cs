@@ -22,6 +22,43 @@ namespace GreenSwamp.Alpaca.MountControl
         private double _hardwarePenetrationPrev = double.NaN;
         private double _horizonReferenceAltitude = double.NaN;
 
+        // CheckAxisLimits runs on both the position loop and the tracking rate threads
+        private readonly object _flipZoneRoomLock = new();
+        private FlipZoneGeometry? _flipZoneRoomChecked;
+
+        /// <summary>
+        /// Warns, once for each change of the settings, when the flip zone or tracking limit does not fit inside
+        /// the hardware limits. The settings are used as entered.
+        /// </summary>
+        /// <returns>The warning logged, otherwise null.</returns>
+        internal string? CheckFlipZoneRoom()
+        {
+            var zone = FlipZoneGeometry.From(Settings);
+            lock (_flipZoneRoomLock)
+            {
+                if (zone == _flipZoneRoomChecked) return null;
+                _flipZoneRoomChecked = zone;
+            }
+
+            if (zone.ZoneFitsHardwareLimits && zone.TrackingLimitFitsHardwareLimits) return null;
+
+            var failure = zone.ZoneFitsHardwareLimits
+                ? "Tracking limit does not fit: flip angle + tracking limit + margin exceeds the room"
+                : "Flip zone does not fit: flip angle exceeds the room";
+            var message = $"{failure}|Room:{zone.HardwareRoom}|FlipAngle:{zone.FlipAngle}|TrackingLimit:{zone.TrackingLimit}|Margin:{zone.Margin}";
+            LogMount(new MonitorEntry
+            {
+                Datetime = HiResDateTime.UtcNow,
+                Device = MonitorDevice.Server,
+                Category = MonitorCategory.Mount,
+                Type = MonitorType.Warning,
+                Method = MethodBase.GetCurrentMethod()?.Name,
+                Thread = Environment.CurrentManagedThreadId,
+                Message = message
+            });
+            return message;
+        }
+
         /// <summary>True from the moment a hardware limit stops the mount until the mount is back inside its limits.</summary>
         public bool HardwareLimitActive => _hardwareLimitLatched;
 

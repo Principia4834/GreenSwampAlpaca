@@ -68,11 +68,11 @@
             <MudText Typo="Typo.subtitle2">@Loc["Lim_FlipHeader"]</MudText>
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_FlipAngle_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudNumericField T="double" @bind-Value="Device!.HourAngleLimit" @bind-Value:after="NotifyChanged"
-                                 Label="@Loc["GoTo_FlipAngle"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="180" Immediate="true" />
+                                 Label="@Loc["GoTo_FlipAngle"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="30" Immediate="true" />
             </MudTooltip>
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_AfterFlip_Tip"]" Placement="Placement.Right" Arrow="true">
                 <MudNumericField T="double" @bind-Value="Device!.AxisTrackingLimit" @bind-Value:after="NotifyChanged"
-                                 Label="@Loc["GoTo_TrackingLimitAfterFlip"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="90" Immediate="true" />
+                                 Label="@Loc["GoTo_TrackingLimitAfterFlip"]" Format="F2" Converter="@(NumericFieldConverter.Localized("F2"))" Min="0" Max="15" Immediate="true" />
             </MudTooltip>
 
             <MudTooltip Inline="false" RootStyle="max-width:260px" Text="@Loc["Lim_PrimaryHelpFlip"]" Placement="Placement.Right" Arrow="true">

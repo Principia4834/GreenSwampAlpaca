@@ -42,6 +42,9 @@ namespace GreenSwamp.Alpaca.MountControl
             // Hardware limits protect the mount and do not depend on the motion limits switch
             CheckHardwareLimits();
 
+            // Flip zones apply to slews even when the motion limits are off
+            CheckFlipZoneRoom();
+
             if (!Settings.LimitsOn)
             {
                 ClearLimitWarningState();
