@@ -661,7 +661,9 @@ namespace GreenSwamp.Alpaca.MountControl
             StopPecPlayback();
 
             // Stop all asynchronous operations
-            ResetMoveAxisStopChecks();
+            _rateMoveAxes = new Vector(0, 0);
+            _moveAxisActive = false;
+            if (_slewState == SlewType.SlewMoveAxis) _slewState = SlewType.SlewNone;
             TrackingMode = TrackingMode.Off;
             Tracking = false;
             _ctsGoTo?.Cancel();

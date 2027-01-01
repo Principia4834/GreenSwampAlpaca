@@ -2,6 +2,8 @@
 
 Generated: 2026-12-07 16:45 (DRAFT 1: diagrams A, B1-B5, C1-C5; review before publishing)
 
+Last updated: 2027-01-01 13:55 (C4 and C5: MoveAxis stop handling)
+
 Companion to `SerialTransaction-PositionReads-DesignDocument.md`. Diagrams are Mermaid and render on GitHub and in Visual Studio Code.
 Both command sets are shown. "Advanced" is the extended `:X` set (`:X10F` atomic position, `:X0001` status, `:X04` goto). "Basic" is the legacy set (`:j` position, `:f` status, `:G :H :M :J` goto).
 Positions are measured at 115,200 baud on COM3: `:X10F` 6.4 ms, `:X0001` about 2.1 ms, `:q` 1.9 ms, set commands 2-4 ms.
@@ -412,7 +414,8 @@ sequenceDiagram
 	SC->>SC: CleanupOperation: IsSlewing = false
 	M->>M: tail task polls IsSlewing, up to 10 s
 	alt Slew task finished in time
-		M->>M: ApplyTracking(remembered state), _slewState = None, StartMoveAxisStopChecks
+		M->>M: ApplyTracking(remembered state), _slewState = None
+
 	else Still slewing after 10 s
 		M->>M: log warning, tracking not restored
 	end
@@ -432,9 +435,9 @@ sequenceDiagram
 	M->>SC: Dispose cancels the active operation
 ```
 
-### C5. MoveAxis stop confirmation
+### C5. MoveAxis stop
 
-Code: `ConfirmMoveAxisStopAsync` (Mount.Lifecycle.cs 398-478): 200 ms samples, 5 s window (`MoveAxisStopConfirmSeconds`), 3 stable samples.
+Code: `Mount.RateMovePrimaryAxis` and `RateMoveSecondaryAxis` (Mount.cs), `WaitRateAxisStopped` and `CompleteRateMove` (Mount.Lifecycle.cs). Ported from GSServer `SkyServer`. The MoveAxis call returns only when this sequence ends.
 
 ```mermaid
 sequenceDiagram
@@ -445,22 +448,27 @@ sequenceDiagram
 	participant D as Device
 
 	C->>M: MoveAxis(axis, 0)
-	M->>M: MoveAxisStopPending = true (Slewing stays true)
-	loop every 200 ms, window 5 s
-		M->>Q: read position (SkyGetAxisPositionDate)
-		Q->>D: position read
-		alt Read Ok
-			D-->>M: position + seconds
-			M->>M: velocity vs expected rate within tolerance? stableSamples++ else reset
-			Note over M: 3 stable samples: clear pending, SetRateMoveSlewState, Slewing may clear
-		else Transient error (TimeoutException, ErrNoResponseAxisN)
-			M->>M: log, skip sample, continue
-		else Non-transient, non-finite data, or non-increasing timestamp
-			M->>M: _slewException = ex, pending kept, logged at Error
+	M->>M: rate = 0, _moveAxisActive stays true (Slewing stays true)
+	M->>Q: rate 0 command, wait for completion
+	Q->>D: stop axis
+	opt SkyWatcher
+		loop every 25 ms, at most 5 s
+			M->>Q: SkyIsAxisFullStop
+			Q->>D: status read
+			D-->>M: full stop?
 		end
 	end
-	M->>M: window elapsed: TimeoutException into _slewException, pending kept (never reports success without evidence)
+	opt No MoveAxis rate active
+		M->>Q: update position, wait up to 1 s
+	end
+	opt Tracking
+		M->>Q: SetTracking(axis)
+	end
+	M->>M: no rate active: clear MoveAxis slew state (Slewing may clear)
+	M-->>C: return
 ```
+
+If the 5 s full-stop poll expires, the sequence continues and no error is reported.
 
 ## Source gaps and follow-ups (found while drawing)
 

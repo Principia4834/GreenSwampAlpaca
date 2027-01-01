@@ -48,7 +48,6 @@ namespace GreenSwamp.Alpaca.MountControl
             };
             LogMount(monitorItem);
             CancelAllAsync();
-            PrepareMoveAxisStopChecks();
             _moveAxisActive = false;
             _rateMoveAxes.X = 0.0;
             _rateMoveAxes.Y = 0.0;
@@ -71,7 +70,6 @@ namespace GreenSwamp.Alpaca.MountControl
             _slewState = SlewType.SlewNone;
             Tracking = false;
             TrackingMode = TrackingMode.Off;
-            StartMoveAxisStopChecks();
         }
 
         /// <summary>Abort any active slew with optional start notification — instance version.</summary>
@@ -93,7 +91,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 Message = $"{_slewState}|{Tracking}"
             });
             abortSlewStarted?.Set();
-            var tracking = Tracking || _slewState == SlewType.SlewRaDec || _moveAxisActive;
+            var tracking = Tracking || _slewState == SlewType.SlewRaDec || MoveAxisRateActive;
             // Abort path is synchronous for all alignment modes — bypasses the tracking queue
             // to avoid consumer-dispatch latency during an abort.
             ApplyTracking(false);
@@ -117,7 +115,6 @@ namespace GreenSwamp.Alpaca.MountControl
                 _slewController.RequestCancellation();
             }
             CancelAllAsync();
-            PrepareMoveAxisStopChecks();
             _moveAxisActive = false;
             _rateMoveAxes.X = 0.0;
             _rateMoveAxes.Y = 0.0;
@@ -140,7 +137,6 @@ namespace GreenSwamp.Alpaca.MountControl
                 SkyPredictor.Set(RightAscensionXForm, DeclinationXForm);
             }
             ApplyTracking(tracking);
-            StartMoveAxisStopChecks();
             LogMount(new MonitorEntry
             {
                 Datetime = HiResDateTime.UtcNow,

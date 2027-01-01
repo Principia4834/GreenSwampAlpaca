@@ -1,6 +1,8 @@
 ﻿# Serial Transaction and Position Reads - Implementation Plan
 
-Last updated: 2026-12-06 21:33
+Last updated: 2027-01-01 13:55
+
+> **Superseded:** the MoveAxis velocity stop confirmation (`ConfirmMoveAxisStopAsync`, `ReadMoveAxisPosition`, `MoveAxisStopConfirmSeconds`) described below has been removed and replaced by the GSServer stop handling. See section C5 of `SerialTransaction-Sequences.md`.
 
 Prepared for Andy. Status: **PLAN ONLY - nothing implemented, nothing committed.**
 

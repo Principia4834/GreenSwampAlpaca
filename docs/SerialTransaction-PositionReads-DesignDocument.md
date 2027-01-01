@@ -1,6 +1,8 @@
 ﻿# Serial Transaction and Position Reads - Design of the Changes on Branch `SerialFix`
 
-Last updated: 2026-12-07 16:55
+Last updated: 2027-01-01 13:55
+
+> **Superseded:** the MoveAxis velocity stop confirmation (`ConfirmMoveAxisStopAsync`, `ReadMoveAxisPosition`, `MoveAxisStopConfirmSeconds`) described below has been removed and replaced by the GSServer stop handling. See section C5 of `SerialTransaction-Sequences.md`.
 
 Prepared for Andy. This document describes what the branch changed (commits `98237a8` to `be0ff9a`), layer by layer, and what it means for latency. It is a description of the code as it stands, not a plan. The phased plan and its per-phase status and deviations are in `SerialTransaction-PositionReads-ImplementationPlan.md`.
 

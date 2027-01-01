@@ -90,10 +90,6 @@ namespace GreenSwamp.Alpaca.MountControl
         // Backing fields
         internal Vector _rateMoveAxes;
         internal bool _moveAxisActive;
-        private readonly object _moveAxisStopLock = new();
-        private readonly bool[] _moveAxisStopPending = new bool[2];
-        private readonly int[] _moveAxisStopVersion = new int[2];
-        private readonly double[] _moveAxisStopRate = new double[2];
         private bool _flipOnNextGoto;
         internal SlewType _slewState;
         internal bool _snapPort1Result;
@@ -417,7 +413,6 @@ namespace GreenSwamp.Alpaca.MountControl
         public bool IsSlewing =>
             (_slewController?.IsSlewing == true) ||
             (Math.Abs(_rateMoveAxes.X) + Math.Abs(_rateMoveAxes.Y)) > 0 ||
-            MoveAxisStopPending ||
             _moveAxisActive ||
             _abortSlewInProgress ||
             _slewState != SlewType.SlewNone;
@@ -749,24 +744,25 @@ namespace GreenSwamp.Alpaca.MountControl
                 if (Math.Abs(_rateMoveAxes.X - value) < 0.0000000001) return;
                 ThrowIfOutwardAtHardwareLimit(0, value, "MoveAxis");
                 _rateMoveAxes.X = value;
-                var stopVersion = PrepareMoveAxisRateChange(0, value);
                 CancelAllAsync();
                 SetRateMoveSlewState();
+                Action waitForCommand;
                 switch (Settings.Mount)
                 {
                     case MountType.Simulator:
-                        _ = new CmdMoveAxisRate(SimQueue!.NewId, SimQueue, Axis.Axis1, _rateMoveAxes.X);
+                        var simCommand = new CmdMoveAxisRate(SimQueue!.NewId, SimQueue, Axis.Axis1, _rateMoveAxes.X);
+                        waitForCommand = () => SimQueue.GetCommandResult(simCommand);
                         break;
                     case MountType.SkyWatcher:
-                        // When ending MoveAxis with tracking enabled, SetTracking supplies the final rate directly.
-                        if (_rateMoveAxes.X != 0.0 || !Tracking)
-                            _ = new SkyAxisSlew(SkyQueue!.NewId, SkyQueue, Axis.Axis1, _rateMoveAxes.X);
+                        var skyCommand = new SkyAxisSlew(SkyQueue!.NewId, SkyQueue, Axis.Axis1, _rateMoveAxes.X);
+                        waitForCommand = () => SkyQueue.GetCommandResult(skyCommand);
                         break;
                     default:
                         throw new ArgumentOutOfRangeException();
                 }
-                if (Tracking) this.SetTracking(TelescopeAxis.Primary);
-                if (value == 0.0) StartMoveAxisStopCheck(0, stopVersion);
+                // Stopping: the axis must finish decelerating before tracking is restored
+                if (value == 0.0) WaitRateAxisStopped(waitForCommand, Axis.Axis1);
+                CompleteRateMove(TelescopeAxis.Primary);
                 LogMount($"RateMovePrimaryAxis|{_rateMoveAxes.X}|offset:{_skyTrackingOffset[0]}");
             }
         }
@@ -780,24 +776,25 @@ namespace GreenSwamp.Alpaca.MountControl
                 if (Math.Abs(_rateMoveAxes.Y - value) < 0.0000000001) return;
                 ThrowIfOutwardAtHardwareLimit(1, value, "MoveAxis");
                 _rateMoveAxes.Y = value;
-                var stopVersion = PrepareMoveAxisRateChange(1, value);
                 CancelAllAsync();
                 SetRateMoveSlewState();
+                Action waitForCommand;
                 switch (Settings.Mount)
                 {
                     case MountType.Simulator:
-                        _ = new CmdMoveAxisRate(SimQueue!.NewId, SimQueue, Axis.Axis2, _rateMoveAxes.Y);
+                        var simCommand = new CmdMoveAxisRate(SimQueue!.NewId, SimQueue, Axis.Axis2, _rateMoveAxes.Y);
+                        waitForCommand = () => SimQueue.GetCommandResult(simCommand);
                         break;
                     case MountType.SkyWatcher:
-                        // When ending MoveAxis with tracking enabled, SetTracking supplies the final rate directly.
-                        if (_rateMoveAxes.Y != 0.0 || !Tracking)
-                            _ = new SkyAxisSlew(SkyQueue!.NewId, SkyQueue, Axis.Axis2, _rateMoveAxes.Y);
+                        var skyCommand = new SkyAxisSlew(SkyQueue!.NewId, SkyQueue, Axis.Axis2, _rateMoveAxes.Y);
+                        waitForCommand = () => SkyQueue.GetCommandResult(skyCommand);
                         break;
                     default:
                         throw new ArgumentOutOfRangeException();
                 }
-                if (Tracking) this.SetTracking(TelescopeAxis.Secondary);
-                if (value == 0.0) StartMoveAxisStopCheck(1, stopVersion);
+                // Stopping: the axis must finish decelerating before tracking is restored
+                if (value == 0.0) WaitRateAxisStopped(waitForCommand, Axis.Axis2);
+                CompleteRateMove(TelescopeAxis.Secondary);
                 LogMount($"RateMoveSecondaryAxis|{_rateMoveAxes.Y}|offset:{_skyTrackingOffset[1]}");
             }
         }
@@ -943,7 +940,7 @@ namespace GreenSwamp.Alpaca.MountControl
                 // A second abort would capture the transient Tracking=false set below and lose the pre-abort state
                 if (_abortSlewInProgress) return;
                 _abortSlewInProgress = true;
-                tracking = Tracking || _slewState == SlewType.SlewRaDec || _moveAxisActive;
+                tracking = Tracking || _slewState == SlewType.SlewRaDec || MoveAxisRateActive;
             }
 
             try
@@ -986,7 +983,6 @@ namespace GreenSwamp.Alpaca.MountControl
                         SkyPredictor.Set(RightAscensionXForm, DeclinationXForm);
                     ApplyTracking(tracking);
                     _slewState = SlewType.SlewNone;
-                    StartMoveAxisStopChecks();
                     LogMount($"AbortSlewAsync|restored tracking:{tracking}");
                 }
                 catch (Exception ex)
@@ -1022,7 +1018,6 @@ namespace GreenSwamp.Alpaca.MountControl
             // Mount.IsSlewing stays true via _slewController?.IsSlewing until that completes.
             _slewController?.RequestCancellation();
             CancelAllAsync();
-            PrepareMoveAxisStopChecks();
             _moveAxisActive = false;
             _rateMoveAxes = new Vector(0, 0);
             _rateRaDec = new Vector(0, 0);
@@ -1055,8 +1050,8 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Determine side of pier for given RA/Dec — L: uses this device's SideOfPier and settings.</summary>
         public PointingState DetermineSideOfPier(double rightAscension, double declination)
         {
-            if (Settings.AlignmentMode == AlignmentMode.AltAz)
-                return PointingState.Unknown;
+            //if (Settings.AlignmentMode == AlignmentMode.AltAz)
+            //    return PointingState.Unknown;
             var sop = SideOfPier;
             var flipReq = Axes.IsFlipRequired([rightAscension, declination], Settings, sop,
                 selectAlternatePosition: GetAlternatePosition);
