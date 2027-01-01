@@ -138,6 +138,22 @@ public class AltAzFlipZoneTests : IDisposable
     }
 
     [Theory]
+    [InlineData(90, 90, false, PointingState.Normal)]
+    [InlineData(90, -90, false, PointingState.ThroughThePole)]
+    [InlineData(-90, 90, false, PointingState.Normal)]
+    [InlineData(170, 175, false, PointingState.Normal)]
+    [InlineData(170, 175, true, PointingState.ThroughThePole)]
+    public void DetermineSideOfPier_IsTheSideTheGoToEndsOn(double currentX, double azimuth, bool flip, PointingState expected)
+    {
+        var mount = NewMount();
+        SetPosition(mount, currentX, 40);
+        mount.FlipOnNextGoto = flip;
+        var raDec = Axes.AxesXyToRaDec([azimuth, 40], mount.Settings);
+
+        Assert.Equal(expected, mount.DetermineSideOfPier(raDec[0], raDec[1]));
+    }
+
+    [Theory]
     [InlineData(198, -164, 196)]
     [InlineData(-198, 164, -196)]
     [InlineData(10, 12, 12)]

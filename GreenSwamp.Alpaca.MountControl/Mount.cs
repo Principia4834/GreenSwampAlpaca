@@ -337,31 +337,8 @@ namespace GreenSwamp.Alpaca.MountControl
 
         public double Lha => Coordinate.Ra2Ha12(RightAscensionXForm, SiderealTime);
 
-        // Computed pier-side (same logic as static SkyServer.SideOfPier)
-        public PointingState SideOfPier
-        {
-            get
-            {
-                switch (Settings.AlignmentMode)
-                {
-                    case AlignmentMode.AltAz:
-                        return _actualAxisX >= Settings.AxisIndexX ? PointingState.Normal : PointingState.ThroughThePole;
-                    case AlignmentMode.Polar:
-                        return (_appAxes.Y < 90.0000000001 && _appAxes.Y > -90.0000000001)
-                            ? PointingState.Normal : PointingState.ThroughThePole;
-                    case AlignmentMode.GermanPolar:
-                        bool southernHemisphere = Settings.Latitude < 0;
-                        if (southernHemisphere)
-                            return (_appAxes.Y < 90.0000000001 && _appAxes.Y > -90.0000000001)
-                                ? PointingState.ThroughThePole : PointingState.Normal;
-                        else
-                            return (_appAxes.Y < 90.0000000001 && _appAxes.Y > -90.0000000001)
-                                ? PointingState.Normal : PointingState.ThroughThePole;
-                    default:
-                        return PointingState.Unknown;
-                }
-            }
-        }
+        public PointingState SideOfPier =>
+            Axes.CalculateSideOfPier([_actualAxisX, _actualAxisY], Settings);
 
         // AtHome — cached state with change logging (appAxes vs homeAxes)
         private volatile bool _atHome;
@@ -834,7 +811,7 @@ namespace GreenSwamp.Alpaca.MountControl
             }
         }
 
-        /// <summary>Gets or sets whether the next GoTo will flip the pier side (GEM only).</summary>
+        /// <summary>Gets or sets whether the next GoTo will flip the pier side.</summary>
         public bool FlipOnNextGoto
         {
             get => _flipOnNextGoto;
@@ -844,6 +821,8 @@ namespace GreenSwamp.Alpaca.MountControl
         /// <summary>Set SideOfPier (triggers pier flip).</summary>
         public void SetSideOfPier(PointingState value)
         {
+            if (value == SideOfPier) return;
+
             double axisX = _actualAxisX;
             double axisY = _actualAxisY;
             TryGetRawAxisSnapshot(out axisX, out axisY);
@@ -853,6 +832,7 @@ namespace GreenSwamp.Alpaca.MountControl
             if (IsWithinFlipLimits(axes))
             {
                 _flipOnNextGoto = true;
+                // Equatorial modes always use RA/Dec: Alt/Az loses axis 1 when the mount points at the pole
                 var useRaDec = Tracking || Settings.AlignmentMode != AlignmentMode.AltAz;
                 double[] target = useRaDec ? [RightAscensionXForm, DeclinationXForm] : [Azimuth, Altitude];
                 var slewType = useRaDec ? SlewType.SlewRaDec : SlewType.SlewAltAz;
@@ -873,7 +853,6 @@ namespace GreenSwamp.Alpaca.MountControl
                 }
                 else
                 {
-                    // Always RA/Dec: Alt/Az loses axis 1 when the mount points at the pole
                     _ = SlewAltAzAsync(Altitude, Azimuth);
                 }
                 LogMount($"SetSideOfPier|{value}|limit:{Settings.HourAngleLimit}|{axisX}|{axisY}");
@@ -1047,21 +1026,13 @@ namespace GreenSwamp.Alpaca.MountControl
             return ax != 0 && ax <= Settings.NumMoveAxis;
         }
 
-        /// <summary>Determine side of pier for given RA/Dec — L: uses this device's SideOfPier and settings.</summary>
+        /// <summary>Pointing state the mount would be in after a GoTo to the RA/Dec issued now.</summary>
         public PointingState DetermineSideOfPier(double rightAscension, double declination)
         {
-            //if (Settings.AlignmentMode == AlignmentMode.AltAz)
-            //    return PointingState.Unknown;
-            var sop = SideOfPier;
-            var flipReq = Axes.IsFlipRequired([rightAscension, declination], Settings, sop,
-                selectAlternatePosition: GetAlternatePosition);
-            LogMount($"DetermineSideOfPier|Ra:{rightAscension}|Dec:{declination}|Flip:{flipReq}|SoP:{sop}");
-            return sop switch
-            {
-                PointingState.Normal => flipReq ? PointingState.ThroughThePole : PointingState.Normal,
-                PointingState.ThroughThePole => flipReq ? PointingState.Normal : PointingState.ThroughThePole,
-                _ => PointingState.Unknown
-            };
+            var target = MapSlewTargetToAxes([rightAscension, declination], SlewType.SlewRaDec);
+            var destination = Axes.CalculateSideOfPier(target, Settings);
+            LogMount($"DetermineSideOfPier|Ra:{rightAscension}|Dec:{declination}|SoP:{SideOfPier}|Destination:{destination}");
+            return destination;
         }
 
         /// <summary>Start GoTo Home — L: uses this device's HomeAxes, AtHome, and SlewAsync.</summary>

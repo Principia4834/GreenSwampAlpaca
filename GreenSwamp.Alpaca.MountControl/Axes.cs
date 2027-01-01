@@ -25,14 +25,6 @@ namespace GreenSwamp.Alpaca.MountControl
     public static class Axes
     {
         /// <summary>
-        /// Check if position is within flip limits using settings values
-        /// </summary>
-        private static bool IsWithinFlipLimits(SkySettings settings, double[] position)
-        {
-            return FlipZoneGeometry.From(settings).IsInFlipZone(position[0]);
-        }
-
-        /// <summary>
         /// Convert internal mount axis degrees to mount with correct hemisphere
         /// </summary>
         /// <param name="settings">Mount settings</param>
@@ -578,131 +570,27 @@ namespace GreenSwamp.Alpaca.MountControl
         }
 
         /// <summary>
-        /// Determine if a flip is needed to reach the RA/Dec coordinates
+        /// Pointing state of a mount axes position
         /// </summary>
-        /// <param name="raDec">Target RA/Dec coordinates [RA in hours, Dec in degrees]</param>
-        /// <param name="settings">Mount settings</param>
-        /// <param name="sideOfPier">Current side of pier state</param>
-        /// <param name="lst">Local Sidereal Time in hours; computed from settings if null</param>
-        /// <param name="selectAlternatePosition">The GoTo position selection, so the answer matches the slew; null assumes a flip zone target stays on this side</param>
-        /// <returns>True if flip is required to reach target, false otherwise</returns>
-        internal static bool IsFlipRequired(
-            IReadOnlyList<double> raDec,
-            SkySettings settings,
-            PointingState sideOfPier,
-            double? lst = null,
-            Func<double[], double[]?>? selectAlternatePosition = null)
-        {
-            var axes = new[] { raDec[0], raDec[1] };
-            double lstVal = lst ?? Time.Lst(JDate.Epoch2000Days(), JDate.Ole2Jd(HiResDateTime.UtcNow), false, settings.Longitude);
-
-            switch (settings.AlignmentMode)
-            {
-                case AlignmentMode.AltAz:
-                    // AltAz mounts don't need meridian flips
-                    return false;
-
-                case AlignmentMode.GermanPolar:
-                case AlignmentMode.Polar:
-                    // Convert RA/Dec to mount axes (HA/Dec)
-                    axes[0] = (lstVal - axes[0]) * 15.0; // RA to HA in degrees
-                    if (settings.Latitude < 0)
-                        axes[1] = -axes[1];
-                    axes[0] = Range.Range360(axes[0]);
-
-                    // Adjust axes to be through the pole if needed
-                    if (axes[0] > 180.0 || axes[0] < 0)
-                    {
-                        axes[0] += 180;
-                        axes[1] = 180 - axes[1];
-                    }
-
-                    axes = Range.RangeAxesXy(axes);
-
-                    // Convert to mount coordinates
-                    var b = AxesAppToMount(axes, settings);
-
-                    if (selectAlternatePosition != null)
-                    {
-                        b = selectAlternatePosition(b) ?? b;
-                    }
-                    // Check if target is within flip limits (no flip needed)
-                    else if (IsWithinFlipLimits(settings, b))
-                    {
-                        return false;
-                    }
-
-                    // Check if current SideOfPier is valid
-                    if (sideOfPier == PointingState.Unknown)
-                    {
-                        return false; // Can't determine flip requirement without current state
-                    }
-
-                    // Calculate what side of pier the target would be on
-                    // Polar side of pier is defined on app axes, GEM on raw axes
-                    var targetSideOfPier = CalculateSideOfPier(
-                        settings.AlignmentMode == AlignmentMode.Polar ? AxesMountToApp(b, settings) : b, settings);
-
-                    // Flip is required if target side differs from current side
-                    return targetSideOfPier != sideOfPier;
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(settings.AlignmentMode),
-                        settings.AlignmentMode,
-                        "Unsupported alignment mode");
-            }
-        }
-
-        /// <summary>
-        /// Calculate side of pier for given mount axes position
-        /// </summary>
-        /// <param name="axes">Mount axes position [X, Y] in degrees</param>
+        /// <param name="rawAxes">Raw mount axes position [X, Y] in degrees</param>
         /// <param name="settings">Mount settings</param>
         /// <returns>PointingState indicating side of pier</returns>
-        internal static PointingState CalculateSideOfPier(double[] axes, SkySettings settings)
+        internal static PointingState CalculateSideOfPier(double[] rawAxes, SkySettings settings)
         {
-            switch (settings.AlignmentMode)
+            if (settings.AlignmentMode == AlignmentMode.AltAz)
             {
-                case AlignmentMode.AltAz:
-                    return axes[0] >= settings.AxisIndexX
-                        ? PointingState.Normal
-                        : PointingState.ThroughThePole;
-
-                case AlignmentMode.Polar:
-                    return (axes[1] < 90.0000000001 && axes[1] > -90.0000000001)
-                        ? PointingState.Normal
-                        : PointingState.ThroughThePole;
-
-                case AlignmentMode.GermanPolar:
-                    switch (settings.Mount)
-                    {
-                        case MountType.Simulator:
-                        case MountType.SkyWatcher:
-                            bool isWithinDecRange = (axes[1] < 90.0 && axes[1] > -90.0);
-                            if (settings.Latitude < 0)
-                            {
-                                return isWithinDecRange
-                                    ? PointingState.Normal
-                                    : PointingState.ThroughThePole;
-                            }
-                            else
-                            {
-                                return isWithinDecRange
-                                    ? PointingState.ThroughThePole
-                                    : PointingState.Normal;
-                            }
-
-                        default:
-                            throw new ArgumentOutOfRangeException(nameof(settings.Mount),
-                                settings.Mount,
-                                "Unsupported mount type");
-                    }
-
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(settings.AlignmentMode),
-                        settings.AlignmentMode,
-                        "Unsupported alignment mode");
+                return rawAxes[0] >= settings.AxisIndexX
+                    ? PointingState.Normal
+                    : PointingState.ThroughThePole;
             }
+
+            var appY = AxesMountToApp(rawAxes, settings)[1];
+            var isWithinDecRange = appY < 90.0000000001 && appY > -90.0000000001;
+            // German polar pointing states are mirrored in the southern hemisphere
+            var mirrored = settings.AlignmentMode == AlignmentMode.GermanPolar && settings.Latitude < 0;
+            return isWithinDecRange != mirrored
+                ? PointingState.Normal
+                : PointingState.ThroughThePole;
         }
     }
 }

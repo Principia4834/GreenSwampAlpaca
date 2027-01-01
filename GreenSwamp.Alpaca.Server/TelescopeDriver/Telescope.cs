@@ -854,6 +854,8 @@ namespace GreenSwamp.Alpaca.Server.TelescopeDriver
             set
             {
                 CheckCapability(_mount.Settings.CanSetPierSide, "SideOfPier", true);
+                if (value is not (PointingState.Normal or PointingState.ThroughThePole))
+                    throw new InvalidValueException("SideOfPier", $"{value}", "Normal or ThroughThePole");
                 MonitorEntry monitorItem;
                 if (value == _mount.SideOfPier)
                 {

@@ -154,20 +154,20 @@ public class GemFlipZoneTests : IDisposable
     [Theory]
     [InlineData(10, 1)]
     [InlineData(10, -1)]
-    public void IsFlipRequired_MatchesGoToSelection(double haDegrees, int side)
+    public void DetermineSideOfPier_MatchesGoToSelection(double haDegrees, int side)
     {
         var mount = NewMount();
-        const double lst = 12;
+        var lst = mount.SiderealTime;
         var raDec = new[] { lst - haDegrees / 15.0, 40.0 };
         // Park the mount at the far side position, so the shortest slew keeps it there
         var natural = Axes.RaDecToAxesXy(raDec, mount.Settings, lst);
         var target = side > 0 ? natural : Axes.GetAltAxisPosition(natural, mount.Settings);
         SetPosition(mount, target[0], target[1]);
-        var sop = Axes.CalculateSideOfPier(target, mount.Settings);
+        var sop = mount.SideOfPier;
 
-        Assert.False(Axes.IsFlipRequired(raDec, mount.Settings, sop, lst, mount.GetAlternatePosition));
+        Assert.Equal(sop, mount.DetermineSideOfPier(raDec[0], raDec[1]));
 
         mount.FlipOnNextGoto = true;
-        Assert.True(Axes.IsFlipRequired(raDec, mount.Settings, sop, lst, mount.GetAlternatePosition));
+        Assert.NotEqual(sop, mount.DetermineSideOfPier(raDec[0], raDec[1]));
     }
 }

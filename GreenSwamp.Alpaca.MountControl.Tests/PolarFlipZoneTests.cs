@@ -136,19 +136,18 @@ public class PolarFlipZoneTests : IDisposable
     [InlineData(50, PolarMode.Left)]
     [InlineData(-33, PolarMode.Right)]
     [InlineData(-33, PolarMode.Left)]
-    public void IsFlipRequired_MatchesGoToSelection(double latitude, PolarMode polarMode)
+    public void DetermineSideOfPier_MatchesGoToSelection(double latitude, PolarMode polarMode)
     {
         var mount = NewMount(latitude, polarMode);
-        const double lst = 12;
+        var lst = mount.SiderealTime;
         var raDec = new[] { lst - 85 / 15.0, latitude < 0 ? -60.0 : 60.0 };
         var natural = Axes.RaDecToAxesXy(raDec, mount.Settings, lst);
         SetPosition(mount, natural[0], natural[1]);
-        // Same frame as Mount.SideOfPier
-        var sop = Axes.CalculateSideOfPier(Axes.AxesMountToApp(natural, mount.Settings), mount.Settings);
+        var sop = mount.SideOfPier;
 
-        Assert.False(Axes.IsFlipRequired(raDec, mount.Settings, sop, lst, mount.GetAlternatePosition));
+        Assert.Equal(sop, mount.DetermineSideOfPier(raDec[0], raDec[1]));
 
         mount.FlipOnNextGoto = true;
-        Assert.True(Axes.IsFlipRequired(raDec, mount.Settings, sop, lst, mount.GetAlternatePosition));
+        Assert.NotEqual(sop, mount.DetermineSideOfPier(raDec[0], raDec[1]));
     }
 }
