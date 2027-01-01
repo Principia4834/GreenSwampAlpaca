@@ -69,13 +69,24 @@ namespace GreenSwamp.Alpaca.MountControl
         }
 
         /// <summary>
-        /// Alt/Az sync corrects the recorded position, so it must not move it a full turn to the other cable wrap.
+        /// A sync corrects the recorded position, so the target stays on the cable wrap (Alt/Az)
+        /// or axis orientation (Polar) the mount is already on.
         /// </summary>
-        internal double[] KeepCableWrapOnSync(double[] target)
+        internal double[] KeepOrientationOnSync(double[] target)
         {
             TryGetRawAxisSnapshot(out var currentX, out var currentY);
             FollowCableWrap(target, [currentX, currentY]);
-            return target;
+            if (Settings.AlignmentMode != AlignmentMode.Polar) return target;
+
+            var alt = Axes.GetAltAxisPosition(target, Settings);
+            alt[0] = Range.Range180(alt[0]);
+            alt[1] = Range.Range180(alt[1]);
+
+            double Distance(double[] p) => Math.Max(
+                Math.Abs(Range.Range180(p[0] - currentX)),
+                Math.Abs(Range.Range180(p[1] - currentY)));
+
+            return Distance(alt) < Distance(target) ? alt : target;
         }
 
         /// <summary>

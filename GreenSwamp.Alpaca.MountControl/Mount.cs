@@ -1195,7 +1195,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             if (!Settings.SyncLimitOn) { return true; }
             if (Settings.NoSyncPastMeridian) { return false; }
-            var xy = Axes.RaDecToAxesXy([ra, dec], Settings);
+            var xy = KeepOrientationOnSync(Axes.RaDecToAxesXy([ra, dec], Settings));
             var target = Axes.AxesMountToApp(xy, Settings);
             var current = new[] { _appAxes.X, _appAxes.Y };
             var a = Range.Range180(target[0] - current[0]);
@@ -1220,7 +1220,7 @@ namespace GreenSwamp.Alpaca.MountControl
         {
             if (!Settings.SyncLimitOn) { return true; }
             if (Settings.NoSyncPastMeridian) { return false; }
-            var xy = Axes.AzAltToAxesXy([az, alt], Settings);
+            var xy = KeepOrientationOnSync(Axes.AzAltToAxesXy([az, alt], Settings));
             var target = Axes.AxesMountToApp(xy, Settings);
             var current = new[] { _appAxes.X, _appAxes.Y };
             if (Settings.AlignmentMode == AlignmentMode.AltAz)

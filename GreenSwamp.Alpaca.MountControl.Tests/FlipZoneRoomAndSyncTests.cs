@@ -107,7 +107,7 @@ public class FlipZoneRoomAndSyncTests : IDisposable
         var mount = NewMount(AlignmentMode.AltAz, 0, 210);
         SetPosition(mount, currentX, 40);
 
-        var axes = mount.KeepCableWrapOnSync(Axes.AzAltToAxesXy([azimuth, 40], mount.Settings));
+        var axes = mount.KeepOrientationOnSync(Axes.AzAltToAxesXy([azimuth, 40], mount.Settings));
 
         Assert.Equal(expected, axes[0], 6);
         Assert.Equal(40, axes[1], 6);
@@ -121,8 +121,22 @@ public class FlipZoneRoomAndSyncTests : IDisposable
         var mount = NewMount(mode, 0, 180);
         SetPosition(mount, 170, 40);
 
-        var axes = mount.KeepCableWrapOnSync([-170, 40]);
+        var axes = mount.KeepOrientationOnSync([-170, 40]);
 
         Assert.Equal(-170, axes[0], 6);
+    }
+
+    [Fact]
+    public void PolarSyncStaysOnTheCurrentAxisOrientation()
+    {
+        var mount = NewMount(AlignmentMode.Polar, 0, 180);
+        var target = Axes.AzAltToAxesXy([151, 51], mount.Settings);
+        var other = Axes.GetAltAxisPosition(target, mount.Settings);
+        SetPosition(mount, other[0] + 1, other[1] + 1);
+
+        var axes = mount.KeepOrientationOnSync(target);
+
+        Assert.Equal(Principles.Range.Range180(other[0]), axes[0], 6);
+        Assert.Equal(Principles.Range.Range180(other[1]), axes[1], 6);
     }
 }
